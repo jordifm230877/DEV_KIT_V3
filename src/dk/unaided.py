@@ -11,11 +11,18 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from dk import briefs, checks
-from dk.config import Config
+from dk import briefs, checks, config
+from dk.config import Config, ConfigError
 from dk.process import CANCELLED, PROCESS, Failed, Outcome, Passed, Stopped, Waiting, start
 from dk.tickets import Ticket, Tickets
 from dk.workspace import Workspace
+
+DIFFERENT = "checks: this work sets them differently from the project (`devkit.toml`)"
+
+
+def _checks(settings: Config) -> tuple[object, ...]:
+    """What the settings say of checking a ticket's work."""
+    return settings.checks, settings.behaviour, settings.owns, settings.suite
 
 
 @dataclass(frozen=True)
@@ -28,8 +35,18 @@ class Unaided:
     merging: threading.Lock  # merges happen one at a time
 
     def check(self, ticket: Ticket, logs: Path) -> Outcome:
+        """Check the work as its own settings say: they join the project with it. Checked
+        by the settings read when the work started, a real ticket that said which component
+        its behaviour test belonged to had that test sent to every component."""
         mine = sorted(self.tickets.get(ticket.id).protected)
-        settings, changed = self.config, self.workspace.changed(ticket.id)
+        try:
+            settings = config.load(self.workspace.prepare(ticket.id))
+            agreed = _checks(config.load(self.workspace.project))
+        except ConfigError as error:
+            return Failed(f"the settings in this work cannot be read: {error}")
+        if _checks(settings) != agreed:  # said, as work may also loosen what checks it
+            self.tickets.record(ticket.id, DIFFERENT)
+        changed = self.workspace.changed(ticket.id)
         every, said = checks.chosen(
             settings.checks, settings.behaviour, settings.owns, changed, mine
         )

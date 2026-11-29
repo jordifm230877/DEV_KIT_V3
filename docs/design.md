@@ -500,6 +500,13 @@ Each step ends with something usable.
   verifiers of real projects run the scenarios again, although told the checks had passed.
   Nor any other test the checks ran, on the code or on a copy it altered: one spent half
   an hour of a project's only test container that way, on each of three reviews.
+- A ticket's work is checked by the checks its own copy of `devkit.toml` names, not by
+  those read when the work started: they are what joins the project with it. A real ticket
+  added the rule that said which component its behaviour test belonged to, and had the test
+  sent to every component, whose runners could not read it; restarting could not help, as
+  the rule was only in the ticket. A ticket that sets the checks differently from the
+  project has that said in its history. The whole suite of an epic is still the one read
+  at the start.
 - No ticket has the project's whole test suite run on its work. After the coder the
   program runs `[checks]`, meant for the build and the unit tests, and `[checks.behaviour]`
   with the `.feature` files of that ticket alone, put where the command says `{features}`;
