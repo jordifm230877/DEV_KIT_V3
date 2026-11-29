@@ -22,11 +22,6 @@ class Workspace:
         self._project, self._home = project, home
         self._creating = threading.Lock()
 
-    @property
-    def project(self) -> Path:
-        """The user's own checkout."""
-        return self._project
-
     def _git(self, cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             ["git", *_SAFE, *_AUTHOR, *args], cwd=cwd, capture_output=True, text=True

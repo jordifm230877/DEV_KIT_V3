@@ -7,8 +7,9 @@ import json
 import sys
 
 from conftest import Project
+from test_settings_files import included
 
-NOTE = "checks: this work sets them differently from the project"
+NOTE = "settings: this work changes devkit.toml"
 
 
 def _adds_a_check(project: Project) -> str:
@@ -64,3 +65,19 @@ def test_settings_that_a_ticket_broke_fail_its_checks(project: Project) -> None:
     shown = project.dk("show", "1")
     assert "the settings in this work cannot be read" in shown and "devkit.toml: " in shown
     assert project.merged("devkit.toml") != "[checks\n"
+
+
+def test_a_ticket_that_changes_a_file_the_settings_name_has_it_said(project: Project) -> None:
+    """Said of what the ticket itself changed: one that only lacks what the project gained
+    meanwhile changed nothing."""
+    adds = (
+        "pathlib.Path('conf/more.toml').write_text('check_minutes = 5\\n')\nprint('RESULT: done')"
+    )
+    project.configure(coder=adds, settings='include = ["conf/more.toml"]')
+    included(project, "conf/more.toml", "check_minutes = 7\n")
+    project.dk("add", "One", "--spec", "a")
+
+    project.dk("run")
+
+    assert "settings: this work changes conf/more.toml" in project.dk("show", "1")
+    assert "#1 done" in project.dk("status")

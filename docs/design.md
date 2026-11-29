@@ -504,8 +504,8 @@ Each step ends with something usable.
   those read when the work started: they are what joins the project with it. A real ticket
   added the rule that said which component its behaviour test belonged to, and had the test
   sent to every component, whose runners could not read it; restarting could not help, as
-  the rule was only in the ticket. A ticket that sets the checks differently from the
-  project has that said in its history. The whole suite of an epic is still the one read
+  the rule was only in the ticket. A ticket that changes a file the settings are
+  read from has that said in its history. The whole suite of an epic is still the one read
   at the start.
 - No ticket has the project's whole test suite run on its work. After the coder the
   program runs `[checks]`, meant for the build and the unit tests, and `[checks.behaviour]`

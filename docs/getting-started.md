@@ -107,8 +107,7 @@ Things to know:
 - **A ticket's work is checked as its own `devkit.toml` says.** A ticket that adds a check,
   or says which component some files belong to, is checked with that, and so are the
   tickets that receive it once it is merged; nothing needs restarting. Its history then
-  says `checks: this work sets them differently from the project`, as work may also loosen
-  what checks it. The rest of `devkit.toml` (the agents, the limits) is read when the work
+  says `settings: this work changes devkit.toml`, as work may also loosen what checks it. The rest of `devkit.toml` (the agents, the limits) is read when the work
   starts, from the project itself.
 
 - **Only the coder is required.** Leave out the verifier and the review is skipped.

@@ -17,13 +17,6 @@ from dk.process import CANCELLED, PROCESS, Failed, Outcome, Passed, Stopped, Wai
 from dk.tickets import Ticket, Tickets
 from dk.workspace import Workspace
 
-DIFFERENT = "checks: this work sets them differently from the project (`devkit.toml`)"
-
-
-def _checks(settings: Config) -> tuple[object, ...]:
-    """What the settings say of checking a ticket's work."""
-    return settings.checks, settings.behaviour, settings.owns, settings.suite
-
 
 @dataclass(frozen=True)
 class Unaided:
@@ -41,12 +34,12 @@ class Unaided:
         mine = sorted(self.tickets.get(ticket.id).protected)
         try:
             settings = config.load(self.workspace.prepare(ticket.id))
-            agreed = _checks(config.load(self.workspace.project))
         except ConfigError as error:
             return Failed(f"the settings in this work cannot be read: {error}")
-        if _checks(settings) != agreed:  # said, as work may also loosen what checks it
-            self.tickets.record(ticket.id, DIFFERENT)
         changed = self.workspace.changed(ticket.id)
+        own = sorted(set(changed) & set(settings.files))
+        if own:  # said, as work may also loosen what checks it
+            self.tickets.record(ticket.id, f"settings: this work changes {', '.join(own)}")
         every, said = checks.chosen(
             settings.checks, settings.behaviour, settings.owns, changed, mine
         )

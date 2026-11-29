@@ -41,6 +41,7 @@ class Config:
     audit_tools: tuple[str, ...] = ()  # the scanners and profilers an audit should have
     components: dict[str, tuple[str, ...]] = field(default_factory=dict)  # the paths of each
     audit_whole_at_night: bool = False  # with components, the night shift audits them alone
+    files: tuple[str, ...] = ()  # those the settings were read from, from the project's root
 
     def with_role(self, role: str) -> tuple[Agent, ...]:
         return tuple(agent for agent in self.agents if agent.role == role)
@@ -102,12 +103,13 @@ def _settings(project: Path) -> dict[str, Any]:
     """What `devkit.toml` says, with what the files it names in `include` say."""
     raw = _read(project / FILE)
     names = raw.pop("include", ())
-    for name in [names] if isinstance(names, str) else names:
+    names = [names] if isinstance(names, str) else names
+    for name in names:
         more = _read(project / name)
         if "include" in more:
             raise ConfigError(f"{name} may not include other files")
         _join(raw, more, name)
-    return raw
+    return raw | {"files": (FILE, *names)}
 
 
 def _components(named: dict[str, Any]) -> dict[str, tuple[str, ...]]:
