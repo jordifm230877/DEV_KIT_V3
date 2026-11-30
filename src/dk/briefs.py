@@ -89,7 +89,7 @@ _REVIEWER = """\
 You are a verifier, in the project with this ticket's work.
 
 {ticket}
-{lessons}See the changes: git diff {base}
+{documented}See the changes: git diff {base}
 
 {task}
 {long}{checked}A rejection names all that must change, not the first fault found.
@@ -224,11 +224,11 @@ def reviewer(
     base: str,
     behaviour: bool,
     quality: bool,
-    lessons: str = "",
+    documented: str = "",
     earlier: str = "",
 ) -> str:
-    """`lessons` is what points at the project's lessons and at the folders a documenter keeps,
-    where it has them; `earlier`, what the last review asked for when it sent the work back."""
+    """`documented` is what points at the folders a documenter keeps, where the project has
+    one; `earlier`, what the last review asked for when it sent the work back."""
     task = _JUDGE + _RUN + (_WITH_BEHAVIOUR_TESTS if behaviour else "")
     task += _WITH_QUALITY_RULES if quality else ""
     if earlier:
@@ -241,7 +241,7 @@ def reviewer(
         long=LONG,
         checked=_CHECKED,
         always=ALWAYS,
-        lessons=lessons,
+        documented=documented,
     )
 
 

@@ -560,8 +560,14 @@ Each step ends with something usable.
   neither repeats nor contradicts `AGENTS.md`. The user is not asked: whoever follows a
   lesson judges it better than they would, and a wrong one is a line they can delete. The
   file may hold 300 words, which the program counts, so a new lesson in a full file takes
-  the place of an old one; coders and verifiers are told to read it first, once it is
-  there. The auditor writes them because it neither made the mistakes nor rejected them.
+  the place of an old one; coders are told to read it first, once it is there. The auditor
+  writes them because it neither made the mistakes nor rejected them.
+- A verifier is not told to read the lessons. Both were at first, and on two real projects
+  the rejections a concrete lesson was about nearly stopped (stale documents: 20 of 122
+  reviews before, 7 of 135 after), while those an open one was about grew: "make each test
+  fail on the likeliest wrong code, added as a mutant" went with 6 such rejections in 41
+  reviews the day before it was written and 25 in 49 the day it was. A lesson tells the
+  coder what to do; read by the one who judges, it was one more thing to ask for.
 - Claude agents are started with their own notes off (`CLAUDE_CODE_DISABLE_AUTO_MEMORY`).
   On a real project a verifier's notes had grown to 13,500 words nobody had read, and from a
   habit written there it broke the code by hand 47 times on one ticket. The lessons are the

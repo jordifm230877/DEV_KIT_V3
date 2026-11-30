@@ -240,7 +240,7 @@ class Jobs:
         brief = briefs.reviewer(
             *(ticket.id, ticket.title, ticket.spec, base),
             *(bool(ticket.protected), self.config.quality_rules),
-            self._lessons(ticket) + self._documented(),
+            self._documented(),
             self._asked(ticket),
         )
         return self._judge(agent, brief, ticket, "work")

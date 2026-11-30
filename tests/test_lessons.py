@@ -188,7 +188,7 @@ def test_lessons_are_drawn_once_the_whole_test_suite_has_passed(project: Project
     assert project.merged("docs/lessons.md")
 
 
-def test_coders_and_verifiers_are_told_to_read_the_lessons_there_are(project: Project) -> None:
+def test_coders_alone_are_told_to_read_the_lessons_there_are(project: Project) -> None:
     keeps = "pathlib.Path(sys.argv[0]).with_suffix('.txt').write_text(prompt)\n"
     writes = keeps + "pathlib.Path('said.txt').write_text(prompt)\nprint('RESULT: done')"
     project.configure(coder=writes, verifier=keeps + "print('RESULT: approved')")
@@ -204,8 +204,8 @@ def test_coders_and_verifiers_are_told_to_read_the_lessons_there_are(project: Pr
     project.dk("run")
 
     assert "lessons.md" not in before, "no words are spent on a file that is not there"
-    for role in ("coder", "verifier"):
-        assert "Read docs/lessons.md first" in told(project, role)
+    assert "Read docs/lessons.md first" in told(project, "coder")
+    assert "lessons.md" not in told(project, "verifier"), "a lesson is not one more demand"
 
 
 # A coder and a verifier for several tickets: each product is sent back once.

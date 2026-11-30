@@ -384,7 +384,8 @@ asked of you, and the epic does not wait for it.
   none. Each is one line saying what to do or not to do, with the tickets it comes from.
 - A verifier checks that each lesson happened on the tickets it names, is concrete, and
   neither repeats nor contradicts `AGENTS.md`. What it rejects goes back to the auditor.
-- Coders and verifiers are told to read the file before every ticket.
+- Coders are told to read the file before every ticket. Verifiers are not: a lesson is
+  advice for whoever does the work, not one more thing to reject it for.
 
 The file may hold 300 words: a new lesson in a full file takes the place of an old one.
 It is yours to edit: delete a line you find wrong.
