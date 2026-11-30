@@ -107,12 +107,22 @@ The project's checks (in `devkit.toml`) have passed on this code: run none of th
 again, on this code or on a changed copy of it, and never its whole test suite.
 """
 
-_TASK = (
+_JUDGE = (
     "Judge how the work is done. Reject work that cheats (as code written only to satisfy "
     "a test), that changes what the ticket did not ask for, or that is carelessly written.\n"
+)
+_RUN = (
     "Then run it as a user would, going through the ticket's acceptance criteria "
     "one by one: each must work."
 )
+# Every review was a fresh look at the whole work: of the points raised after a first
+# rejection on two real projects, 70 in 100 were new matters, and one ticket went back seven times.
+_AGAIN = """\
+An earlier review sent this work back, asking for:
+{earlier}
+Check that this was done, and that what was changed to do it is sound.
+Raise nothing new unless an acceptance criterion fails.
+"""
 _WITH_BEHAVIOUR_TESTS = (
     " Check too that the code connecting the behaviour tests (.feature files) to the "
     "product really exercises the product. The program has run those tests and they "
@@ -208,12 +218,21 @@ def coder(
 
 
 def reviewer(
-    ticket: int, title: str, spec: str, base: str, behaviour: bool, quality: bool, lessons: str = ""
+    ticket: int,
+    title: str,
+    spec: str,
+    base: str,
+    behaviour: bool,
+    quality: bool,
+    lessons: str = "",
+    earlier: str = "",
 ) -> str:
     """`lessons` is what points at the project's lessons and at the folders a documenter keeps,
-    where it has them."""
-    task = _TASK + (_WITH_BEHAVIOUR_TESTS if behaviour else "")
+    where it has them; `earlier`, what the last review asked for when it sent the work back."""
+    task = _JUDGE + _RUN + (_WITH_BEHAVIOUR_TESTS if behaviour else "")
     task += _WITH_QUALITY_RULES if quality else ""
+    if earlier:
+        task = _AGAIN.format(earlier=earlier) + _RUN
     about = _ticket(ticket, title, spec)
     return _REVIEWER.format(
         ticket=about,

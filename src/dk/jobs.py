@@ -31,6 +31,7 @@ from dk.workspace import Workspace
 BEHAVIOUR_TESTS = "*.feature"
 PRINCIPAL = "principal"  # the one role that talks with the user instead of taking jobs
 FORUM = "team_forum"  # where the Principal's look at stopped tickets is shown
+_SENT_BACK = "rejected the work: "  # how a ticket's history says its work was sent back
 
 
 def _unclear(agent: Agent, reply: agents.Reply) -> Lost:
@@ -240,8 +241,14 @@ class Jobs:
             *(ticket.id, ticket.title, ticket.spec, base),
             *(bool(ticket.protected), self.config.quality_rules),
             self._lessons(ticket) + self._documented(),
+            self._asked(ticket),
         )
         return self._judge(agent, brief, ticket, "work")
+
+    def _asked(self, ticket: Ticket) -> str:
+        """What the last review of this ticket's work asked for, if one sent it back."""
+        said = [line.partition(_SENT_BACK)[2] for line in self.tickets.history(ticket.id)]
+        return next(filter(None, reversed(said)), "")
 
     def _documented(self) -> str:
         """What a verifier is told of the folders a documenter keeps, where there is one."""

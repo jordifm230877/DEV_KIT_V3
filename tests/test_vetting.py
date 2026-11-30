@@ -92,3 +92,16 @@ def test_without_behaviour_tests_there_is_nothing_to_look_over(project: Project)
 
     assert len(asked(project)) == 1 and "not yet shown" not in asked(project)[0]
     assert "#1 done" in project.dk("status")
+
+
+def test_scenarios_sent_back_do_not_narrow_the_first_review_of_the_work(project: Project) -> None:
+    project.configure(coder=HELLO, tester=TESTER, verifier=VERIFIER)
+    project.dk("add", "Greet", "--spec", "Say hello.")
+    project.dk("run")
+    project.dk("approve", "1")
+
+    project.dk("run")
+
+    assert project.merged("greeting.txt") == "hello\n"
+    assert "Judge how the work is done" in asked(project)[-1]
+    assert "earlier review" not in asked(project)[-1]

@@ -105,3 +105,32 @@ def test_a_reviewer_with_a_question_stops_the_ticket_at_its_review(project: Proj
     status = project.dk("status")
     assert "#1 stopped at verify" in status and "hello to whom?" in status
     assert project.merged("greeting.txt") is None
+
+
+def test_a_later_review_is_told_what_the_last_one_asked_for_and_to_raise_nothing_new(
+    project: Project,
+) -> None:
+    """Each review was a fresh look at the whole work. On two real projects 70 of every 100
+    points raised after a first rejection were about something no earlier review had named,
+    and a ticket was sent back up to seven times."""
+    writes = "pathlib.Path('greeting.txt').write_text(prompt)\nprint('RESULT: done')"
+    twice = (
+        "seen = pathlib.Path(sys.argv[0]).with_name('seen.txt')\n"
+        "before = seen.read_text() if seen.exists() else ''\n"
+        "seen.write_text(before + prompt + '=====')\n"
+        "print(['RESULT: rejected: it must say hello', 'RESULT: rejected: no full stop',"
+        " 'RESULT: approved'][before.count('=====')])"
+    )
+    project.configure(coder=writes, verifier=twice)
+    project.dk("add", "Greet", "--spec", "Say hello.")
+
+    project.dk("run")
+
+    seen = (project.root.parent / "tools" / "seen.txt").read_text()
+    first, second, third, _ = seen.split("=====")
+    assert "Judge how the work is done" in first and "earlier review" not in first
+    assert "earlier review" in second and "it must say hello" in second
+    assert "Raise nothing new unless an acceptance criterion fails" in second
+    assert "Judge how the work is done" not in second
+    assert "acceptance criteria one by one" in second and len(second.split()) < 300
+    assert "no full stop" in third and "it must say hello" not in third

@@ -609,6 +609,17 @@ Each step ends with something usable.
   the coder and the auditor are shown them where they are told how to propose. A proposal
   the user had to decide on said in one paragraph what was wanted, with no criterion to
   tell when it was done. The user still proposes as they like.
+- A review of work that an earlier review sent back is told what that review asked for, and
+  to check that it was done, that what changed for it is sound, and that the acceptance
+  criteria work; it raises nothing new besides. It is not told the rest of what a first
+  review is (careless work, the quality tools, the code behind the behaviour tests). Each
+  review was a fresh look at the whole work by a verifier with no memory of the last. On
+  two real projects 224 rejections held 572 points, of which 16 were an acceptance
+  criterion that did not work; of the points raised after a first rejection, 70 in 100
+  were about something no earlier review had named, 7 in 100 a demand the coder had not
+  met, and one ticket went back seven times. The price is known and accepted: what the
+  first review misses waits for the night's audit of the tests. The history's last
+  rejection is what it is told, so a check that failed in between changes nothing.
 
 ## Deliberately left out
 
