@@ -46,6 +46,15 @@ class Workspace:
                 self._must(self._project, "worktree", "add", "-q", "-B", branch, str(copy))
         return copy
 
+    def unlock(self, ticket: int) -> bool:
+        """Remove the lock that a Git ended in the middle of its work left on the copy.
+        Returns whether there was one."""
+        copy = self._copy(ticket)
+        lock = copy / self._must(copy, "rev-parse", "--git-path", "index.lock")
+        held = lock.exists()
+        lock.unlink(missing_ok=True)
+        return held
+
     def text(self, ticket: int, name: str) -> str:
         """What a file of the ticket says: in its copy, or in the project once that is gone."""
         copy = self._copy(ticket)

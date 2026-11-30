@@ -68,3 +68,34 @@ def test_a_program_that_ends_at_the_warning_is_not_waited_for(tmp_path: Path) ->
     code = child.run([sys.executable, "-c", "import time; time.sleep(60)"], tmp_path, str, 0.3)
 
     assert code is None and time.monotonic() - began < 5
+
+
+# Leaves on its copy the lock of a Git that was ended in the middle of its work.
+LOCKS = (
+    "import subprocess\n"
+    "where = ['git', 'rev-parse', '--git-path', 'index.lock']\n"
+    "lock = subprocess.run(where, capture_output=True, text=True).stdout.strip()\n"
+    "pathlib.Path(lock).write_text('')\n"
+)
+
+
+def test_the_lock_an_agents_git_left_does_not_stop_the_ticket(project: Project) -> None:
+    """Pi, told to end, ends outright the Git it started, whose `index.lock` then stays:
+    twice a real project's ticket could go no further until the user removed the file
+    (2026-11-30)."""
+    project.configure(coder=LOCKS + HELLO)
+    project.dk("add", "Greet", "--spec", "Create greeting.txt.")
+
+    project.dk("run")
+
+    assert project.merged("greeting.txt") == "hello\n"
+    assert "removed the Git lock coder-1 left" in project.dk("show", "1")
+
+
+def test_nothing_is_said_of_a_lock_when_none_was_left(project: Project) -> None:
+    project.configure(coder=HELLO)
+    project.dk("add", "Greet", "--spec", "Create greeting.txt.")
+
+    project.dk("run")
+
+    assert "Git lock" not in project.dk("show", "1")

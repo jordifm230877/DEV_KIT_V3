@@ -92,6 +92,8 @@ class Jobs:
                 name=agent.name,
             )
         finally:
+            if self.workspace.unlock(ticket.id):  # Pi ends outright the Git it started
+                self.tickets.record(ticket.id, f"removed the Git lock {agent.name} left")
             if any(used[-1]):
                 self.tickets.record(ticket.id, f"{agent.name} used {spent.said(used[-1])}")
             self.tickets.assign(ticket.id, "")

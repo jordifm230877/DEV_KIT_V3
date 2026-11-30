@@ -192,6 +192,9 @@ Things to know:
   to tidy up what it started, such as a container; what is still there after that is ended
   outright. The limit for one check (`check_minutes`, 30 by default) counts from when the
   check starts, whatever it waits for meanwhile.
+  Pi ends outright the commands it started, so a Git of its may leave its lock
+  (`index.lock`) on the ticket's copy: DevKit removes that lock when the agent has ended,
+  and says so in the ticket's history.
 - **Agents may look things up on the web.** Claude and Codex search by themselves; Pi needs
   an extension for it (`pi install npm:pi-codex-search`). Put `web = false` at the top of
   `devkit.toml` to take the web away from all of them.
