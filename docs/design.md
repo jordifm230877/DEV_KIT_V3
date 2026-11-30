@@ -611,15 +611,19 @@ Each step ends with something usable.
   tell when it was done. The user still proposes as they like.
 - A review of work that an earlier review sent back is told what that review asked for, and
   to check that it was done, that what changed for it is sound, and that the acceptance
-  criteria work; it raises nothing new besides. It is not told the rest of what a first
-  review is (careless work, the quality tools, the code behind the behaviour tests). Each
-  review was a fresh look at the whole work by a verifier with no memory of the last. On
-  two real projects 224 rejections held 572 points, of which 16 were an acceptance
-  criterion that did not work; of the points raised after a first rejection, 70 in 100
-  were about something no earlier review had named, 7 in 100 a demand the coder had not
-  met, and one ticket went back seven times. The price is known and accepted: what the
-  first review misses waits for the night's audit of the tests. The history's last
-  rejection is what it is told, so a check that failed in between changes nothing.
+  criteria work. It still rejects when the product does something wrong, but raises no
+  further tests, documents or style, and is not told the rest of what a first review is
+  (careless work, the quality tools, the code behind the behaviour tests). Each review was
+  a fresh look at the whole work by a verifier with no memory of the last. On two real
+  projects 224 rejections held 572 points, of which 16 were an acceptance criterion that
+  did not work; of the points raised after a first rejection, 70 in 100 were about
+  something no earlier review had named, and one ticket went back seven times. On one of
+  them, 87 of those 135 new points asked for tests, documents, style or work to remove,
+  and 48 said the product did something wrong: so those still reject. Told at first to
+  raise nothing new unless an acceptance criterion failed, it would have let some 44 of
+  them be merged unsaid, more than the night's audit, which proposes two tickets, could
+  take up. The history's last rejection is what it is told, so a check that failed in
+  between changes nothing.
 
 ## Deliberately left out
 

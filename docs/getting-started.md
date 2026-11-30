@@ -201,8 +201,9 @@ Things to know:
 - **The verifier judges how the work is done and whether it works.** It reads the changes,
   then runs the product and goes through the ticket's acceptance criteria one by one.
   Once a verifier has sent work back, the next review of that ticket is told what was
-  asked for: it checks that it was done and that the acceptance criteria work, and raises
-  nothing new besides.
+  asked for: it checks that it was done and that the acceptance criteria work. It still
+  rejects when the product does something wrong, but asks for no further tests, documents
+  or style.
 - If your project has an `AGENTS.md`, the agents read it, so project conventions belong
   there. (Pi and Codex do by themselves; a Claude agent is told to. In the conversation a
   Claude Principal reads `CLAUDE.md` only: put `@AGENTS.md` in it.)

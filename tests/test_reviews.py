@@ -107,7 +107,7 @@ def test_a_reviewer_with_a_question_stops_the_ticket_at_its_review(project: Proj
     assert project.merged("greeting.txt") is None
 
 
-def test_a_later_review_is_told_what_the_last_one_asked_for_and_to_raise_nothing_new(
+def test_a_later_review_is_told_what_the_last_one_asked_for_and_raises_only_new_faults(
     project: Project,
 ) -> None:
     """Each review was a fresh look at the whole work. On two real projects 70 of every 100
@@ -130,7 +130,10 @@ def test_a_later_review_is_told_what_the_last_one_asked_for_and_to_raise_nothing
     first, second, third, _ = seen.split("=====")
     assert "Judge how the work is done" in first and "earlier review" not in first
     assert "earlier review" in second and "it must say hello" in second
-    assert "Raise nothing new unless an acceptance criterion fails" in second
+    # Of the new points later reviews raised on a real project, 48 in 135 were the product
+    # doing something wrong; the rest asked for tests, documents or style.
+    assert "Raise nothing new unless the product does something wrong" in second
+    assert "no further tests, documents or style" in second
     assert "Judge how the work is done" not in second
     assert "acceptance criteria one by one" in second and len(second.split()) < 300
     assert "no full stop" in third and "it must say hello" not in third

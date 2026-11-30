@@ -121,7 +121,7 @@ _AGAIN = """\
 An earlier review sent this work back, asking for:
 {earlier}
 Check that this was done, and that what was changed to do it is sound.
-Raise nothing new unless an acceptance criterion fails.
+Raise nothing new unless the product does something wrong: no further tests, documents or style.
 """
 _WITH_BEHAVIOUR_TESTS = (
     " Check too that the code connecting the behaviour tests (.feature files) to the "
