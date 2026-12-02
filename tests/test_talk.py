@@ -283,3 +283,27 @@ def test_outside_a_herdr_tab_nothing_is_asked_of_herdr(project: Project, herdr: 
     project.dk("talk", "--no-tabs")
 
     assert herdr.calls() == []
+
+
+def test_what_stops_the_work_is_written_down_while_the_conversation_is_still_open(
+    project: Project,
+) -> None:
+    """The work behind a conversation ended on an error twice in a day, and the error was
+    kept until the conversation closed: for two hours no ticket moved and nobody knew why."""
+    talk = PRINCIPAL + (
+        "pathlib.Path('.devkit/work').write_text('in the way')\n"  # no copy can be made
+        "dk('add', 'Greet', '--spec', spec('Say hello.'), '--no-behaviour-tests')\n"
+        "log = pathlib.Path('.devkit/logs/tickets.log')\n"
+        "deadline = time.monotonic() + 20\n"
+        "seen = lambda: log.read_text() if log.exists() else ''\n"
+        "while time.monotonic() < deadline and 'the work stopped' not in seen():\n"
+        "    time.sleep(0.05)\n"
+        "notes.write_text(seen())"
+    )
+    project.configure(coder=HELLO, principal=talk)
+
+    with pytest.raises(OSError):  # and it is still what the conversation ends with
+        project.dk("talk")
+
+    assert "the work stopped, leave the conversation and open it again:" in notes(project)
+    assert ".devkit/work" in notes(project), "the error itself is there to read"
