@@ -324,3 +324,22 @@ def test_a_run_of_a_project_with_checks_says_nothing_of_them(project: Project) -
     project.dk("add", "Greet", "--spec", "Create greeting.txt saying hello.")
 
     assert "no checks" not in project.dk("run")
+
+
+def test_a_folder_the_checks_left_unwritable_does_not_keep_the_ticket_from_ending(
+    project: Project,
+) -> None:
+    """A test of the product left a folder nobody could write in the ticket's copy: the work
+    was merged, removing the copy failed, and the ticket stayed at its merge with DevKit
+    stopped."""
+    leaves = (
+        "left = pathlib.Path('.left/inside')\nleft.mkdir(parents=True)\nleft.parent.chmod(0o500)"
+    )
+    project.configure(coder=WRITES_GREETING, check=leaves)
+    project.dk("add", "Greet", "--spec", "Create greeting.txt saying hello.")
+
+    project.dk("run")
+
+    assert project.merged("greeting.txt") == "hello\n"
+    assert "#1 done" in project.dk("status")
+    assert not (project.root / ".devkit" / "work" / "ticket-1").exists()

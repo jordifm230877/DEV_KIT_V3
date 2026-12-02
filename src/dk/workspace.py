@@ -7,6 +7,8 @@ programs that an agent could have planted.
 from __future__ import annotations
 
 import math
+import os
+import stat
 import subprocess
 import threading
 import time
@@ -175,11 +177,20 @@ class Workspace:
         changed = self._must(self._project, "status", "--porcelain").splitlines()
         return [line[2:].strip() for line in changed]
 
+    def _remove(self, copy: Path) -> None:
+        """Take a copy away. Its folders are made writable first: a test of the product left
+        one that was not, Git gave up halfway, and the merged ticket never ended."""
+        for folder, inside, _ in os.walk(copy):
+            for one in (Path(folder, name) for name in inside):
+                if not one.is_symlink():
+                    one.chmod(one.stat().st_mode | stat.S_IRWXU)
+        self._must(self._project, "worktree", "remove", "--force", str(copy))
+
     def discard(self, ticket: int) -> None:
         """Throw away the ticket's copy and everything in it, if it has one."""
         copy = self._copy(ticket)
         if copy.exists():
-            self._must(self._project, "worktree", "remove", "--force", str(copy))
+            self._remove(copy)
             self._must(self._project, "branch", "-qD", f"ticket/{ticket}")
 
     def merge(self, ticket: int, title: str) -> str | None:
@@ -189,6 +200,6 @@ class Workspace:
         if done.returncode != 0:
             self._git(self._project, "merge", "--abort")
             return f"the merge could not be done:\n{(done.stderr or done.stdout).strip()}"
-        self._must(self._project, "worktree", "remove", "--force", str(self._copy(ticket)))
+        self._remove(self._copy(ticket))
         self._must(self._project, "branch", "-qd", f"ticket/{ticket}")
         return None
