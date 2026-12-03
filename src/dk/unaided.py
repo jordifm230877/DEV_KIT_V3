@@ -102,4 +102,12 @@ class Unaided:
         if not isinstance(together, Passed):
             return together
         trouble = self.workspace.merge(ticket.id, ticket.title)
-        return Stopped(trouble) if trouble else Passed()
+        if trouble:
+            return Stopped(trouble)
+        try:
+            self.workspace.discard(ticket.id)
+        except (OSError, RuntimeError) as error:
+            # A test left in the copy a mount whose program had ended: the ticket, merged,
+            # stayed at its merge and the work stopped. The work is in; the copy can wait.
+            self.tickets.record(ticket.id, f"merged; its copy could not be removed: {error}")
+        return Passed()

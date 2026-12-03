@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import shutil
+import subprocess
 import time
 from collections.abc import Iterator
 from datetime import datetime
@@ -343,3 +345,67 @@ def test_a_folder_the_checks_left_unwritable_does_not_keep_the_ticket_from_endin
     assert project.merged("greeting.txt") == "hello\n"
     assert "#1 done" in project.dk("status")
     assert not (project.root / ".devkit" / "work" / "ticket-1").exists()
+
+
+def test_a_copy_that_cannot_be_removed_does_not_keep_a_merged_ticket_from_ending(
+    project: Project,
+) -> None:
+    """A test of the product left a mount whose program had ended in the ticket's copy: the
+    work was merged, the copy could not be removed, and the ticket stayed at its merge with
+    DevKit stopped. Here the folder that holds the copies stands in for the mount."""
+    project.configure(coder=WRITES_GREETING, check="pathlib.Path('..').resolve().chmod(0o500)")
+    project.dk("add", "Greet", "--spec", "Create greeting.txt saying hello.")
+
+    project.dk("run")
+    (project.root / ".devkit" / "work").chmod(0o700)
+
+    assert project.merged("greeting.txt") == "hello\n"
+    assert "#1 done" in project.dk("status")
+    assert "its copy could not be removed" in project.dk("show", "1")
+
+
+DEAD_MOUNT = """
+import os, socket, subprocess
+here = pathlib.Path('.mounted')
+here.mkdir()
+ours, theirs = socket.socketpair()
+asked = {**os.environ, '_FUSE_COMMFD': str(theirs.fileno())}
+subprocess.run(['fusermount3', '--', str(here)], env=asked, pass_fds=[theirs.fileno()], check=True)
+os.close(socket.recv_fds(ours, 1, 1)[1][0])  # the program that served the mount has ended
+"""
+
+
+@pytest.mark.skipif(not shutil.which("fusermount3"), reason="needs fusermount3 to mount")
+def test_a_mount_left_dead_in_the_copy_does_not_keep_a_merged_ticket_from_ending(
+    project: Project,
+) -> None:
+    """A test of the product started a desktop program whose mount stayed in the ticket's
+    copy after the program ended: nothing there could be read or removed, the ticket was
+    merged and stayed at its merge, and DevKit stopped."""
+    project.configure(coder=WRITES_GREETING, check=DEAD_MOUNT)
+    project.dk("add", "Greet", "--spec", "Create greeting.txt saying hello.")
+
+    try:
+        project.dk("run")
+    finally:
+        mounted = project.root / ".devkit" / "work" / "ticket-1" / ".mounted"
+        subprocess.run(["fusermount3", "-u", "-z", "--", str(mounted)], check=False)
+
+    assert project.merged("greeting.txt") == "hello\n"
+    assert "#1 done" in project.dk("status")
+    assert "its copy could not be removed" in project.dk("show", "1")
+
+
+def test_removing_a_copy_changes_nothing_outside_it(project: Project) -> None:
+    """Making a copy's folders writable must stop at a link that leads out of the copy."""
+    links = (
+        "outside = pathlib.Path(sys.argv[0]).with_name('outside')\n"
+        "outside.mkdir()\noutside.chmod(0o500)\npathlib.Path('link').symlink_to(outside)"
+    )
+    project.configure(coder=WRITES_GREETING, check=links)
+    project.dk("add", "Greet", "--spec", "Create greeting.txt saying hello.")
+
+    project.dk("run")
+
+    assert "#1 done" in project.dk("status")
+    assert (project.root.parent / "tools" / "outside").stat().st_mode & 0o777 == 0o500

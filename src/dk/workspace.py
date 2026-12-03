@@ -200,6 +200,4 @@ class Workspace:
         if done.returncode != 0:
             self._git(self._project, "merge", "--abort")
             return f"the merge could not be done:\n{(done.stderr or done.stdout).strip()}"
-        self._remove(self._copy(ticket))
-        self._must(self._project, "branch", "-qd", f"ticket/{ticket}")
         return None
