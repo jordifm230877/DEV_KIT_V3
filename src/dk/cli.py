@@ -108,9 +108,9 @@ def _talk(project: Path, home: Path, tickets: Tickets, no_tabs: bool) -> None:
         try:
             director.run(keep_going=True)
         except Exception as error:  # reported when the conversation ends, and read before
+            trouble.append(error)
             what = f"{type(error).__name__}: {error}"
             say(f"the work stopped, leave the conversation and open it again: {what}")
-            trouble.append(error)
 
     behind = threading.Thread(target=work)
     herdr = os.environ.get("HERDR_BIN_PATH", "herdr")

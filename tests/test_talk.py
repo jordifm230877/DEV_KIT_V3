@@ -306,4 +306,4 @@ def test_what_stops_the_work_is_written_down_while_the_conversation_is_still_ope
         project.dk("talk")
 
     assert "the work stopped, leave the conversation and open it again:" in notes(project)
-    assert ".devkit/work" in notes(project), "the error itself is there to read"
+    assert "FileExistsError" in notes(project) and ".devkit/work" in notes(project)
