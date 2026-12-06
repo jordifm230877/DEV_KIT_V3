@@ -7,7 +7,7 @@ import shutil
 from pathlib import Path
 
 import pytest
-from conftest import Project
+from conftest import Project, new_key
 
 from dk import central
 
@@ -62,6 +62,38 @@ def test_each_project_has_its_own_tickets_and_numbers(project: Project, tmp_path
     assert "Greet" not in second.dk("status")
     assert "#1" in second.dk("add", "Other", "--spec", "b")
     assert "Other" not in project.dk("status")
+    assert "Say hello." in project.dk("show", "1") and "Say hello." not in second.dk("show", "1")
+
+
+def test_what_is_said_of_an_epic_in_one_project_is_not_said_in_another(
+    project: Project, tmp_path: Path
+) -> None:
+    address = project.server.split('"')[1]
+    second = Project(tmp_path / "second", project._capsys)
+    shutil.copytree(project.root, second.root)
+    second.server = (
+        f'server.address = "{address}"\nserver.project = "{central.register(address, "second")}"\n'
+    )
+    second.configure(coder="print('RESULT: done')")
+    for one in (project, second):
+        one.dk("add", "Greet", "--spec", "Say hello.")
+        one.dk("epic", "Work", "--spec", f"What {one.root.name} is for.")
+        one.dk("trust", "Work")
+    project.dk("cancel", "1")
+    second.dk("cancel", "1")
+
+    second.dk("trust", "Work", "--withdraw")
+
+    assert "[T]" in project.dk("status") and "[T]" not in second.dk("status")
+    assert "What project is for." in project.dk("epic", "Work")
+    assert "What second is for." in second.dk("epic", "Work")
+
+    second.dk("close", "Work")
+    project.dk("close", "Work")
+    second.dk("reopen", "Work")
+
+    assert "closed" in project.dk("status") and "closed" not in second.dk("status")
+    assert second.dk("show", "1").count("cancelled") == project.dk("show", "1").count("cancelled")
 
 
 def test_what_happened_to_a_ticket_is_seen_from_every_computer(project: Project) -> None:
@@ -91,6 +123,39 @@ def test_a_key_the_server_does_not_know_is_refused(project: Project) -> None:
     refused = project.refused("show", "1")
 
     assert "does not know the key of this computer" in refused and "Say hello." not in refused
+
+
+def test_a_new_key_for_a_computer_takes_the_place_of_its_old_one(
+    project: Project, served: tuple[str, str, str]
+) -> None:
+    address, database, _ = served
+    lost = new_key(database, "laptop")
+    central.keep(address, lost)
+    project.dk("status")
+
+    central.keep(address, new_key(database, "laptop"))
+    project.dk("status")
+
+    central.keep(address, lost)
+    assert "does not know the key of this computer" in project.refused("status")
+
+
+def test_the_keys_of_two_servers_are_both_kept(project: Project) -> None:
+    central.keep("https://another.example", "its-key")
+
+    project.dk("status")
+    central.keep(project.server.split('"')[1], "a-wrong-key")
+
+    assert 'another.example" = "its-key"' in Path(os.environ["DK_KEYS"]).read_text()
+    assert "does not know the key" in project.refused("status")
+
+
+def test_an_address_written_with_a_last_stroke_is_the_same_server(project: Project) -> None:
+    address = project.server.split('"')[1]
+    project.server = project.server.replace(address, address + "/")
+    project.configure(coder="print('RESULT: done')")
+
+    assert "#1" in project.dk("add", "Greet", "--spec", "Say hello.")
 
 
 def test_a_key_is_kept_where_only_the_user_reads_it(project: Project) -> None:

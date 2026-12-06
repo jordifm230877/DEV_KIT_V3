@@ -40,12 +40,17 @@ DONE = "pathlib.Path('greeting.txt').write_text('hello\\n')\nprint('RESULT: done
 # In the middle of its job, the program asks the site what the user's browser would, and
 # the terminal for the ticket list the user would see.
 LOOKS = """
-import subprocess
+import subprocess, time
 from urllib.request import urlopen
 sys.stdout.flush()
 tools = here.parent / "tools"
-with urlopen((tools / "site.txt").read_text() + "api/board") as answer:
-    (tools / "board.json").write_bytes(answer.read())
+for _ in range(100):  # each count takes a moment to reach whoever keeps the list
+    with urlopen((tools / "site.txt").read_text() + "api/board") as answer:
+        seen = answer.read()
+    if json.loads(seen)["agents"][0]["spent"].endswith("WRITTEN out"):
+        break
+    time.sleep(0.05)
+(tools / "board.json").write_bytes(seen)
 """
 
 
@@ -70,7 +75,7 @@ def test_a_tickets_history_says_what_each_job_spent(
 def test_the_board_says_what_a_job_has_spent_so_far(
     project: Project, programs: Programs, site: Site, program: str, work: str, written: int
 ) -> None:
-    programs.does(program, work + LOOKS + DONE)
+    programs.does(program, work + LOOKS.replace("WRITTEN", str(written)) + DONE)
     team(project, program, "coder")
     project.dk("add", "Greet", "--spec", "Say hello.")
 
