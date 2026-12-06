@@ -190,8 +190,9 @@ computer only and each had a web page of its own.
   its branch `ticket/<n>` sent; `dk` opens the pull request with `gh` and looks at it
   every half minute while it runs. Checks that fail send the ticket back to the coder
   with their names; a pull request closed unmerged stops it. When no check is pending or
-  failed `dk` merges it, never in the same look that sent work, so that GitHub has had
-  time to start the checks. Until then the list says `waits for its pull request`, and
+  failed `dk` merges it, but never in the look that sent work nor within a minute of
+  GitHub hearing of the pull request or of new work on it: on a real repository GitHub
+  showed no checks, and called it ready, for some seconds before they started. Until then the list says `waits for its pull request`, and
   the tickets that follow it wait, while the others go on from the main branch as it is.
   What a person writes in a review on GitHub is not carried to the coder yet. Audit
   reports and documentation join the project the same way.

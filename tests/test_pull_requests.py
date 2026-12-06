@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -153,6 +154,24 @@ def test_a_pull_request_waits_while_github_is_not_ready_to_merge_it(
     assert "#1 done" in project.dk("status")
 
 
+def test_a_pull_request_github_has_just_heard_of_is_not_merged_yet(
+    project: Project, github: GitHub
+) -> None:
+    """Tried on GitHub: for some seconds after a pull request is opened it has no checks
+    and counts as ready, and only then do they start."""
+    project.dk("add", "Greet", "--spec", "Say hello.")
+    project.dk("run")
+    now = datetime.now(UTC)
+    github.says("ticket/1", updatedAt=f"{now - timedelta(seconds=20):%Y-%m-%dT%H:%M:%SZ}")
+
+    project.dk("run")
+
+    assert not github.asked("pr", "merge")
+    github.says("ticket/1", updatedAt=f"{now - timedelta(seconds=200):%Y-%m-%dT%H:%M:%SZ}")
+    project.dk("run")
+    assert "#1 done" in project.dk("status")
+
+
 def test_checks_that_fail_on_github_send_the_ticket_back_to_the_coder(
     project: Project, github: GitHub
 ) -> None:
@@ -172,6 +191,7 @@ def test_checks_that_fail_on_github_send_the_ticket_back_to_the_coder(
     assert "tests" in told and "https://github.invalid/pull/1" in told
     assert github.has("show", "ticket/1:hello.txt") == "hello again"
     assert not github.asked("pr", "merge"), "what was just sent has yet to be checked there"
+    assert "waits for its pull request" in project.dk("status")
     assert len(github.asked("pr", "create")) == 1
     github.checks("ticket/1", build="SUCCESS", tests="SUCCESS")
     project.dk("run")

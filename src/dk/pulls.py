@@ -8,11 +8,15 @@ import json
 import os
 import subprocess
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 _FAILED = {"FAILURE", "ERROR", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE"}
 _PENDING = {"PENDING", "EXPECTED", "QUEUED", "IN_PROGRESS", "WAITING", "REQUESTED"}
-_ASKED = "state,url,mergeable,mergeStateStatus,statusCheckRollup"
+_ASKED = "state,url,mergeable,mergeStateStatus,statusCheckRollup,updatedAt"
+# For some seconds after it hears of a pull request or of new work on it, GitHub shows no
+# checks and counts it as ready; on a trial repository they started within twenty.
+_SETTLES = timedelta(seconds=60)
 
 
 @dataclass(frozen=True)
@@ -52,11 +56,13 @@ def _read(said: dict[str, object]) -> Pull:
     ]
     running = any(one.get("status") in _PENDING for one in checks)
     state, mergeable = said.get("mergeStateStatus"), said.get("mergeable")
+    heard = datetime.fromisoformat(str(said.get("updatedAt") or "2000-01-01T00:00:00Z"))
     return Pull(
         url=str(said["url"]),
         state=str(said["state"]),
         failed=tuple(name for name, result in results if result in _FAILED),
         pending=running
+        or datetime.now(UTC) - heard < _SETTLES
         or any(result in _PENDING for _, result in results)
         or state == "BLOCKED"
         or mergeable == "UNKNOWN",

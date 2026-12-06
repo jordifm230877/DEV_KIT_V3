@@ -158,7 +158,7 @@ class Unaided:
             url = pulls.open(where, branch, self.workspace.trunk(), title, ticket.spec)
             return Waiting(f"{PULL} {url}", _LOOK)
         if sent:  # merged at once, GitHub had not begun to check what was just sent
-            return Waiting("", _LOOK)
+            return Waiting(f"{PULL} {found.url}", _LOOK)
         if found.failed:
             failed = ", ".join(found.failed)
             return Failed(
