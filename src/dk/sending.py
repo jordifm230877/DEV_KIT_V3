@@ -52,6 +52,11 @@ def _documents(ask: Ask, project: Path, sent: dict[str, str], seen: dict[str, Ma
         del sent[path]
 
 
+def documents(ask: Ask, project: Path) -> None:
+    """Send the project's documents as they are now, without any work going on."""
+    _documents(ask, project, dict(ask("documents")), {})
+
+
 def _work(ask: Ask, logs: dict[str, Path], seen: dict[str, Mark]) -> None:
     """Send the last lines of each file of an agent's work that changed."""
     for agent, log in logs.items():

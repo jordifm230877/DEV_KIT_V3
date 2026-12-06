@@ -111,6 +111,7 @@ def transfer(project: Path, home: Path, address: str) -> None:
         begun.write_text(json.dumps({address: number}))
         there = central.Project(address, number)
         moved = copy(Folder(home / "tickets.db"), there, copies.begun, copies.text)
+        sending.documents(there, project)
         _kept(project, address, number)
         begun.unlink()
     print(

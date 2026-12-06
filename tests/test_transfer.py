@@ -106,6 +106,18 @@ def test_the_page_has_a_transferred_project_with_its_behaviour_tests(
     assert greet["history"] and all(line in shown for line in greet["history"])
 
 
+def test_the_page_has_a_transferred_project_with_its_documents(
+    project: Project, address: str, code: str
+) -> None:
+    (project.root / "docs").mkdir(exist_ok=True)
+    (project.root / "docs" / "guide.md").write_text("# Guide\n")
+
+    project.dk("transfer", address)
+
+    shown = page(address, code, f"p/{number(project)}/doc/docs/guide.md")
+    assert "# Guide" in json.dumps(shown), "before any work goes on here"
+
+
 def test_a_ticket_begun_here_stays_with_this_computer_and_the_rest_with_nobody(
     project: Project, address: str, code: str
 ) -> None:

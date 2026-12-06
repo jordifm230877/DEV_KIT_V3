@@ -154,7 +154,8 @@ computer only and each had a web page of its own.
   project, its board, epics, tickets, documents and audit reports, as `dk web` showed
   them. It is unlocked by a code typed into the page, not one carried in its address.
 - **Moving a project there.** `dk transfer ADDRESS` sends a project's own list to the
-  server with its numbers, epics, history and behaviour tests, and writes `[server]`. Both
+  server with its numbers, epics, history and behaviour tests, and writes `[server]`.
+  It sends the documents too: a first transfer left the page without them until work went on. Both
   ways of keeping the list are supported until the user's projects have moved; then the
   one in the folder goes. The list is sent ticket by ticket, each a question that can be
   asked again, and what the server calls the project is remembered in `.devkit` until all
