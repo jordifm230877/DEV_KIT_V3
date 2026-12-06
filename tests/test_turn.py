@@ -102,6 +102,14 @@ def test_a_turn_that_is_not_renewed_is_lost(project: Project, laptop: Laptop) ->
     assert project.merged("hello.txt") == "hello"
 
 
+def test_asking_again_keeps_the_turn_for_longer(project: Project, laptop: Laptop) -> None:
+    laptop.takes_the_turn(seconds=0.3)
+    assert laptop.takes_the_turn(seconds=60) == ""
+    time.sleep(0.4)
+
+    assert "laptop" in project.refused("run")
+
+
 def test_the_turn_is_renewed_for_as_long_as_the_work_lasts(
     project: Project, laptop: Laptop
 ) -> None:
@@ -168,15 +176,15 @@ def test_a_project_that_went_its_own_way_is_not_worked_and_keeps_no_turn(
     project: Project, laptop: Laptop
 ) -> None:
     for one in (laptop.project, project):
-        (one.root / "notes.txt").write_text(f"written in {one.root.name}\n")
-        one.git("add", "notes.txt")
+        (one.root / f"{one.root.name}.txt").write_text("notes\n")
+        one.git("add", f"{one.root.name}.txt")
         one.git("commit", "-qm", "notes")
     laptop.project.git("push", "-q", "origin", "main")
     project.dk("add", "Greet", "--spec", "Say hello.")
 
     said = project.refused("run")
 
-    assert "remote" in said and "notes" not in project.dk("show", "1")
+    assert "remote" in said and not (project.root / "laptop.txt").exists()
     assert laptop.takes_the_turn() == ""
 
 
