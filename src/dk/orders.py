@@ -41,8 +41,8 @@ def retry(tickets: Tickets, number: int, answer: str, drafts: Workspace | None =
     ticket, position = _stopped(tickets, number)
     if drafts:
         _untested(tickets, ticket, drafts)
+    _said(tickets, number, "sent on", answer)  # before it is let go: work going on takes it up
     tickets.move(number, *vars(process.retry(position)).values())
-    _said(tickets, number, "sent on", answer)
     how = "without behaviour tests" if drafts else f"at {ticket.step}"
     print(f"#{number} will continue {how} on the next run")
 
@@ -130,8 +130,8 @@ def _behaviour_tests(tickets: Tickets, number: int, approved: bool, reason: str)
         raise LookupError(f"#{number} has no behaviour tests to send back")
     decide = process.approve if approved else process.send_back
     decided = decide(process.PROCESS, position)
-    tickets.move(number, *vars(decided).values())
     _said(tickets, number, "approved" if approved else "rejected", reason)
+    tickets.move(number, *vars(decided).values())
     print(f"#{number} will continue at {decided.step} on the next run")
 
 

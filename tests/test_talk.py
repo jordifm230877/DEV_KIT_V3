@@ -191,7 +191,7 @@ def test_an_answer_given_during_the_conversation_lets_the_ticket_continue(
 
     project.dk("talk")
 
-    assert project.merged("greeting.txt") == "hola\n"
+    assert project.merged("greeting.txt") == "hola\n", project.dk("show", "1") + notes(project)
 
 
 def test_closing_the_conversation_stops_the_work_without_judging_it(project: Project) -> None:
