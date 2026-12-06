@@ -210,7 +210,8 @@ class Jobs:
         if not tests:  # nothing a user would see: the ticket goes on as one that takes none
             self.tickets.untested(ticket.id)
             self.tickets.record(ticket.id, f"no behaviour tests: {agent.name} found none to write")
-        self.tickets.protect(ticket.id, tests)
+        texts = {name: self.workspace.text(ticket.id, name) for name in tests}
+        self.tickets.protect(ticket.id, tests, texts)
         return Passed()
 
     def code(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:

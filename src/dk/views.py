@@ -5,19 +5,17 @@ A composer: it reads the ticket list, the configuration, the process and a ticke
 
 from __future__ import annotations
 
-import re
 import sys
 import time
 from collections.abc import Collection, Iterator, Sequence
 from pathlib import Path
 
 from dk import config, paint, process, spent
-from dk.jobs import PRINCIPAL, report
+from dk.jobs import PRINCIPAL
 from dk.tickets import Ticket, Tickets
 from dk.workspace import Workspace
 
 _LOOK_EVERY = 0.1
-_REPORT = re.compile(report("(.+)", r"(\d{4}-\d\d-\d\d)"))  # an audit's report: its day, its kind
 Row = tuple[str, str]  # what kind of line it is, and its words
 
 
@@ -43,7 +41,8 @@ def _counted(tickets: list[Ticket]) -> str:
     return f"{steps.count(process.DONE)} done, {steps.count(process.CANCELLED)} cancelled"
 
 
-def _kind(ticket: Ticket, steps: dict[int, str]) -> str:
+def kind(ticket: Ticket, steps: dict[int, str]) -> str:
+    """What a ticket not yet over is to the user: `stopped`, `proposed`, `held` or `ticket`."""
     if ticket.stopped or ticket.step == process.PROPOSED:
         return "stopped" if ticket.stopped else "proposed"
     return "held" if process.held_by(ticket.follows, steps) else "ticket"
@@ -62,7 +61,7 @@ def _rows(
         if epic:
             yield "epic", epic + ("  [T]" if epic in trusted else "")
         for ticket in inside:
-            yield _kind(ticket, steps), ("  " if epic else "") + line(ticket, steps)
+            yield kind(ticket, steps), ("  " if epic else "") + line(ticket, steps)
 
 
 def status(tickets: list[Ticket], closed: Collection[str], trusted: Collection[str]) -> None:
@@ -130,104 +129,6 @@ def follow(log: Path) -> None:
                     time.sleep(_LOOK_EVERY)
     except KeyboardInterrupt:
         return
-
-
-def _facts(ticket: Ticket, steps: dict[int, str]) -> dict[str, object]:
-    """A ticket as the page shows it in a list."""
-    over = ticket.step in (process.DONE, process.CANCELLED)
-    kind = ticket.step if over else _kind(ticket, steps)
-    return {
-        **{name: getattr(ticket, name) for name in ("id", "title", "step", "attempts", "epic")},
-        **{name: getattr(ticket, name) for name in ("follows", "worker", "since")},
-        "kind": kind,
-        "behaviour": ticket.behaviour,
-        "note": ticket.note if ticket.stopped else "",
-        "waits": process.held_by(ticket.follows, steps) if kind == "held" else [],
-    }
-
-
-def _epics(
-    tickets: list[Ticket], closed: Collection[str], described: dict[str, str], trusted: set[str]
-) -> Iterator[dict[str, object]]:
-    """Each epic with its tickets; it follows the epics that tickets of its own follow."""
-    steps = {ticket.id: ticket.step for ticket in tickets}
-    home = {ticket.id: ticket.epic for ticket in tickets}
-    for epic in sorted({ticket.epic for ticket in tickets}):
-        inside = [ticket for ticket in tickets if ticket.epic == epic]
-        ahead = {home[number] for ticket in inside for number in ticket.follows}
-        yield {
-            "name": epic,
-            "closed": epic in closed,
-            "trusted": epic in trusted,
-            "description": described.get(epic, ""),
-            "done": [ticket.step for ticket in inside].count(process.DONE),
-            "follows": sorted(ahead - {epic, ""}),
-            "tickets": [_facts(ticket, steps) for ticket in inside],
-        }
-
-
-def _team(team: Sequence[config.Agent], tickets: list[Ticket]) -> Iterator[dict[str, object]]:
-    """Each agent and the ticket it is on, and each check the program itself is running."""
-    busy = {ticket.worker: ticket for ticket in tickets if ticket.worker}
-    roles = {agent.name: agent.role for agent in team}
-    idle = [name for name, role in roles.items() if role != PRINCIPAL and name not in busy]
-    for name in sorted([*busy, *idle], key=[*roles, *busy].index):
-        on = busy.get(name)
-        yield {
-            "name": name,
-            "role": roles.get(name, ""),
-            "ticket": on.id if on else None,
-            "since": on.since if on else "",
-            "spent": spent.said(on.spent) if on else "",
-        }
-
-
-def _documents(project: Path) -> list[str]:
-    """The documents of the project that the page shows: the Markdown files under `docs`."""
-    found = (project / "docs").rglob("*.md")
-    return sorted(file.relative_to(project).as_posix() for file in found if file.is_file())
-
-
-def _audits(project: Path) -> list[dict[str, object]]:
-    """The reports the audits left, by the day each was made, the latest day first."""
-    days: dict[str, list[dict[str, str]]] = {}
-    for path in _documents(project):
-        if found := _REPORT.fullmatch(path):
-            name = found[2].replace("-", " ")
-            days.setdefault(found[1], []).append({"path": path, "name": name})
-    return [{"day": day, "reports": days[day]} for day in sorted(days, reverse=True)]
-
-
-def data(what: str, project: Path, tickets: Tickets, workspace: Workspace) -> object:
-    """What the page asks for: `board`, `ticket/N`, `audits`, `docs`, or `doc/PATH` for one
-    of either."""
-    kind, _, number = what.partition("/")
-    if what == "audits":
-        return {"days": _audits(project)}
-    if what == "docs":  # the reports of the audits have their own page
-        return {"files": [path for path in _documents(project) if not _REPORT.fullmatch(path)]}
-    if kind == "doc":
-        if number not in _documents(project):  # also keeps the page to the project's documents
-            raise LookupError(f"there is no document {number}")
-        return {"path": number, "text": (project / number).read_text()}
-    listed = tickets.all()
-    if what == "board":
-        agents = [*_team(config.load(project).agents, listed)]
-        epics = _epics(listed, tickets.closed(), tickets.described(), tickets.trusted())
-        return {"agents": agents, "epics": [*epics]}
-    if kind != "ticket" or not number.isdigit():
-        raise LookupError(f"there is nothing called {what}")
-    ticket = tickets.get(int(number))
-    position = process.Position(ticket.step, ticket.attempts, ticket.note, ticket.stopped)
-    files = sorted(ticket.protected)
-    return {
-        **_facts(ticket, {other.id: other.step for other in listed}),
-        "spec": ticket.spec,
-        "editable": process.untouched(position, ticket.worker),
-        "history": tickets.history(ticket.id),
-        "approval": process.waiting(process.PROCESS, position),
-        "tests": [{"name": name, "text": workspace.text(ticket.id, name)} for name in files],
-    }
 
 
 def show(tickets: Tickets, workspace: Workspace, number: int) -> None:

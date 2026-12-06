@@ -1,8 +1,9 @@
 # The server beside a PostgreSQL and an nginx that are already on the machine. It answers
 # only on the machine itself; nginx, in front, gives it its name and its encryption.
+name: devkit
 services:
   devkit:
-    build: .
+    build: {context: .., dockerfile: server/Dockerfile}
     image: devkit3-server
     container_name: devkit
     network_mode: host

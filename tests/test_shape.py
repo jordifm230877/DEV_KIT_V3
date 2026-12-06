@@ -29,8 +29,8 @@ def _pieces() -> list[Path]:
 
 
 def test_every_piece_can_be_read_in_one_sitting() -> None:
-    server = sorted((SOURCE.parent.parent / "server" / "src" / "dkserver").glob("*.py"))
-    files = [*_pieces(), *sorted(SOURCE.glob("pages/*")), *server]  # the page's files count too
+    server = SOURCE.parent.parent / "server" / "src" / "dkserver"
+    files = [*_pieces(), *sorted(server.glob("*.py")), *sorted(server.glob("pages/*"))]
     long = {path.name: n for path in files if (n := len(path.read_text().splitlines())) > MAX_LINES}
 
     assert not long, f"split these pieces (limit {MAX_LINES} lines): {long}"

@@ -3,7 +3,7 @@ name = "devkit3-server"
 version = "0.1.0"
 description = "Keeps the ticket lists of DevKit projects for several computers."
 requires-python = ">=3.14"
-dependencies = ["psycopg[binary,pool]>=3.2"]
+dependencies = ["devkit3", "psycopg[binary,pool]>=3.2"]  # dk carries out what the page asks
 
 [project.scripts]
 dkserver = "dkserver.__main__:main"

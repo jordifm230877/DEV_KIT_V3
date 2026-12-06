@@ -1,0 +1,6 @@
+.git
+.venv
+.devkit
+**/__pycache__
+.metrics
+*.pptx

@@ -3,6 +3,7 @@ it took, and its code travels between them through its Git remote."""
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -11,7 +12,8 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
-from conftest import GIT, Project, new_key
+from conftest import GIT, Project, Site, new_key
+from test_page import LOOKS
 
 from dk import central
 
@@ -284,3 +286,20 @@ def test_a_ticket_begun_on_one_computer_is_left_to_it(project: Project, laptop: 
     assert "#1 done" in project.dk("status")
     with laptop.here() as there:
         assert "on tests" not in there.dk("status")
+
+
+def test_the_page_lists_an_agent_on_the_ticket_its_own_computer_has(
+    project: Project, laptop: Laptop, site: Site
+) -> None:
+    """Two computers call their coder the same; one cut off left its name on a ticket."""
+    project.dk("add", "First", "--spec", "Write the first.", "--no-behaviour-tests")
+    project.dk("add", "Second", "--spec", "Write the second.", "--no-behaviour-tests")
+    with laptop.here() as there:
+        there.tickets().claim(2)
+        there.tickets().assign(2, "coder-1")
+    coder(project, LOOKS)
+
+    project.dk("run")
+
+    seen = json.loads((project.root.parent / "tools" / "board.json").read_text())
+    assert [(one["computer"], one["ticket"]) for one in seen["agents"]] == [("tests", 1)]

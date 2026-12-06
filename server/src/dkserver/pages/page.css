@@ -45,7 +45,6 @@ h2:first-child { margin-top: 4px; }
 }
 .epic > summary::-webkit-details-marker { display: none; }
 .epic > summary .name { font-weight: 600; flex: 1; min-width: 200px; }
-.epic > summary .count { color: var(--soft); font-size: 13px; }
 .bar { width: 120px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .bar > i { display: block; height: 100%; background: var(--done); }
 .chip {
@@ -71,7 +70,7 @@ a.row:hover { background: var(--ground); text-decoration: none; }
 .about { padding: 10px 12px; border-top: 1px solid var(--line); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--soft); }
 .say { padding: 10px 12px; border-left: 4px solid var(--stopped); white-space: pre-wrap; overflow-wrap: anywhere; }
-.say code { background: var(--code); padding: 1px 5px; border-radius: 4px; }
+.say code, .word code { background: var(--code); padding: 1px 5px; border-radius: 4px; }
 .file { margin-bottom: 12px; overflow: hidden; }
 .file .path { padding: 8px 12px; border-bottom: 1px solid var(--line); font-weight: 600; font-size: 13px; }
 .gherkin {
@@ -110,7 +109,6 @@ button.main { background: var(--accent); border-color: var(--accent); color: var
 button.quiet { margin-left: auto; color: var(--stopped); }
 .told { padding: 8px 10px; border-radius: 6px; background: var(--code); border-left: 4px solid var(--done); }
 .told.bad { border-left-color: var(--stopped); }
-.hint { color: var(--soft); font-size: 13px; }
 .row.plain { display: block; }
 .row.plain:first-child { border-top: 0; }
 .doc { padding: 8px 22px 18px; overflow-wrap: anywhere; }
@@ -131,3 +129,19 @@ button.quiet { margin-left: auto; color: var(--stopped); }
 .doc blockquote { padding: 2px 14px; border-left: 4px solid var(--line); color: var(--soft); }
 .doc hr { border: 0; border-top: 1px solid var(--line); margin: 1.4em 0; }
 header a:not(.home) { font-size: 14px; }
+#links, #lock { display: contents; }
+header .project { font-weight: 600; }
+/* A card whose name leads to the agent's work is pressed anywhere; its other links stay their own. */
+.agent { position: relative; }
+.agent a.name::after { content: ""; position: absolute; inset: 0; }
+.agent .doing a { position: relative; z-index: 1; }
+.chip.hot { color: var(--stopped); border-color: var(--stopped); font-weight: 600; }
+.chip.on { color: var(--going); border-color: var(--going); }
+.row.project { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.row.project:first-child { border-top: 0; }
+.row.project .name { font-weight: 600; flex: 1; min-width: 150px; color: var(--accent); }
+.count { color: var(--soft); font-size: 13px; }
+.tail {
+  margin: 0; padding: 10px 12px; background: var(--code); white-space: pre-wrap; overflow-wrap: anywhere;
+  font: 13px/1.55 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+}

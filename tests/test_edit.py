@@ -6,7 +6,7 @@ from __future__ import annotations
 import sys
 
 import pytest
-from conftest import Project, Site
+from conftest import Project, Site, on_a_server
 from test_page_orders import order
 from test_talk import PRINCIPAL, notes
 
@@ -149,6 +149,7 @@ def test_no_other_agent_rewrites_a_ticket(
     assert "only the user or the Principal" in refused
 
 
+@on_a_server
 def test_a_ticket_is_rewritten_from_the_page(project: Project, site: Site) -> None:
     proposed(project)
     before = site("/api/ticket/1")["editable"]
@@ -161,6 +162,7 @@ def test_a_ticket_is_rewritten_from_the_page(project: Project, site: Site) -> No
     assert 'do: "edit"' in site("/ticket.js")
 
 
+@on_a_server
 def test_the_page_says_which_tickets_cannot_be_rewritten(project: Project, site: Site) -> None:
     project.configure(coder=HELLO)
     project.dk("add", "Greet", "--spec", "Say hello.", "--epic", "Manners")

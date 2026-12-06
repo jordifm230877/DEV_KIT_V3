@@ -58,6 +58,7 @@ _ASKED = {
     "file": "UPDATE ticket SET epic = ? WHERE id = ?",
     "follow": "UPDATE ticket SET follows = ? WHERE id = ?",
     "protect": "UPDATE ticket SET protected = ? WHERE id = ?",
+    "tests": "SELECT 1 WHERE ? IS NOT NULL AND ? IS NOT NULL",  # for a page; here there is none
     "assign": "UPDATE ticket SET worker = ?, since = ?, spent = '[0, 0]' WHERE id = ?",
     "claim": "SELECT 1 WHERE ? IS NOT NULL",  # a list in its folder is one computer's
     "spend": "UPDATE ticket SET spent = ? WHERE id = ?",
@@ -182,8 +183,11 @@ class Tickets:
         """Have the ticket wait for one more ticket to be finished."""
         self._ask("follow", json.dumps([*self.get(ticket).follows, earlier]), ticket)
 
-    def protect(self, ticket: int, files: dict[str, str]) -> None:
+    def protect(self, ticket: int, files: dict[str, str], texts: dict[str, str]) -> None:
+        """Keep the fingerprints of the files a ticket's coder may not change, and what
+        each says, for whoever reads them where the ticket's copy is not."""
         self._ask("protect", json.dumps(files), ticket)
+        self._ask("tests", ticket, json.dumps(texts))
 
     def assign(self, ticket: int, worker: str) -> None:
         """Say which agent is doing a job on the ticket right now; nobody, with "". Either

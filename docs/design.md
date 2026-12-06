@@ -71,8 +71,8 @@ time.
 | `forms` | The headings a ticket and an epic are written under; the user's editor for a long text | Know the ticket list |
 | `starter` | Writes a first `devkit.toml` and `AGENTS.md` (`dk init`) | Overwrite anything |
 | `preflight` | Finds what would stop the first ticket (`dk check`); a composer | Change anything |
-| `views` | What the user is shown: the ticket list, the board, one ticket, an agent's work as it happens, and the same as data for the web page; a composer | Change anything |
-| `web` | A web server for this computer and its network: hands out the page in `pages/` and answers with data it is given | Know what a ticket is |
+| `views` | What the user is shown: the ticket list, the board, one ticket, an agent's work as it happens; a composer | Change anything |
+| `sending` | Sends the server what the page shows and only this computer has: its team, the project's documents, the last lines of each agent's work | Know what a ticket is |
 | `paint` | Colour for one line of an agent's work or of the board | Know agents or tickets |
 | `child` | Shared groundwork: run a program with a time limit and a stop signal | Know any piece |
 | conversation (`dk talk`) | The Principal talks with the user; its only tool is the `dk` command | Approve or reject unless the user says so, finish tickets or skip steps |
@@ -85,7 +85,7 @@ question for the user. It never needs to know what happens next.
 
 - Pieces do not import each other; only `director` and `cli` know them all. `child` is
   groundwork any piece may use.
-- No piece is longer than 300 lines, and neither is a file of the page in `pages/`.
+- No piece is longer than 300 lines, and neither is a file of the server or of its page.
 - No runtime dependencies beyond Python, Git, Herdr and the agent programs.
 - Protection is added only for problems that have actually happened.
 - A lost or failed job is thrown away and redone, never resumed mid-way.
@@ -149,11 +149,10 @@ computer only and each had a web page of its own.
   request and merges it itself once its checks there have passed.
 - **Work on the whole project** (an audit, a documentation run, the lessons of an epic) is
   done by one computer at a time, so that two documenters never write the same pages.
-- **The page.** One page, served by the server, shows what the server holds: projects,
-  board, epics, tickets, history. Behaviour tests, documents and reports are files of the
-  project and an agent's work is on the computer doing it; how the page gets them is
-  decided when the page is built. It is unlocked by a code typed into the page, not one
-  carried in its address.
+- **The page.** One page, served by the server, shows every project: first what waits for
+  the user in all of them, then the agents working now, then the projects; inside a
+  project, its board, epics, tickets, documents and audit reports, as `dk web` showed
+  them. It is unlocked by a code typed into the page, not one carried in its address.
 - **Moving a project there.** A command sends a project's own list to the server with its
   numbers, epics and history and writes `[server]`. Both ways of keeping the list are
   supported until the user's projects have moved; then the one in the folder goes.
@@ -201,6 +200,32 @@ computer only and each had a web page of its own.
   when it is brought up to date at the merge, where the checks are run once more. Bringing
   the main branch in at every step was considered and left: a collision found between the
   check and the verifier has nobody to resolve it, and each time the checks would run again.
+- **The page is the server's, and `dk web` is gone.** Agreed on 2026-12-06. The server
+  hands out the page (`server/src/dkserver/pages/`) and answers it with what it holds. What
+  the user decides there (approve, send back, answer, give up, pause, trust, rewrite) is
+  carried out on the server by the same code as the commands of those names: the server
+  carries `dk` itself for it, and still touches no Git, agent or check. A project that
+  keeps its list in its folder has no page until it is moved.
+- **What a computer sends for the page.** The server lacks what only the computer working a
+  project has, and the page must have it with every computer switched off. So `dk` sends
+  it: a ticket's behaviour tests, with the list, when its test-writer has written them;
+  and, while `dk run`, `dk talk` or `dk night` works, its team when it starts, then every
+  few seconds the Markdown files under `docs/` that changed and the last 200 lines of each
+  agent's work that changed. The whole of an agent's work stays on its computer
+  (`dk follow`). Reading the documents from Git on the server was left: it would need Git
+  and the access of every remote there. Asking the working computer when the page is
+  looked at was left too: nothing would be there with that computer off.
+- **Whose documents the page shows.** Those in the folder of the computer that last saw
+  them change, committed or not, as `dk web` showed them. A computer whose main branch is
+  behind can so put an older page back until it brings the branch: left so until it happens.
+- **Which computers are working.** A computer says so when its work starts and when it
+  ends, and the page lists the agents of those that are. One that is cut off without
+  ending stays listed until it works that project again: left so until it happens.
+- **Who may look and decide.** Whoever has a code: `python -m dkserver code NAME` makes one
+  for a person, of which the server keeps the fingerprint. One code serves to look and to
+  decide, and the page shows nothing without it, since it holds the documents of every
+  project. It is not a computer's key, which the agents of that computer can read: an
+  agent could then approve in the user's name.
 - **If the server cannot be reached** no project on it can be worked. The user accepted
   this to begin with.
 

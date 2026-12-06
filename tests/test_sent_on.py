@@ -39,7 +39,7 @@ def test_what_the_user_says_is_in_the_ticket_before_it_goes_on(
 ) -> None:
     project.dk("add", "Greet", "--spec", "Say hello.")
     watched = Watched(project)
-    Tickets(watched).protect(1, {"tests/behaviour/greet.txt": "its fingerprint"})
+    Tickets(watched).protect(1, {"tests/behaviour/greet.txt": "its fingerprint"}, {})
     Tickets(watched).move(1, step, 0, "which language?", True)
 
     order(Tickets(watched))

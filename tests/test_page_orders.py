@@ -1,5 +1,5 @@
-"""From the page of `dk web` the user approves, sends back, answers and gives up, as with the
-commands; nobody without the key the user was shown can."""
+"""From the server's page the user approves, sends back, answers and gives up, as with the
+commands; nobody without a code can."""
 
 from __future__ import annotations
 
@@ -9,17 +9,19 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import pytest
-from conftest import Project, Site
+from conftest import Project, Site, on_a_server
 from test_behaviour_tests import HELLO, TESTER
 
-WRONG = "not-the-key"
+WRONG = "not-the-code"
+pytestmark = on_a_server
 
 
 def order(project: Project, key: str = "", **asked: Any) -> tuple[int, dict[str, str]]:
-    """Ask as the page does when the user presses a button; by default with the user's key."""
+    """Ask as the page does when the user presses a button; by default with the user's code."""
     tools = project.root.parent / "tools"
-    headers = {"X-Key": key or (tools / "key.txt").read_text(), "Content-Type": "application/json"}
-    address = (tools / "site.txt").read_text() + "api/order"
+    code = key or (tools / "code.txt").read_text()
+    headers = {"X-Code": code, "Content-Type": "application/json"}
+    address = (tools / "site.txt").read_text() + "order"
     request = Request(address, json.dumps(asked).encode(), headers)
     try:
         with urlopen(request) as answer:
@@ -34,11 +36,11 @@ def waiting_for_approval(project: Project) -> None:
     project.dk("run")
 
 
-def test_the_user_is_given_a_key_that_nobody_could_guess(project: Project, site: Site) -> None:
+def test_the_user_is_given_a_code_that_nobody_could_guess(project: Project, site: Site) -> None:
     project.configure(coder=HELLO)
-    key = (project.root.parent / "tools" / "key.txt").read_text()
+    code = (project.root.parent / "tools" / "code.txt").read_text()
 
-    assert len(key) >= 20 and key not in site("/page.js") + json.dumps(site("/api/board"))
+    assert len(code) >= 20 and code not in site("/page.js") + json.dumps(site("/api/board"))
 
 
 def test_behaviour_tests_are_approved_from_the_page(project: Project, site: Site) -> None:
@@ -135,12 +137,12 @@ def test_a_ticket_is_paused_from_the_page_and_sent_on_again(project: Project, si
 
 
 @pytest.mark.parametrize("key", [WRONG, " "])
-def test_nobody_without_the_key_changes_anything(project: Project, site: Site, key: str) -> None:
+def test_nobody_without_a_code_changes_anything(project: Project, site: Site, key: str) -> None:
     waiting_for_approval(project)
 
     status, answer = order(project, key, do="approve", ticket=1)
 
-    assert status == 403 and "key" in answer["error"]
+    assert status == 401 and "code" in answer["error"]
     assert "#1 stopped at approve" in project.dk("status")
 
 
@@ -165,8 +167,8 @@ def test_the_page_is_told_why_an_order_cannot_be_carried_out(project: Project, s
 
 def test_what_is_not_an_order_is_refused(project: Project, site: Site) -> None:
     tools = project.root.parent / "tools"
-    headers = {"X-Key": (tools / "key.txt").read_text()}
-    for path, body in (("api/order", b"not json"), ("api/order", b"[1]"), ("api/board", b"{}")):
+    headers = {"X-Code": (tools / "code.txt").read_text()}
+    for path, body in (("order", b"not json"), ("order", b"[1]"), ("board", b"{}")):
         request = Request((tools / "site.txt").read_text() + path, body, headers)
         with pytest.raises(HTTPError) as error:
             urlopen(request)

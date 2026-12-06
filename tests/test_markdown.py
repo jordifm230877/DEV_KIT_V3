@@ -1,4 +1,4 @@
-"""The page of `dk web` shows the project's documents: Markdown turned into what a browser
+"""The page of the server shows the project's documents: Markdown turned into what a browser
 draws, by the page's own small reader. Tried here without a browser, with Node."""
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-READER = Path(__file__).parent.parent / "src" / "dk" / "pages" / "markdown.js"
+READER = Path(__file__).parent.parent / "server" / "src" / "dkserver" / "pages" / "markdown.js"
 ASK = (
     "const { markdown } = require(process.argv[1]);"
     "const [text, path] = JSON.parse(require('fs').readFileSync(0, 'utf8'));"

@@ -57,7 +57,7 @@ def _untested(tickets: Tickets, ticket: Ticket, drafts: Workspace) -> None:
         )
     drafts.forget(ticket.id, BEHAVIOUR_TESTS)
     tickets.untested(ticket.id)
-    tickets.protect(ticket.id, {})
+    tickets.protect(ticket.id, {}, {})
     tickets.record(ticket.id, "no behaviour tests: decided when the ticket was sent on")
 
 

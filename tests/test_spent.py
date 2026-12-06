@@ -8,7 +8,7 @@ import re
 import sqlite3
 
 import pytest
-from conftest import Programs, Project, Site, team
+from conftest import Programs, Project, Site, on_a_server, team
 
 # What each program reports as it works: 1 500 tokens sent in all, and how many written.
 PI = """
@@ -41,11 +41,12 @@ DONE = "pathlib.Path('greeting.txt').write_text('hello\\n')\nprint('RESULT: done
 # the terminal for the ticket list the user would see.
 LOOKS = """
 import subprocess, time
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 sys.stdout.flush()
 tools = here.parent / "tools"
+code = {"X-Code": (tools / "code.txt").read_text()}
 for _ in range(100):  # each count takes a moment to reach whoever keeps the list
-    with urlopen((tools / "site.txt").read_text() + "api/board") as answer:
+    with urlopen(Request((tools / "site.txt").read_text() + "board", headers=code)) as answer:
         seen = answer.read()
     if json.loads(seen)["agents"][0]["spent"].endswith("WRITTEN out"):
         break
@@ -71,6 +72,7 @@ def test_a_tickets_history_says_what_each_job_spent(
     assert "coder-1 used 1.5k tokens in, 30 out" in history(project)
 
 
+@on_a_server
 @pytest.mark.parametrize(("program", "work", "written"), [("pi", PI, 30), ("claude", CLAUDE, 3)])
 def test_the_board_says_what_a_job_has_spent_so_far(
     project: Project, programs: Programs, site: Site, program: str, work: str, written: int
@@ -83,7 +85,7 @@ def test_the_board_says_what_a_job_has_spent_so_far(
 
     seen = json.loads((project.root.parent / "tools" / "board.json").read_text())
     assert seen["agents"][0]["spent"] == f"1.5k tokens in, {written} out"
-    assert site("/api/board")["agents"][0]["spent"] == "", "nothing once it has ended"
+    assert site("/api/board")["agents"] == [], "nobody once it has ended"
 
 
 def test_the_view_in_the_terminal_says_what_a_job_has_spent_so_far(

@@ -11,7 +11,7 @@ import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 import pytest
 
@@ -27,6 +27,7 @@ class Project:
     def __init__(self, root: Path, capsys: pytest.CaptureFixture[str]) -> None:
         self.root, self._capsys = root, capsys
         self.server = ""  # what its settings say of the server, when one keeps its ticket list
+        self.number = ""  # what that server calls it
 
     def settings(self, text: str) -> None:
         """Write the project's `devkit.toml`, which goes on saying where its list is kept."""
@@ -144,17 +145,32 @@ def served() -> Iterator[tuple[str, str, str]]:
         subprocess.run(["docker", "rm", "-f", name], capture_output=True)
 
 
-def new_key(database: str, computer: str) -> str:
-    """A key for a computer, made as whoever runs the server makes it."""
+def _made(database: str, what: str, name: str) -> str:
     env = os.environ | {"PYTHONPATH": str(SERVER), "DK_DATABASE": database}
     made = subprocess.run(
-        [sys.executable, "-m", "dkserver", "key", computer],
+        [sys.executable, "-m", "dkserver", what, name],
         env=env,
         capture_output=True,
         text=True,
         check=True,
     )
     return made.stdout.strip()
+
+
+def new_key(database: str, computer: str) -> str:
+    """A key for a computer, made as whoever runs the server makes it."""
+    return _made(database, "key", computer)
+
+
+def new_code(database: str, person: str) -> str:
+    """A code that unlocks the page for a person, made as whoever runs the server makes it."""
+    return _made(database, "code", person)
+
+
+@pytest.fixture(scope="session")
+def code(served: tuple[str, str, str]) -> str:
+    """A code the server's page is unlocked with."""
+    return new_code(served[1], "reader")
 
 
 @pytest.fixture(params=["folder", "server"])
@@ -173,6 +189,7 @@ def project(
         monkeypatch.setenv("DK_KEYS", str(tmp_path / "keys.toml"))
         central.keep(address, key)
         number = central.register(address, "project")
+        made.number = number
         made.server = f'server.address = "{address}"\nserver.project = "{number}"\n'
     made.git("init", "-q", "-b", "main")
     (root / "README.md").write_text("demo\n")
@@ -279,27 +296,25 @@ def team(project: Project, program: str, *roles: str, settings: str = "", each: 
 
 
 Site = Callable[[str], Any]
+on_a_server = pytest.mark.parametrize("project", ["server"], indirect=True)  # only they have a page
 
 
 @pytest.fixture
-def site(project: Project) -> Iterator[Site]:
-    """Start `dk web` as the user does; ask it for a path as a browser would."""
-    if project.server and not (project.root / "devkit.toml").exists():
-        project.settings("")  # `dk web` finds where the list is kept when it starts
-    command = [sys.executable, "-m", "dk", "--project", str(project.root), "web", "--port", "0"]
-    server = subprocess.Popen(command, stdout=subprocess.PIPE, text=True)
-    assert server.stdout is not None
-    address = server.stdout.readline().split()[-1]
+def site(project: Project, served: tuple[str, str, str], code: str) -> Site:
+    """Ask the server's page as a browser where the user typed their code would. What is
+    asked under `/api/` is asked of this project, except `/api/home`."""
+    address = served[0]
+    mine = f"{address}/api/p/{project.number}/"
     tools = project.root.parent / "tools"
     tools.mkdir(exist_ok=True)
-    (tools / "site.txt").write_text(address)
-    (tools / "key.txt").write_text(server.stdout.readline().split()[-1].partition("#")[2])
+    (tools / "site.txt").write_text(mine)
+    (tools / "code.txt").write_text(code)
 
     def get(path: str) -> Any:
-        with urlopen(address.rstrip("/") + path) as answer:
+        about = path.removeprefix("/api/")
+        whole = address + path if about in (path, "home") else mine + about
+        with urlopen(Request(whole, headers={"X-Code": code})) as answer:
             text = answer.read().decode()
             return json.loads(text) if "json" in answer.headers["Content-Type"] else text
 
-    yield get
-    server.terminate()
-    server.wait()
+    return get

@@ -4,7 +4,7 @@ a verifier has approved them, without waiting for the user."""
 from __future__ import annotations
 
 import pytest
-from conftest import Project, Site
+from conftest import Project, Site, on_a_server
 from test_page_orders import order
 
 from dk import config, views
@@ -109,6 +109,7 @@ def test_an_epic_that_is_not_there_is_not_trusted(project: Project) -> None:
     assert "there is no epic 'Maners'" in project.refused("trust", "Maners")
 
 
+@on_a_server
 def test_an_epic_is_trusted_from_the_page_and_shown_as_such(project: Project, site: Site) -> None:
     written(project)
     before = site("/api/board")["epics"][0]["trusted"]
@@ -119,9 +120,10 @@ def test_an_epic_is_trusted_from_the_page_and_shown_as_such(project: Project, si
     assert (before, status) == (False, 200) and "without your approval" in answer["said"]
     assert site("/api/board")["epics"][0]["trusted"] is True
     assert "#1 done" in project.dk("status")
-    assert 'do: "trust"' in site("/page.js")
+    assert 'do: "trust"' in site("/board.js")
 
 
+@on_a_server
 def test_trust_is_withdrawn_from_the_page(project: Project, site: Site) -> None:
     written(project)
     project.dk("trust", "Manners")
@@ -132,12 +134,13 @@ def test_trust_is_withdrawn_from_the_page(project: Project, site: Site) -> None:
     assert site("/api/board")["epics"][0]["trusted"] is False
 
 
-def test_trust_is_not_given_from_the_page_without_the_key(project: Project, site: Site) -> None:
+@on_a_server
+def test_trust_is_not_given_from_the_page_without_a_code(project: Project, site: Site) -> None:
     written(project)
 
-    status, _ = order(project, key="not-the-key", do="trust", epic="Manners")
+    status, _ = order(project, key="not-the-code", do="trust", epic="Manners")
 
-    assert status == 403 and project.dk("trust") == "no epic is trusted\n"
+    assert status == 401 and project.dk("trust") == "no epic is trusted\n"
 
 
 def test_the_ticket_list_marks_the_trusted_epics(project: Project) -> None:

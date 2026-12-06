@@ -47,7 +47,8 @@
 - **Principal** — the agent the user talks with; it explores, writes tickets and reports, and does no work on tickets itself.
 - **Conversation** — a `dk talk` session; the director works behind it and stops when it ends.
 - **Spent** — the tokens a job has sent to its model and the tokens the model wrote, as the agent's program reports them; every call sends again what came before, so it measures cost, not how full the model's memory is.
-- **Key** — the word `dk web` makes each time it starts and shows only in the user's terminal; the page needs it to pass on what the user decides, so that no agent can decide for them.
+- **Code** — what a person types to unlock the server's page, made for them by whoever runs the server; with it they look and decide, and without it the page shows nothing. Not a computer's key, which that computer's agents can read.
+- **Page** — the one page the server hands out for all its projects: what waits for the user, the agents working now, and each project's board, tickets, documents and audit reports.
 - **Session** — what an agent program remembers of one job, under a name of its own; with it, an agent that stopped to ask picks its job up again instead of starting afresh.
 - **Server** — the program on another computer that keeps the ticket lists of several projects and answers `dk` over the network; it starts no agent and touches no code.
 - **Project identifier** — what the server calls a project, written with the server's address under `[server]` in `devkit.toml`; every clone of the project carries it.
@@ -55,4 +56,4 @@
 - **Work on the whole project** — an audit, a documentation run or the lessons of an epic; one computer does it at a time.
 - **Merged by pull request** — a project's choice (`merge = "pull-request"`): a finished ticket's branch is sent to GitHub and `dk` merges its pull request once the checks there have passed, instead of merging on the computer.
 - **Computer's own settings** — the team and time limits one computer has for a project in place of the project's, in `.devkit/computer.toml`, outside Git; the team has the project's roles, or the Principal alone.
-- **Computer's key** — what a computer shows the server to be answered; one per computer, kept in the user's folder and never in Git. Not the key of `dk web`.
+- **Computer's key** — what a computer shows the server to be answered; one per computer, kept in the user's folder and never in Git. Not a person's code for the page.

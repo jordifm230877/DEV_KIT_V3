@@ -1,7 +1,8 @@
-"""Start the server, or make a computer's key.
+"""Start the server, make a computer's key, or make the code that unlocks the page for a person.
 
 DK_DATABASE="postgresql://..." python -m dkserver            answers on DK_HOST:DK_PORT
-DK_DATABASE="postgresql://..." python -m dkserver key NAME   prints a new key for NAME
+DK_DATABASE="postgresql://..." python -m dkserver key NAME   prints a new key for the computer NAME
+DK_DATABASE="postgresql://..." python -m dkserver code NAME  prints a new code for the person NAME
 """
 
 from __future__ import annotations
@@ -27,6 +28,8 @@ def main() -> int:
             )
         case ["key", computer]:
             print(store.new_key(computer))
+        case ["code", person]:
+            print(store.new_key(person, "person"))
         case _:
             print(__doc__)
             return 1

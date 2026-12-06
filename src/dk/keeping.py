@@ -5,15 +5,16 @@ A composer: it reads the project's settings and gives the list to whoever keeps 
 
 from __future__ import annotations
 
+import contextlib
 import fcntl
 import getpass
 import json
 import sys
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
 
-from dk import central, config, starter
+from dk import central, config, sending, starter
 from dk.tickets import Folder, Tickets
 from dk.workspace import Workspace
 
@@ -46,6 +47,17 @@ def working(project: Path, home: Path, refuse: bool = True) -> Iterator[str]:
             yield BUSY
             return
         yield ""
+
+
+def shown(project: Path, logs: dict[str, Path]) -> AbstractContextManager[None]:
+    """While work goes on here, send the server what its page shows of it: this computer's
+    team, the project's documents and each agent's work in `logs`. A project that keeps
+    its list in its folder has no page."""
+    served = config.server(project)
+    if not served:
+        return contextlib.nullcontext()
+    team = [(agent.name, agent.role) for agent in config.load(project).agents]
+    return sending.working(central.Project(*served), project, team, logs)
 
 
 def key(address: str) -> None:

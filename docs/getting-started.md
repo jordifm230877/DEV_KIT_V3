@@ -233,13 +233,13 @@ ticket is written in that phase. When you say it is clear enough, it
 proposes epics and tickets, writes them once you agree, and the work starts behind the
 conversation. What it writes always has the same form: an epic says its goal, what it
 includes and what it excludes; a ticket what is wanted, its acceptance criteria and what is
-out of scope. `dk web` shows both. In Herdr the tab you are talking in is named `Principal` for as long as the conversation
+out of scope. In Herdr the tab you are talking in is named `Principal` for as long as the conversation
 lasts, and you will see a `status` tab that says which agent is on which
 ticket and lists the unfinished tickets,
 and one tab per agent showing what it is doing. An agent with `tab = false` under its
 `[[agents]]` in `devkit.toml` works without one. Outside Herdr, `dk status --watch` in
-another terminal shows the same board, and `dk web` shows it in your browser, with every
-ticket and its behaviour tests a click away. Next to a working agent the board says how
+another terminal shows the same board, and the page of a project kept on a server (section 10)
+shows it in your browser, with every ticket and its behaviour tests a click away. Next to a working agent the board says how
 many tokens its job has sent to the model and how many the model wrote so far; `dk show
 NUMBER` lists the same for each job that ended. Ask the Principal how things are going
 whenever you like. Leaving the conversation (Ctrl-D) stops the work; whatever was half done
@@ -276,7 +276,7 @@ thrown away.
 A ticket you want left for later, as when the coders are needed elsewhere: `dk pause N`. It
 shows as stopped, `paused by the user`, and nobody starts on it; its work is kept. A job an
 agent is doing on it is left to end and its result counts, but nothing follows it.
-`dk retry N` sends it on from where it was. The page of `dk web` has a button for each.
+`dk retry N` sends it on from where it was. The server's page has a button for each.
 
 An epic whose tickets are all finished: `dk close "EPIC NAME"`, or tell the Principal.
 Where the project has a whole test suite (`[checks.epic]`), closing writes a run of it,
@@ -293,11 +293,9 @@ A closed epic takes one line in `dk status` and accepts no more tickets.
 With a tester in the configuration, every ticket starts with Gherkin scenarios
 (`.feature` files) that you approve before any code is written. If there is a verifier, it
 looks them over first and sends back any that are not about what a user of the product sees,
-so what reaches you is already filtered. They are easiest to read in the page of `dk web`,
-where you can also approve them or send them back with a note, answer a stopped ticket,
-pause one and accept a proposal. For that, open the page once with the second address `dk web` prints when
-it starts, the one that ends in a key: without the key the page only shows. The key changes
-each time `dk web` starts.
+so what reaches you is already filtered. `dk show N` prints them. For a project kept on a
+server they are easiest to read in its page (section 10), where you can also approve them or
+send them back with a note, answer a stopped ticket, pause one and accept a proposal.
 Say in `AGENTS.md` where
 the scenarios go and where the code that connects them to your product goes (for `behave`,
 `features/` and `features/steps/`). Without that, scenarios go under `features/`.
@@ -334,7 +332,7 @@ The audit is carried out like a ticket: you see it in `dk status` and in the aud
 The auditor works in a throwaway copy, where it may build, run and measure, and uses the
 scanners and profilers it finds installed (`cargo audit`, `trivy`, ...). It fixes nothing.
 Its report arrives in `docs/audits/`, with the severity and the evidence of each finding.
-The page of `dk web` lists the reports under *Audits*, by the day of each, the latest first.
+The server's page lists the reports under *Audits*, by the day of each, the latest first.
 For the findings that matter most, two at most, it proposes a ticket (see below); which of
 them become tickets is your decision.
 
@@ -373,7 +371,7 @@ folders is kept:
 It is carried out like a ticket and only one runs at a time. Nobody reviews what it writes:
 read it yourself. When it finds nothing to change, the run ends as done.
 
-Everything under `docs/` is easiest to read in the page of `dk web`, under *Documentation*:
+For a project kept on a server, everything under `docs/` is easiest to read in its page, under *Documentation*:
 the decisions, the studies, the technical pages and the guides. The audit reports are under
 *Audits*.
 
@@ -525,6 +523,18 @@ copy stay on the computer that does the work.
   What a person writes in a review on GitHub is not carried to the coder yet, and the
   pull request of a ticket you cancel is left open for you to close. This works for a
   project that keeps its own tickets too.
+- The server has one page for all its projects, at its own address. It opens locked: type
+  the code whoever runs the server made for you (`python -m dkserver code NAME`, see
+  `server/README.md`); the browser keeps it until you press *Lock*. Its front page lists
+  what waits for you in every project, the agents working now and the projects; inside a
+  project are its board, tickets, documents and audit reports. You approve, send back,
+  answer, pause, give up, trust an epic and rewrite a ticket there, as with the commands.
+- The page has what each computer sent it. A ticket's behaviour tests arrive when they are
+  written. While `dk run`, `dk talk` or `dk night` goes on, the computer sends every few
+  seconds the files under `docs/` that changed, as they are in its folder, and the last
+  200 lines of each agent's work; all of an agent's work stays in `.devkit/logs/`. A
+  computer that is cut off without ending stays listed as working until it works again.
+- A project that keeps its tickets in its folder has no page; `dk web` is gone.
 - A project that already has tickets in its folder cannot be moved to a server yet.
 - While the server cannot be reached, `dk` says so and does nothing.
 

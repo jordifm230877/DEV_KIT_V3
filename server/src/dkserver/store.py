@@ -1,4 +1,5 @@
-"""What the server keeps in PostgreSQL: computers, projects and each project's ticket list.
+"""What the server keeps in PostgreSQL: computers, people, projects, each project's ticket
+list and what its computers send for the page.
 
 A question about a project is one statement, known by the name `dk` gives it, so it is
 carried out whole or not at all. A few connections are kept open and shared: opening one
@@ -10,13 +11,14 @@ from __future__ import annotations
 import hashlib
 import secrets
 import uuid
-from typing import Any
+from typing import Any, Literal
 
 import psycopg
 from psycopg_pool import ConnectionPool
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS computer (name TEXT PRIMARY KEY, key TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS person (name TEXT PRIMARY KEY, key TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS project (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(), name TEXT NOT NULL,
     tickets INTEGER NOT NULL DEFAULT 0, made TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -48,6 +50,22 @@ CREATE TABLE IF NOT EXISTS trusted (
 CREATE TABLE IF NOT EXISTS epic (
     project UUID NOT NULL REFERENCES project, name TEXT NOT NULL,
     description TEXT NOT NULL, PRIMARY KEY (project, name)
+);
+CREATE TABLE IF NOT EXISTS document (
+    project UUID NOT NULL REFERENCES project, path TEXT NOT NULL, text TEXT NOT NULL,
+    PRIMARY KEY (project, path)
+);
+CREATE TABLE IF NOT EXISTS tests (
+    project UUID NOT NULL REFERENCES project, ticket INTEGER NOT NULL, files TEXT NOT NULL,
+    PRIMARY KEY (project, ticket)
+);
+CREATE TABLE IF NOT EXISTS team (
+    project UUID NOT NULL REFERENCES project, computer TEXT NOT NULL, agents TEXT NOT NULL,
+    PRIMARY KEY (project, computer)
+);
+CREATE TABLE IF NOT EXISTS work (
+    project UUID NOT NULL REFERENCES project, computer TEXT NOT NULL, agent TEXT NOT NULL,
+    lines TEXT NOT NULL, PRIMARY KEY (project, computer, agent)
 );
 """
 
@@ -93,7 +111,27 @@ ASKED = {
     " VALUES (%(p)s, %(1)s, %(2)s, %(by)s)",
     "history": "SELECT to_char(at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'), what"
     " FROM history WHERE project = %(p)s AND ticket = %(1)s ORDER BY id",
+    # What a computer sends for the page, and what the page is shown of it.
+    "tests": "INSERT INTO tests (project, ticket, files) VALUES (%(p)s, %(1)s, %(2)s)"
+    " ON CONFLICT (project, ticket) DO UPDATE SET files = EXCLUDED.files",
+    "tested": "SELECT files FROM tests WHERE project = %(p)s AND ticket = %(1)s",
+    "document": "INSERT INTO document (project, path, text) VALUES (%(p)s, %(1)s, %(2)s)"
+    " ON CONFLICT (project, path) DO UPDATE SET text = EXCLUDED.text",
+    "undocument": "DELETE FROM document WHERE project = %(p)s AND path = %(1)s",
+    "documents": "SELECT path, md5(text) FROM document WHERE project = %(p)s ORDER BY path",
+    "read": "SELECT text FROM document WHERE project = %(p)s AND path = %(1)s",
+    "here": "INSERT INTO team (project, computer, agents) VALUES (%(p)s, %(by)s, %(1)s)"
+    " ON CONFLICT (project, computer) DO UPDATE SET agents = EXCLUDED.agents",
+    "gone": "DELETE FROM team WHERE project = %(p)s AND computer = %(by)s",
+    "teams": "SELECT computer, agents FROM team WHERE project = %(p)s ORDER BY computer",
+    "work": "INSERT INTO work (project, computer, agent, lines)"
+    " VALUES (%(p)s, %(by)s, %(1)s, %(2)s)"
+    " ON CONFLICT (project, computer, agent) DO UPDATE SET lines = EXCLUDED.lines",
+    "worked": "SELECT lines FROM work WHERE project = %(p)s AND computer = %(1)s AND agent = %(2)s",
 }
+
+
+Whose = Literal["computer", "person"]  # whose key it is, and the table it is kept in
 
 
 def _fingerprint(key: str) -> str:
@@ -113,20 +151,27 @@ class Store:
             done = db.execute(statement, values)
             return [list(row) for row in done.fetchall()] if done.description else []
 
-    def new_key(self, computer: str) -> str:
-        """A key for a computer, in place of the one it had. Only its fingerprint is kept."""
+    def new_key(self, name: str, of: Whose = "computer") -> str:
+        """A key for a computer, or the code of a `person`, in place of the one it had. Only
+        its fingerprint is kept."""
         key = secrets.token_urlsafe(32)
         self._run(
-            "INSERT INTO computer (name, key) VALUES (%(n)s, %(k)s)"
+            f"INSERT INTO {of} (name, key) VALUES (%(n)s, %(k)s)"
             " ON CONFLICT (name) DO UPDATE SET key = EXCLUDED.key",
-            {"n": computer, "k": _fingerprint(key)},
+            {"n": name, "k": _fingerprint(key)},
         )
         return key
 
-    def computer(self, key: str) -> str:
-        """The computer a key belongs to; "" when it is nobody's."""
-        found = self._run("SELECT name FROM computer WHERE key = %(k)s", {"k": _fingerprint(key)})
+    def known(self, key: str, of: Whose = "computer") -> str:
+        """The computer a key belongs to, or the `person` a code does; "" when nobody's."""
+        asked = f"SELECT name FROM {of} WHERE key = %(k)s"
+        found = self._run(asked, {"k": _fingerprint(key)})
         return str(found[0][0]) if found else ""
+
+    def projects(self) -> list[tuple[str, str]]:
+        """What each project is called by the server, and its name, in the order of the names."""
+        found = self._run("SELECT id, name FROM project ORDER BY lower(name), made")
+        return [(str(number), str(name)) for number, name in found]
 
     def register(self, name: str) -> str:
         """Begin a project's list. Returns what the project is called from now on."""

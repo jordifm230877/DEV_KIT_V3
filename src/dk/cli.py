@@ -6,7 +6,6 @@ import argparse
 import contextlib
 import io
 import os
-import secrets
 import shlex
 import sys
 import threading
@@ -30,7 +29,6 @@ from dk import (
     screen,
     upkeep,
     views,
-    web,
     writing,
 )
 from dk.director import Director
@@ -73,14 +71,17 @@ def _director(project: Path, home: Path, tickets: Tickets, say: Callable[[str], 
 
 
 @contextmanager
-def _watching(project: Path, shown: dict[str, Path], no_tabs: bool) -> Iterator[None]:
-    """Inside Herdr, a tab for the board and one for each of these files, while the work goes on."""
+def _watching(project: Path, director: Director, no_tabs: bool) -> Iterator[None]:
+    """While the work goes on: inside Herdr, a tab for the board and one for each agent's
+    work; and for a project on a server, what its page shows of this computer."""
     inside = os.environ.get("HERDR_WORKSPACE_ID", "")
     dk = (sys.executable, "-m", "dk", "--project", str(project))
-    follows = {name: (*dk, "follow", str(log)) for name, log in shown.items()}
+    follows = {name: (*dk, "follow", str(log)) for name, log in director.shown().items()}
     everything = {"status": (*dk, "status", "--watch"), **follows}
     watched = everything if inside and not no_tabs else {}
-    with screen.tabs(os.environ.get("HERDR_BIN_PATH", "herdr"), inside, watched):
+    logs = {agent.name: director.jobs.log(agent) for agent in director.config.agents}
+    tabs = screen.tabs(os.environ.get("HERDR_BIN_PATH", "herdr"), inside, watched)
+    with keeping.shown(project, logs), tabs:
         yield
 
 
@@ -116,7 +117,7 @@ def _talk(project: Path, home: Path, tickets: Tickets, no_tabs: bool) -> None:
     behind = threading.Thread(target=work)
     herdr = os.environ.get("HERDR_BIN_PATH", "herdr")
     mine = "" if no_tabs else os.environ.get("HERDR_TAB_ID", "")
-    watching = _watching(project, director.shown(), no_tabs)
+    watching = _watching(project, director, no_tabs)
     with keeping.working(project, home), watching, screen.named(herdr, mine, "Principal"):
         behind.start()
         try:
@@ -153,7 +154,7 @@ def _works(director: Director) -> None:
 def _run(args: argparse.Namespace, project: Path, home: Path, tickets: Tickets) -> None:
     director = _director(project, home, tickets, print)
     _works(director)
-    with keeping.working(project, home), _watching(project, director.shown(), args.no_tabs):
+    with keeping.working(project, home), _watching(project, director, args.no_tabs):
         director.run()
 
 
@@ -180,7 +181,7 @@ def _night(args: argparse.Namespace, project: Path, home: Path, tickets: Tickets
         if taken:
             print(f"{taken}; it will carry these out")
             return
-        with _watching(project, director.shown(), args.no_tabs):
+        with _watching(project, director, args.no_tabs):
             director.run()
 
 
@@ -208,20 +209,6 @@ def _edit(args: argparse.Namespace, project: Path, tickets: Tickets) -> None:
     if not _trusted(project):
         raise LookupError("only the user or the Principal can edit a ticket")
     writing.edit(tickets, args.ticket, args.title, args.spec, forms.write)
-
-
-def _web(port: int, project: Path, home: Path, tickets: Tickets) -> None:
-    key = secrets.token_urlsafe(16)  # shown only here: an agent cannot approve its own work
-
-    def started(address: str) -> None:
-        print(f"the tickets of this project are at {address}", flush=True)
-        print(f"to approve and answer from the page, open it once at {address}#{key}", flush=True)
-
-    workspace = Workspace(project, home / "work")
-    web.serve(
-        *(port, lambda what: views.data(what, project, tickets, workspace), started),
-        *(lambda order: orders.asked(tickets, order), key),
-    )
 
 
 def _known(project: Path, command: str) -> None:
@@ -261,7 +248,6 @@ def _execute(args: argparse.Namespace) -> None:
             else views.status(tickets.all(), tickets.closed(), tickets.trusted())
         ),
         "follow": lambda: views.follow(args.log),
-        "web": lambda: _web(args.port, project, home, tickets),
         "show": lambda: views.show(tickets, copies, args.ticket),
         "retry": lambda: orders.retry(
             tickets, args.ticket, args.note, copies if args.no_behaviour_tests else None

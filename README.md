@@ -99,7 +99,6 @@ dk add "Greeting" --spec "Create greeting.txt containing hello." --epic "Manners
 dk run            # work on every unfinished ticket
 dk status         # one line per ticket; --watch keeps showing agents and unfinished tickets
 dk show 1         # the ticket and everything that happened to it
-dk web            # the same in your browser: agents, epics, tickets and their behaviour tests, the documents under docs/ and the audit reports by day; with the key it prints, approve and answer there
 dk retry 1 --note "an answer"   # send a stopped ticket on again; --no-behaviour-tests if it stopped for them and needs none
 dk cancel 1       # give a ticket up; its unmerged work is thrown away
 dk pause 1        # leave a ticket for later with its work; `dk retry 1` sends it on
@@ -116,6 +115,10 @@ dk reject 1 --note "what to change"
 dk propose "Title" --spec "..."   # an agent suggests a ticket; it waits until you `dk approve N` or `dk reject N`
 dk move 1 --epic "EPIC"   # put a proposed ticket in an epic, where alone it is accepted; --no-epic takes it out
 ```
+
+A project kept on a server (`dk init --server`, see [the server](server/README.md)) has all of this in
+your browser too, on the server's page: agents, epics, tickets and their behaviour tests, the
+documents under `docs/` and the audit reports by day; approve and answer there.
 
 A ticket that stops is looked at by the Principal first: it sends the ticket on with an answer
 the project already holds, or explains the stop for you in `dk show N`.
