@@ -172,8 +172,25 @@ computer only and each had a web page of its own.
   across tickets, further than the lessons of an epic go now. To be settled when it is
   built: an attempt is sent once, when it ends, and not the files per agent, which grow
   without end and mix tickets; one attempt can pass the megabyte the nginx in front takes;
-  for how long they are kept. Whether agents are given what is found in them is a second
-  decision, to take with numbers, as the lessons were.
+  for how long they are kept.
+- **Open: lessons that are measured, and many of them.** Not built; agreed with the user on
+  2026-12-06 as the direction, in this order.
+  1. *A lesson is checked after it is written.* Each lesson says which kind of rejection it
+     is to prevent; rejections are counted before and after, and a lesson that did not help
+     is taken out or written again. This is what was once done by hand (see the lessons a
+     verifier is not told to read, below). It needs no more than the reasons of the
+     rejections, which the ticket history already holds. Few reviews mislead: a lesson is
+     not judged until enough came after it, and only on a clear difference. The one who
+     judges a lesson is not the one who wrote it.
+  2. *The server keeps the lessons, and a ticket is given its own.* The file of 300 words
+     is that small because every coder reads all of it. Kept by the server there can be
+     many, and `dk` puts in a coder's task the few nearest to its ticket; the agent is not
+     left to search, as it may not. A lesson carries key words and the parts of the code
+     its tickets touched, which do not depend on how anything was worded. The two pull
+     apart: the more lessons and the narrower, the fewer tickets each one meets, and the
+     harder it is to measure; one that never comes up is taken out.
+  3. *The attempts kept by the server*, above: for audits, and for when studying what
+     went wrong needs more than the reason of a rejection.
 - **Tests.** The tests of `dk` run against both ways of keeping the list. Those that need
   the server start a real one with PostgreSQL in Docker, and are skipped where there is none.
 - **How `dk` and the server talk.** Every operation of the list has a name; `dk` sends the
