@@ -801,6 +801,9 @@ Order of building, each step usable:
   them be merged unsaid, more than the night's audit, which proposes two tickets, could
   take up. The history's last rejection is what it is told, so a check that failed in
   between changes nothing.
+- **Open: what the documenter does.** Asked by the user on 2026-12-06, to be talked over:
+  they want to change how the agent that documents works, and to give it more to do than
+  it has now. Nothing is decided or built; what it is to do is theirs to say first.
 
 ## Deliberately left out
 
