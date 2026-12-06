@@ -28,7 +28,7 @@ def line(ticket: Ticket, steps: dict[int, str]) -> str:
         line += "  [no behaviour tests]"
     if ticket.attempts:
         line += f"  [{ticket.attempts} attempt{'s' if ticket.attempts > 1 else ''}]"
-    if ticket.stopped:
+    if ticket.stopped or ticket.note.startswith(process.PULL):
         line += f"  {ticket.note.splitlines()[0]}"
     if ticket.elsewhere and ticket.step not in (process.DONE, process.CANCELLED):
         line += f"  on {ticket.elsewhere}"

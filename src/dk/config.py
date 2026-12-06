@@ -12,6 +12,9 @@ HERE = ".devkit/computer.toml"  # this computer's own team and time limits; neve
 _HERE = {"agents", "agent_minutes", "check_minutes"}
 
 
+DIRECT, PULL = "direct", "pull-request"  # merged here, or by a pull request on GitHub
+
+
 class ConfigError(Exception):
     """The configuration file is missing or does not make sense."""
 
@@ -44,6 +47,7 @@ class Config:
     components: dict[str, tuple[str, ...]] = field(default_factory=dict)  # the paths of each
     audit_whole_at_night: bool = False  # with components, the night shift audits them alone
     files: tuple[str, ...] = ()  # those the settings were read from, from the project's root
+    merge: str = DIRECT  # how finished work joins the project: merged here, or `PULL`
 
     def with_role(self, role: str) -> tuple[Agent, ...]:
         return tuple(agent for agent in self.agents if agent.role == role)
@@ -173,6 +177,8 @@ def load(project: Path) -> Config:
         raw.pop("server", None)  # read by `server`, before anything else is
         raw |= {"audit_tools": tuple(audit.get("tools", ())), "components": parts}
         raw["audit_whole_at_night"] = audit.get("whole_project_at_night", False)
+        if raw.get("merge", DIRECT) not in (DIRECT, PULL):
+            raise TypeError(f'`merge` is "{DIRECT}" or "{PULL}", not {raw["merge"]!r}')
         every = _commands(listed, owns, parts)
         return Config(agents, every, behaviour, suite, owns, **raw)
     except TypeError as error:

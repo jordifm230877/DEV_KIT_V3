@@ -21,8 +21,8 @@ _AUTHOR = ("-c", "user.name=DevKit", "-c", "user.email=devkit@localhost")
 
 class Workspace:
     def __init__(self, project: Path, home: Path, shared: bool = False) -> None:
-        """`shared` says the project is worked from several computers, through its remote."""
-        self._project, self._home, self._shared = project, home, shared
+        """`shared` says the project's work comes from its remote and goes there."""
+        self.project, self._project, self._home, self._shared = project, project, home, shared
         self._alone = threading.RLock()  # one at a time on the project's own checkout
 
     def _git(self, cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -214,6 +214,23 @@ class Workspace:
             self._must(self._project, "reset", "-q", "--keep", "HEAD^")
             return f"the merge could not be sent to the remote:\n{sent.stderr.strip()}"
 
+    def send(self, ticket: int) -> bool:
+        """Send the ticket's branch to the remote. Returns whether it had anything new."""
+        branch, remote = f"ticket/{ticket}", self._remote()
+        there = self._must(self._project, "ls-remote", remote, f"refs/heads/{branch}")
+        if there.split()[:1] == [self._must(self._project, "rev-parse", branch)]:
+            return False
+        self._must(self._project, "push", "-q", remote, branch)
+        return True
+
+    def withdraw(self, ticket: int) -> None:
+        """Take the ticket's branch from the remote, where its pull request left it."""
+        self._git(self._project, "push", "-q", self._remote(), "--delete", f"ticket/{ticket}")
+
+    def trunk(self) -> str:
+        """The branch finished work joins: the one the project is on."""
+        return self._must(self._project, "branch", "--show-current")
+
     def _remote(self) -> str:
         """The remote the project travels through: `origin`, or the only one it has."""
         known = self._must(self._project, "remote").split()
@@ -232,7 +249,7 @@ class Workspace:
             return
         with self._alone:
             remote = self._remote()
-            branch = self._must(self._project, "branch", "--show-current")
+            branch = self.trunk()
             there = self._git(self._project, "ls-remote", "--exit-code", remote, branch)
             if there.returncode == 2:
                 return  # nothing was sent there yet

@@ -11,11 +11,23 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from dk import briefs, checks, config
+from dk import briefs, checks, config, pulls
 from dk.config import Config, ConfigError
-from dk.process import CANCELLED, PROCESS, Failed, Outcome, Passed, Stopped, Waiting, start
+from dk.process import (
+    CANCELLED,
+    PROCESS,
+    PULL,
+    Failed,
+    Outcome,
+    Passed,
+    Stopped,
+    Waiting,
+    start,
+)
 from dk.tickets import Ticket, Tickets
 from dk.workspace import Workspace
+
+_LOOK = 30  # seconds between two looks at a pull request that waits
 
 
 @dataclass(frozen=True)
@@ -95,6 +107,17 @@ class Unaided:
             return self._merged(ticket, logs)
 
     def _merged(self, ticket: Ticket, logs: Path) -> Outcome:
+        if self.config.merge != config.PULL:
+            stale = self._fresh(ticket, logs)
+            return stale or self._joined(ticket, self.workspace.merge(ticket.id, ticket.title))
+        try:
+            return self._pulled(ticket, logs)
+        except RuntimeError as error:  # GitHub or the remote would not have it
+            return Stopped(str(error))
+
+    def _fresh(self, ticket: Ticket, logs: Path) -> Outcome | None:
+        """Have the ticket's copy gain what the main branch has, and check the two together.
+        Returns None, or why the work cannot join the project as it is."""
         try:
             self.workspace.bring()
         except RuntimeError as error:
@@ -103,9 +126,9 @@ class Unaided:
         if clashes:
             return Failed(briefs.clash(clashes))
         together = self.check(ticket, logs / "together") if checks.concern(came) else Passed()
-        if not isinstance(together, Passed):
-            return together
-        trouble = self.workspace.merge(ticket.id, ticket.title)
+        return None if isinstance(together, Passed) else together
+
+    def _joined(self, ticket: Ticket, trouble: str | None) -> Outcome:
         if trouble:
             return Stopped(trouble)
         try:
@@ -115,3 +138,39 @@ class Unaided:
             # stayed at its merge and the work stopped. The work is in; the copy can wait.
             self.tickets.record(ticket.id, f"merged; its copy could not be removed: {error}")
         return Passed()
+
+    def _pulled(self, ticket: Ticket, logs: Path) -> Outcome:
+        """Take the ticket's pull request one move further: open it, wait for GitHub's
+        checks, merge it. Its branch gains the main branch only before it is opened and
+        when GitHub finds it behind: at every look, its checks there would never end."""
+        where, branch = self.workspace.project, f"ticket/{ticket.id}"
+        found = pulls.look(where, branch)
+        if found and found.state == "MERGED":
+            return self._landed(ticket)
+        if found and found.state != "OPEN":
+            return Stopped(f"its pull request was closed without being merged: {found.url}")
+        stale = self._fresh(ticket, logs) if not found or found.behind else None
+        if stale:
+            return stale
+        sent = self.workspace.send(ticket.id)
+        if not found:
+            title = f"#{ticket.id} {ticket.title}"
+            url = pulls.open(where, branch, self.workspace.trunk(), title, ticket.spec)
+            return Waiting(f"{PULL} {url}", _LOOK)
+        if sent:  # merged at once, GitHub had not begun to check what was just sent
+            return Waiting("", _LOOK)
+        if found.failed:
+            failed = ", ".join(found.failed)
+            return Failed(
+                f"these checks of its pull request failed on GitHub: {failed}\n{found.url}"
+            )
+        if found.pending:
+            return Waiting("", _LOOK)
+        pulls.merge(where, branch)
+        return self._landed(ticket)
+
+    def _landed(self, ticket: Ticket) -> Outcome:
+        """The pull request is merged: this computer brings it, and the branch goes."""
+        self.workspace.bring()
+        self.workspace.withdraw(ticket.id)
+        return self._joined(ticket, None)

@@ -27,8 +27,10 @@ def tickets(project: Path, home: Path) -> Tickets:
 
 
 def workspace(project: Path, home: Path) -> Workspace:
-    """The copies of the project's code; sent to its remote when a server keeps its list."""
-    return Workspace(project, home / "work", bool(config.server(project)))
+    """The copies of the project's code. It travels through its remote when a server keeps
+    its list, for other computers work it, or when it is merged by pull requests."""
+    remote = config.server(project) or config.load(project).merge == config.PULL
+    return Workspace(project, home / "work", bool(remote))
 
 
 @contextmanager

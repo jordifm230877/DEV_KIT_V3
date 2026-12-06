@@ -65,6 +65,7 @@ class Director:
 
     _free: dict[str, Queue[Agent]] = field(default_factory=dict)
     _merging: threading.Lock = field(default_factory=threading.Lock)
+    _later: dict[int, float] = field(default_factory=dict)  # when a waiting ticket is looked at
 
     @property
     def jobs(self) -> Jobs:
@@ -111,6 +112,8 @@ class Director:
         waiting = _position(ticket).final or held_by(ticket.follows, steps)
         if ticket.id in active or waiting or ticket.elsewhere:
             return False
+        if time.monotonic() < self._later.get(ticket.id, 0):
+            return False
         if whole(ticket.step) and any(
             other.elsewhere and whole(other.step) and not other.stopped for other in tickets
         ):
@@ -145,6 +148,8 @@ class Director:
                 return  # work cut short or no longer wanted is thrown away, not judged
             position = advance(of(step.name), position, outcome, self.config.max_attempts)
             position = self._settle(step, ticket.id, position, outcome, now.stopped)
+            if isinstance(outcome, Waiting):
+                self._later[ticket.id] = time.monotonic() + outcome.after
             if isinstance(outcome, Waiting) or now.stopped:
                 return
             if position.stopped:
@@ -157,6 +162,8 @@ class Director:
         if paused and not position.final:
             position = pause(position)
         self.tickets.move(number, *vars(position).values())
+        if isinstance(outcome, Waiting) and not outcome.reason:
+            return position  # it waits as it did: said once, not at every look
         if not isinstance(outcome, Passed):
             self.tickets.record(number, f"{step.name}: {outcome.reason}")
         self.say(f"#{number} {step.name} {type(outcome).__name__.lower()}")

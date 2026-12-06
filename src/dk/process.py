@@ -13,6 +13,7 @@ DONE = "done"
 CANCELLED = "cancelled"  # the user no longer wants the ticket
 PAUSED = "paused by the user"  # the note of a ticket left for later, before what it held
 PROPOSED = "proposed"  # an agent suggests the ticket; nothing happens until the user accepts
+PULL = "waits for its pull request"  # the note of a ticket sent to be merged, before where
 
 
 @dataclass(frozen=True)
@@ -106,9 +107,12 @@ class Stopped:
 
 @dataclass(frozen=True)
 class Waiting:
-    """The step cannot end until other tickets are finished; it is done again then."""
+    """The step cannot end until something else has: other tickets, when it is done again
+    then, or what goes on elsewhere, when it is looked at again `after` seconds. A reason
+    is what is new for the ticket's history; "" when it waits as it did."""
 
     reason: str
+    after: float = 0
 
 
 Outcome = Passed | Failed | Lost | Stopped | Waiting
@@ -148,7 +152,7 @@ def advance(
     if isinstance(outcome, Stopped):
         return replace(position, note=outcome.reason, stopped=True)
     if isinstance(outcome, Waiting):
-        return position
+        return replace(position, note=outcome.reason or position.note)
     if isinstance(outcome, Passed):
         names = [step.name for step in process]
         following = names.index(position.step) + 1
