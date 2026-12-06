@@ -67,6 +67,12 @@ def of(step: str) -> tuple[Step, ...]:
     return next(apart, PROCESS)
 
 
+def whole(step: str) -> bool:
+    """Whether a ticket at this step is work on the whole project, which writes what any
+    other such work may write: an audit, a documentation run, the lessons of an epic."""
+    return of(step) in (AUDIT, DOCUMENT, LESSONS)
+
+
 @dataclass(frozen=True)
 class Passed:
     """The step is complete; the ticket moves on."""

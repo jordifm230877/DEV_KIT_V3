@@ -33,6 +33,7 @@ from dk.process import (
     of,
     pause,
     retry,
+    whole,
 )
 from dk.tickets import Ticket, Tickets
 from dk.unaided import Unaided
@@ -97,8 +98,10 @@ class Director:
         for ticket in tickets:
             if self._may_start(ticket, tickets, active):
                 ready, agent = self._reserve(ticket)
-                if ready:
+                if ready and self.tickets.claim(ticket.id):
                     active[ticket.id] = together.submit(self._drive, ticket, agent)
+                elif agent:  # another computer took the ticket first
+                    self._free[agent.role].put(agent)
 
     def _may_start(self, ticket: Ticket, tickets: list[Ticket], active: Collection[int]) -> bool:
         """As many tickets are built at once as there are coders, so that with one coder
@@ -108,6 +111,10 @@ class Director:
         waiting = _position(ticket).final or held_by(ticket.follows, steps)
         if ticket.id in active or waiting or ticket.elsewhere:
             return False
+        if whole(ticket.step) and any(
+            other.elsewhere and whole(other.step) and not other.stopped for other in tickets
+        ):
+            return False  # work on the whole project is done by one computer at a time
         if len(active) > len(self.config.agents):
             return False
         roles = self._free.keys()

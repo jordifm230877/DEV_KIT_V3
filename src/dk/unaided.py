@@ -95,6 +95,10 @@ class Unaided:
             return self._merged(ticket, logs)
 
     def _merged(self, ticket: Ticket, logs: Path) -> Outcome:
+        try:
+            self.workspace.bring()
+        except RuntimeError as error:
+            return Stopped(str(error))
         came, clashes = self.workspace.update(ticket.id)
         if clashes:
             return Failed(briefs.clash(clashes))

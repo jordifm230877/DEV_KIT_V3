@@ -46,7 +46,7 @@ time.
 | `config` | Reads `devkit.toml`: agents, checks, limits | — |
 | `tickets` | The ticket list: where each ticket is and what happened; asks whoever keeps it, by name, and keeps it itself in the project's folder (SQLite) | Decide anything |
 | `central` | Asks the server that keeps the lists of several projects: its address, this computer's key, how a question travels | Know what a ticket is |
-| `keeping` | Says where a project's list is kept, from its settings, and holds the project's work for one program and one computer at a time; a composer | Decide anything |
+| `keeping` | Says where a project's list is kept, from its settings, and holds the project's work for one program of this computer at a time; a composer | Decide anything |
 | `process` | The cycle as a list of steps and the rule for moving along it | Touch files or programs |
 | `director` | Carries out the step each ticket waits for; the only piece that decides | Talk to models or Git directly |
 | `unaided` | The steps the program carries out itself, with no agent: a ticket's checks, the whole test suite when an epic is closed, the merge; a composer | Decide what comes next |
@@ -65,6 +65,7 @@ time.
 | `documents` | What a documenter is asked for and told, and the folders it may write | — |
 | `lessons` | The file of lessons a project keeps and its limit; what the auditor who writes them, the verifier who checks them and those who read them are told | — |
 | `workspace` | A separate copy of the code per ticket; merging; bringing the project from its remote and sending it there | Decide when to merge |
+| `pulls` | Opens, looks at and merges a ticket's pull request on GitHub, through `gh` | Know what a ticket is |
 | `checks` | Runs the project's check commands | Interpret results |
 | `screen` | One Herdr tab per agent, showing what it is doing, and one for the board; watch-only | Affect the run |
 | `forms` | The headings a ticket and an epic are written under; the user's editor for a long text | Know the ticket list |
@@ -125,7 +126,7 @@ computer only and each had a web page of its own.
   one, the PostgreSQL connector.
 - **What the server does not do.** Git, agents, checks and merges stay on the computer that
   works the project. The server offers what `tickets` offers today, operation by operation,
-  each carried out whole or not at all, plus the list of projects and the turn.
+  each carried out whole or not at all, plus the list of projects.
 - **Telling projects apart.** `dk init --server ADDRESS` has the server make an identifier
   and writes both under `[server]` in `devkit.toml`, which is in Git: a clone on another
   computer is the same project, and a ticket's copy carries it too. A project without
@@ -135,16 +136,24 @@ computer only and each had a web page of its own.
 - **Who may ask.** Each computer has a key of its own, kept in the user's folder and never
   in Git. The history says who did each thing and from which computer. The connection is
   encrypted by the nginx already in front of the server.
-- **One computer at a time.** A project is worked by the computer that holds its turn. The
-  server gives the turn and takes it back when it is not renewed, so a computer that was
-  switched off does not keep a project. A ticket in progress stays with the computer that
-  started it: the others see it and do not touch it.
-- **The code travels through Git.** A project on the server must have a remote. `dk` sends
-  the project there after a merge and brings it from there before starting work.
+- **Several computers at once.** Agreed on 2026-12-06, in place of a turn that let one
+  computer work a project at a time: several people will work a project together. A
+  computer takes a ticket before it works on it and the server gives it to one only; the
+  ticket stays with that computer, and the others see it and do not touch it.
+- **The code travels through Git.** A project on the server must have a remote. `dk` brings
+  the main branch from there before a ticket's copy is made and before its work is merged,
+  and sends what it merged.
+- **Merged here, or by a pull request.** The project says which (`merge` in `devkit.toml`).
+  `"direct"`, as before: `dk` merges into the main branch and sends it. `"pull-request"`,
+  for a project several people work: `dk` sends the ticket's branch to GitHub, opens a pull
+  request and merges it itself once its checks there have passed.
+- **Work on the whole project** (an audit, a documentation run, the lessons of an epic) is
+  done by one computer at a time, so that two documenters never write the same pages.
 - **The page.** One page, served by the server, shows what the server holds: projects,
   board, epics, tickets, history. Behaviour tests, documents and reports are files of the
   project and an agent's work is on the computer doing it; how the page gets them is
-  decided when the page is built.
+  decided when the page is built. It is unlocked by a code typed into the page, not one
+  carried in its address.
 - **Moving a project there.** A command sends a project's own list to the server with its
   numbers, epics and history and writes `[server]`. Both ways of keeping the list are
   supported until the user's projects have moved; then the one in the folder goes.
@@ -154,34 +163,50 @@ computer only and each had a web page of its own.
   name and what it needs, and the keeper, folder or server, carries out one statement for
   it. The server keeps a few connections to PostgreSQL open: opening one for every question
   took ten milliseconds each and made the tests five times slower.
-- **How the turn is held.** `dk run`, `dk talk` and `dk night` hold it, where they already
-  held the project among the programs of one computer; writing, answering and looking need
-  none. `dk` asks for it for a minute and again every twenty seconds, and gives it back at
-  the end. Nothing is done yet for a computer that sleeps past its minute and wakes up
-  working: it has not happened.
-- **Which computer a ticket is with.** The one whose agent or check last worked on it; the
-  server notes it with each job. The director of another computer passes it by and the
-  list says `on NAME`. There is no command to take such a ticket over: cancel it and write
-  it again.
+- **Which computer a ticket is with.** The one that took it (`claim`, one statement on the
+  server, so two that ask at once do not both get it). The director of another computer
+  passes it by and the list says `on NAME`. There is no command to take such a ticket
+  over: cancel it and write it again. The turn of step 2, held for a whole `dk run`, went
+  when computers were to work at once: the tests of it went with it.
+- **One computer for work on the whole project.** A director passes by an audit, a
+  documentation run or the lessons of an epic while another computer has one of them
+  unfinished and not stopped. It reads this from the ticket list, so two computers that
+  look within the same instant could both start: left so until it happens.
 - **Each computer may have its own team.** Agreed on 2026-12-06: one computer runs three
   coders, a laptop one. `.devkit/computer.toml`, outside Git, may hold `[[agents]]`,
   `agent_minutes` and `check_minutes`, which take the place of the project's there; it
-  serves a project that keeps its own list too. Its team must have exactly the project's
-  roles, or `dk` refuses: with a role missing, a step would be passed by on one computer
-  and done on another. Checks, the suite and `max_attempts` cannot be set there. The page
-  will show the team of the computer that has the turn, sent when it takes it.
-- **How the code travels.** Taking the turn, `dk` brings the branch from the remote
-  (`origin`, or the only one there is) if the project only has to move forward; otherwise
-  it refuses and the user brings it. After each merge it sends the branch. A merge that
-  could not be sent stops the ticket at `merge` with the reason; sent on, the merge finds
-  nothing left to do and only the sending is tried again.
+  serves a project that keeps its own list too. Its team has either every role of the
+  project's or the Principal alone. A computer with the Principal alone writes, answers
+  and decides, and `dk run` and `dk night` refuse there: another computer carries the
+  tickets out. Any other part of a team is refused, as a step would be passed by on one
+  computer and done on another; the user expects this to loosen when more kinds of agent
+  exist. Checks, the suite and `max_attempts` cannot be set there.
+- **How the code travels.** `dk` brings the main branch from the remote (`origin`, or the
+  only one there is) before it makes a ticket's copy and before a merge, if the project
+  only has to move forward; otherwise it refuses and the user brings it. Merging directly, it sends the branch after each merge;
+  when that cannot be done the merge is taken back and the ticket stops at `merge` with
+  the reason, so that sent on it is merged again on what the remote has by then.
+- **A pull request per ticket.** At its merge a ticket's copy is brought up to date and
+  its branch `ticket/<n>` sent; `dk` opens the pull request with `gh` and looks at it
+  every half minute while it runs. Checks that fail send the ticket back to the coder
+  with their names; a pull request closed unmerged stops it. When no check is pending or
+  failed `dk` merges it, never in the same look that sent work, so that GitHub has had
+  time to start the checks. Until then the list says `waits for its pull request`, and
+  the tickets that follow it wait, while the others go on from the main branch as it is.
+  What a person writes in a review on GitHub is not carried to the coder yet. Audit
+  reports and documentation join the project the same way.
+- **When a ticket sees a change of the checks.** Its work is checked by the settings its
+  own copy holds. They are those of the main branch when the copy was made and, again,
+  when it is brought up to date at the merge, where the checks are run once more. Bringing
+  the main branch in at every step was considered and left: a collision found between the
+  check and the verifier has nobody to resolve it, and each time the checks would run again.
 - **If the server cannot be reached** no project on it can be worked. The user accepted
   this to begin with.
 
 Order of building, each step usable:
 
 1. The server and its operations; `dk` asking it; `dk init --server`; the keys.
-2. The turn; sending and bringing the project through Git.
+2. Several computers at once; sending and bringing the project through Git; pull requests.
 3. The page for every project.
 4. Moving the projects that exist.
 

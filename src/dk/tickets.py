@@ -59,6 +59,7 @@ _ASKED = {
     "follow": "UPDATE ticket SET follows = ? WHERE id = ?",
     "protect": "UPDATE ticket SET protected = ? WHERE id = ?",
     "assign": "UPDATE ticket SET worker = ?, since = ?, spent = '[0, 0]' WHERE id = ?",
+    "claim": "SELECT 1 WHERE ? IS NOT NULL",  # a list in its folder is one computer's
     "spend": "UPDATE ticket SET spent = ? WHERE id = ?",
     "untested": "UPDATE ticket SET behaviour = 0 WHERE id = ?",
     "leave": "UPDATE ticket SET asking = ? WHERE id = ?",
@@ -188,6 +189,11 @@ class Tickets:
         """Say which agent is doing a job on the ticket right now; nobody, with "". Either
         way, nothing has been spent on it yet."""
         self._ask("assign", worker, f"{datetime.now():%Y-%m-%d %H:%M}", ticket)
+
+    def claim(self, ticket: int) -> bool:
+        """Take the ticket for this computer before working on it. Returns whether it is
+        this computer's: false when another, working the same project, took it first."""
+        return bool(self._ask("claim", ticket))
 
     def spend(self, ticket: int, spent: tuple[int, int]) -> None:
         """Say what the job now on the ticket has spent of its model so far."""

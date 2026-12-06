@@ -23,7 +23,7 @@ class Workspace:
     def __init__(self, project: Path, home: Path, shared: bool = False) -> None:
         """`shared` says the project is worked from several computers, through its remote."""
         self._project, self._home, self._shared = project, home, shared
-        self._creating = threading.Lock()
+        self._alone = threading.RLock()  # one at a time on the project's own checkout
 
     def _git(self, cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
@@ -42,8 +42,9 @@ class Workspace:
     def prepare(self, ticket: int) -> Path:
         """The ticket's copy of the code, created on first use and kept between attempts."""
         copy = self._copy(ticket)
-        with self._creating:
+        with self._alone:
             if not copy.exists():
+                self.bring()  # a ticket starts from what every computer has merged
                 self._home.mkdir(parents=True, exist_ok=True)
                 branch = f"ticket/{ticket}"
                 self._must(self._project, "worktree", "add", "-q", "-B", branch, str(copy))
@@ -197,17 +198,21 @@ class Workspace:
     def merge(self, ticket: int, title: str) -> str | None:
         """Bring the ticket into the project. Returns None, or why it could not be done."""
         message = f"Merge ticket #{ticket}: {title}"
-        done = self._git(self._project, "merge", "--no-ff", "-qm", message, f"ticket/{ticket}")
-        if done.returncode != 0:
-            self._git(self._project, "merge", "--abort")
-            return f"the merge could not be done:\n{(done.stderr or done.stdout).strip()}"
-        if self._shared:
+        with self._alone:
+            merged = ("merge", "--no-ff", "-qm", message, f"ticket/{ticket}")
+            done = self._git(self._project, *merged)
+            if done.returncode != 0:
+                self._git(self._project, "merge", "--abort")
+                return f"the merge could not be done:\n{(done.stderr or done.stdout).strip()}"
+            if not self._shared:
+                return None
             sent = self._git(self._project, "push", "-q", self._remote(), "HEAD")
-            if sent.returncode != 0:
-                return (
-                    f"merged here, but it could not be sent to the remote:\n{sent.stderr.strip()}"
-                )
-        return None
+            if sent.returncode == 0:
+                return None
+            # Taken back: kept, the project had gone apart from a remote that another
+            # computer sent to meanwhile, and could not be brought from it again.
+            self._must(self._project, "reset", "-q", "--keep", "HEAD^")
+            return f"the merge could not be sent to the remote:\n{sent.stderr.strip()}"
 
     def _remote(self) -> str:
         """The remote the project travels through: `origin`, or the only one it has."""
@@ -221,14 +226,19 @@ class Workspace:
 
     def bring(self) -> None:
         """Bring what other computers sent to the remote, when the project only has to move
-        forward to have it. RuntimeError when there is no remote or the two went apart."""
-        remote = self._remote()
-        branch = self._must(self._project, "branch", "--show-current")
-        if self._git(self._project, "ls-remote", "--exit-code", remote, branch).returncode == 2:
-            return  # nothing was sent there yet
-        came = self._git(self._project, "pull", "-q", "--ff-only", remote, branch)
-        if came.returncode != 0:
-            raise RuntimeError(
-                f"what is at the remote {remote} could not be brought: bring it yourself "
-                f"(`git pull`) and start again\n{came.stderr.strip()}"
-            )
+        forward to have it. RuntimeError when there is no remote or the two went apart.
+        Nothing to do for a project worked from this computer alone."""
+        if not self._shared:
+            return
+        with self._alone:
+            remote = self._remote()
+            branch = self._must(self._project, "branch", "--show-current")
+            there = self._git(self._project, "ls-remote", "--exit-code", remote, branch)
+            if there.returncode == 2:
+                return  # nothing was sent there yet
+            came = self._git(self._project, "pull", "-q", "--ff-only", remote, branch)
+            if came.returncode != 0:
+                raise RuntimeError(
+                    f"what is at the remote {remote} could not be brought: bring it yourself "
+                    f"(`git pull`) and start again\n{came.stderr.strip()}"
+                )
