@@ -49,3 +49,7 @@
 - **Spent** — the tokens a job has sent to its model and the tokens the model wrote, as the agent's program reports them; every call sends again what came before, so it measures cost, not how full the model's memory is.
 - **Key** — the word `dk web` makes each time it starts and shows only in the user's terminal; the page needs it to pass on what the user decides, so that no agent can decide for them.
 - **Session** — what an agent program remembers of one job, under a name of its own; with it, an agent that stopped to ask picks its job up again instead of starting afresh.
+- **Server** — the program on another computer that keeps the ticket lists of several projects and answers `dk` over the network; it starts no agent and touches no code.
+- **Project identifier** — what the server calls a project, written with the server's address under `[server]` in `devkit.toml`; every clone of the project carries it.
+- **Turn** — a computer's right to work a project kept on the server; one computer holds it at a time, and it ends by itself when that computer stops renewing it.
+- **Computer's key** — what a computer shows the server to be answered; one per computer, kept in the user's folder and never in Git. Not the key of `dk web`.

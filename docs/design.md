@@ -108,6 +108,56 @@ Each step ends with something usable.
 5. Claude and Codex as agent programs. *(done)*
 6. Later: a second-opinion agent, web access.
 
+## One ticket list for several computers
+
+Agreed with the user on 2026-12-06 and built on the branch `centralized_devkit`. Until then
+every project kept its own ticket list in its folder, so a project could be worked from one
+computer only and each had a web page of its own.
+
+- **What it is for.** Working on the same project from different computers: the user alone
+  at first, others later. One page shows every project.
+- **A server holds the ticket lists.** A program apart (`server/` in this repository), on
+  another computer, keeps every project's epics, tickets and history in PostgreSQL and
+  answers `dk` over the network. The commands of `dk` and what agents are told do not change;
+  only where the ticket list is kept does. `dk` itself gains no dependency; the server has
+  one, the PostgreSQL connector.
+- **What the server does not do.** Git, agents, checks and merges stay on the computer that
+  works the project. The server offers what `tickets` offers today, operation by operation,
+  each carried out whole or not at all, plus the list of projects and the turn.
+- **Telling projects apart.** `dk init --server ADDRESS` has the server make an identifier
+  and writes both under `[server]` in `devkit.toml`, which is in Git: a clone on another
+  computer is the same project, and a ticket's copy carries it too. A project without
+  `[server]` works as before, with its own list in its folder.
+- **Numbers.** A ticket is known by its project and its number. The server gives the
+  number, so two computers never make the same one, and `ticket/<n>` keeps its meaning.
+- **Who may ask.** Each computer has a key of its own, kept in the user's folder and never
+  in Git. The history says who did each thing and from which computer. The connection is
+  encrypted by the nginx already in front of the server.
+- **One computer at a time.** A project is worked by the computer that holds its turn. The
+  server gives the turn and takes it back when it is not renewed, so a computer that was
+  switched off does not keep a project. A ticket in progress stays with the computer that
+  started it: the others see it and do not touch it.
+- **The code travels through Git.** A project on the server must have a remote. `dk` sends
+  the project there after a merge and brings it from there before starting work.
+- **The page.** One page, served by the server, shows what the server holds: projects,
+  board, epics, tickets, history. Behaviour tests, documents and reports are files of the
+  project and an agent's work is on the computer doing it; how the page gets them is
+  decided when the page is built.
+- **Moving a project there.** A command sends a project's own list to the server with its
+  numbers, epics and history and writes `[server]`. Both ways of keeping the list are
+  supported until the user's projects have moved; then the one in the folder goes.
+- **Tests.** The tests of `dk` run against both ways of keeping the list. Those that need
+  the server start a real one with PostgreSQL in Docker, and are skipped where there is none.
+- **If the server cannot be reached** no project on it can be worked. The user accepted
+  this to begin with.
+
+Order of building, each step usable:
+
+1. The server and its operations; `dk` asking it; `dk init --server`; the keys.
+2. The turn; sending and bringing the project through Git.
+3. The page for every project.
+4. Moving the projects that exist.
+
 ## Decisions taken while building
 
 - The program does not check that behaviour tests fail before the code exists. The coder
@@ -633,7 +683,11 @@ Each step ends with something usable.
 
 ## Deliberately left out
 
-Beads, backups and retention, several projects in one database, a separate watcher process
+Beads, backups and retention, a separate watcher process
 for Git, per-role credentials, resuming a job that was cut off or failed (only one that
 stopped to ask is picked up again), writing tickets or epics and editing epics or behaviour
 tests from the web page.
+
+Of the one ticket list for several computers: two computers working the same project at
+once, taking up on one computer a ticket begun on another, a second server kept as a copy
+of the first.
