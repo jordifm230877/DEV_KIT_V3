@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-import fcntl
 import io
 import os
 import secrets
@@ -58,7 +57,7 @@ def _director(project: Path, home: Path, tickets: Tickets, say: Callable[[str], 
     herdr = os.environ.get("HERDR_BIN_PATH", "herdr")
     inside = "HERDR_WORKSPACE_ID" in os.environ
     notify = partial(screen.notify, herdr) if inside else (lambda title, body: None)
-    workspace = Workspace(project, home / "work")
+    workspace = keeping.workspace(project, home)
     logs = home / "logs"
     settings = config.load(project)
     if not settings.checks:  # a project begun from nothing had none: its tickets merged unproved
@@ -116,7 +115,7 @@ def _talk(project: Path, home: Path, tickets: Tickets, no_tabs: bool) -> None:
     herdr = os.environ.get("HERDR_BIN_PATH", "herdr")
     mine = "" if no_tabs else os.environ.get("HERDR_TAB_ID", "")
     watching = _watching(project, director.shown(), no_tabs)
-    with _alone(home, BUSY), watching, screen.named(herdr, mine, "Principal"):
+    with keeping.working(project, home), watching, screen.named(herdr, mine, "Principal"):
         behind.start()
         try:
             # What is set for the agent's program does not reach every command it runs: Codex
@@ -140,27 +139,9 @@ def _check(project: Path, home: Path) -> None:
         raise LookupError(f"{wrong} thing{'s' if wrong > 1 else ''} to fix before starting")
 
 
-BUSY = "work is already going on in this project (`dk run`, `dk talk` or `dk night`)"
-
-
-@contextmanager
-def _alone(home: Path, or_else: str = "") -> Iterator[bool]:
-    """Hold the project's work for this program. Says whether it got it; when another
-    program has it, refuses with `or_else` if there is one."""
-    with (home / "running").open("w") as working:
-        try:
-            fcntl.flock(working, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            if or_else:
-                raise RuntimeError(or_else) from None
-            yield False
-        else:
-            yield True
-
-
 def _run(args: argparse.Namespace, project: Path, home: Path, tickets: Tickets) -> None:
     director = _director(project, home, tickets, print)
-    with _alone(home, BUSY), _watching(project, director.shown(), args.no_tabs):
+    with keeping.working(project, home), _watching(project, director.shown(), args.no_tabs):
         director.run()
 
 
@@ -181,10 +162,10 @@ def _night(args: argparse.Namespace, project: Path, home: Path, tickets: Tickets
     if args.at or args.off:
         return _nightly(args.at, project)
     director = _director(project, home, tickets, print)
-    with _alone(home) as free:
+    with keeping.working(project, home, refuse=False) as taken:
         upkeep.night(project, tickets, director.workspace)
-        if not free:
-            print(f"{BUSY}; it will carry these out")
+        if taken:
+            print(f"{taken}; it will carry these out")
             return
         with _watching(project, director.shown(), args.no_tabs):
             director.run()

@@ -106,7 +106,9 @@ class Director:
         steps = {other.id: other.step for other in tickets}
         known = {other.id: other for other in tickets}
         waiting = _position(ticket).final or held_by(ticket.follows, steps)
-        if ticket.id in active or waiting or len(active) > len(self.config.agents):
+        if ticket.id in active or waiting or ticket.elsewhere:
+            return False
+        if len(active) > len(self.config.agents):
             return False
         roles = self._free.keys()
         built = sum(building(known[n].step, roles, known[n].behaviour) for n in active)

@@ -30,6 +30,8 @@ def line(ticket: Ticket, steps: dict[int, str]) -> str:
         line += f"  [{ticket.attempts} attempt{'s' if ticket.attempts > 1 else ''}]"
     if ticket.stopped:
         line += f"  {ticket.note.splitlines()[0]}"
+    if ticket.elsewhere and ticket.step not in (process.DONE, process.CANCELLED):
+        line += f"  on {ticket.elsewhere}"
     held = process.held_by(ticket.follows, steps)
     if held and ticket.step != process.CANCELLED:
         line += "  waits for " + ", ".join(f"#{number}" for number in held)

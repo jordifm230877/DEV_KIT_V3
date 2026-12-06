@@ -20,8 +20,9 @@ _AUTHOR = ("-c", "user.name=DevKit", "-c", "user.email=devkit@localhost")
 
 
 class Workspace:
-    def __init__(self, project: Path, home: Path) -> None:
-        self._project, self._home = project, home
+    def __init__(self, project: Path, home: Path, shared: bool = False) -> None:
+        """`shared` says the project is worked from several computers, through its remote."""
+        self._project, self._home, self._shared = project, home, shared
         self._creating = threading.Lock()
 
     def _git(self, cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -200,4 +201,34 @@ class Workspace:
         if done.returncode != 0:
             self._git(self._project, "merge", "--abort")
             return f"the merge could not be done:\n{(done.stderr or done.stdout).strip()}"
+        if self._shared:
+            sent = self._git(self._project, "push", "-q", self._remote(), "HEAD")
+            if sent.returncode != 0:
+                return (
+                    f"merged here, but it could not be sent to the remote:\n{sent.stderr.strip()}"
+                )
         return None
+
+    def _remote(self) -> str:
+        """The remote the project travels through: `origin`, or the only one it has."""
+        known = self._must(self._project, "remote").split()
+        if not known:
+            raise RuntimeError(
+                "a project kept by a server needs a Git remote, for its code to reach the "
+                "other computers: `git remote add origin ADDRESS`"
+            )
+        return "origin" if "origin" in known else known[0]
+
+    def bring(self) -> None:
+        """Bring what other computers sent to the remote, when the project only has to move
+        forward to have it. RuntimeError when there is no remote or the two went apart."""
+        remote = self._remote()
+        branch = self._must(self._project, "branch", "--show-current")
+        if self._git(self._project, "ls-remote", "--exit-code", remote, branch).returncode == 2:
+            return  # nothing was sent there yet
+        came = self._git(self._project, "pull", "-q", "--ff-only", remote, branch)
+        if came.returncode != 0:
+            raise RuntimeError(
+                f"what is at the remote {remote} could not be brought: bring it yourself "
+                f"(`git pull`) and start again\n{came.stderr.strip()}"
+            )

@@ -31,6 +31,11 @@ CREATE TABLE IF NOT EXISTS ticket (
     asking TEXT NOT NULL DEFAULT 'null', behaviour BOOLEAN NOT NULL DEFAULT true,
     spent TEXT NOT NULL DEFAULT '[0, 0]', PRIMARY KEY (project, id)
 );
+ALTER TABLE ticket ADD COLUMN IF NOT EXISTS computer TEXT NOT NULL DEFAULT '';
+CREATE TABLE IF NOT EXISTS turn (
+    project UUID PRIMARY KEY REFERENCES project, computer TEXT NOT NULL,
+    until TIMESTAMPTZ NOT NULL
+);
 CREATE TABLE IF NOT EXISTS history (
     id BIGSERIAL PRIMARY KEY, project UUID NOT NULL REFERENCES project,
     ticket INTEGER NOT NULL, at TIMESTAMPTZ NOT NULL DEFAULT now(), what TEXT NOT NULL,
@@ -51,7 +56,19 @@ CREATE TABLE IF NOT EXISTS epic (
 
 _ALL = (
     "SELECT id, title, spec, step, attempts, note, stopped, protected, epic, follows,"
-    " worker, since, asking, behaviour, spent FROM ticket WHERE project = %(p)s"
+    " worker, since, asking, behaviour, spent,"
+    " CASE WHEN computer = %(by)s THEN '' ELSE computer END"  # the other computer it is on
+    " FROM ticket WHERE project = %(p)s"
+)
+# The turn goes to whoever asks when nobody has it, when they have it already, or when
+# whoever had it did not ask again in time. The answer is who has it instead, "" for nobody.
+_TAKE = (
+    "WITH taken AS (INSERT INTO turn (project, computer, until)"
+    " VALUES (%(p)s, %(by)s, now() + make_interval(secs => %(1)s::float8))"
+    " ON CONFLICT (project) DO UPDATE SET computer = EXCLUDED.computer, until = EXCLUDED.until"
+    " WHERE turn.computer = EXCLUDED.computer OR turn.until < now() RETURNING 1)"
+    " SELECT '' FROM taken UNION ALL SELECT computer FROM turn"
+    " WHERE project = %(p)s AND NOT EXISTS (SELECT 1 FROM taken)"
 )
 _ONE = "WHERE project = %(p)s AND id ="
 # %(p)s is the project, %(by)s the computer asking, %(1)s onwards what `dk` sent, in its order.
@@ -69,7 +86,8 @@ ASKED = {
     "file": f"UPDATE ticket SET epic = %(1)s {_ONE} %(2)s",
     "follow": f"UPDATE ticket SET follows = %(1)s {_ONE} %(2)s",
     "protect": f"UPDATE ticket SET protected = %(1)s {_ONE} %(2)s",
-    "assign": f"UPDATE ticket SET worker = %(1)s, since = %(2)s, spent = '[0, 0]' {_ONE} %(3)s",
+    "assign": "UPDATE ticket SET worker = %(1)s, since = %(2)s, spent = '[0, 0]',"
+    f" computer = %(by)s {_ONE} %(3)s",
     "spend": f"UPDATE ticket SET spent = %(1)s {_ONE} %(2)s",
     "untested": f"UPDATE ticket SET behaviour = false {_ONE} %(1)s",
     "leave": f"UPDATE ticket SET asking = %(1)s {_ONE} %(2)s",
@@ -84,6 +102,8 @@ ASKED = {
     "described": "SELECT name, description FROM epic WHERE project = %(p)s",
     "record": "INSERT INTO history (project, ticket, what, by)"
     " VALUES (%(p)s, %(1)s, %(2)s, %(by)s)",
+    "take_turn": _TAKE,
+    "give_turn": "DELETE FROM turn WHERE project = %(p)s AND computer = %(by)s",
     "history": "SELECT to_char(at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'), what"
     " FROM history WHERE project = %(p)s AND ticket = %(1)s ORDER BY id",
 }

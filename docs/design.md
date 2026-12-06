@@ -46,7 +46,7 @@ time.
 | `config` | Reads `devkit.toml`: agents, checks, limits | — |
 | `tickets` | The ticket list: where each ticket is and what happened; asks whoever keeps it, by name, and keeps it itself in the project's folder (SQLite) | Decide anything |
 | `central` | Asks the server that keeps the lists of several projects: its address, this computer's key, how a question travels | Know what a ticket is |
-| `keeping` | Says where a project's list is kept, from its settings; a composer | Decide anything |
+| `keeping` | Says where a project's list is kept, from its settings, and holds the project's work for one program and one computer at a time; a composer | Decide anything |
 | `process` | The cycle as a list of steps and the rule for moving along it | Touch files or programs |
 | `director` | Carries out the step each ticket waits for; the only piece that decides | Talk to models or Git directly |
 | `unaided` | The steps the program carries out itself, with no agent: a ticket's checks, the whole test suite when an epic is closed, the merge; a composer | Decide what comes next |
@@ -64,7 +64,7 @@ time.
 | `audits` | The kinds of audit and what an auditor is told | — |
 | `documents` | What a documenter is asked for and told, and the folders it may write | — |
 | `lessons` | The file of lessons a project keeps and its limit; what the auditor who writes them, the verifier who checks them and those who read them are told | — |
-| `workspace` | A separate copy of the code per ticket; merging | Decide when to merge |
+| `workspace` | A separate copy of the code per ticket; merging; bringing the project from its remote and sending it there | Decide when to merge |
 | `checks` | Runs the project's check commands | Interpret results |
 | `screen` | One Herdr tab per agent, showing what it is doing, and one for the board; watch-only | Affect the run |
 | `forms` | The headings a ticket and an epic are written under; the user's editor for a long text | Know the ticket list |
@@ -154,6 +154,20 @@ computer only and each had a web page of its own.
   name and what it needs, and the keeper, folder or server, carries out one statement for
   it. The server keeps a few connections to PostgreSQL open: opening one for every question
   took ten milliseconds each and made the tests five times slower.
+- **How the turn is held.** `dk run`, `dk talk` and `dk night` hold it, where they already
+  held the project among the programs of one computer; writing, answering and looking need
+  none. `dk` asks for it for a minute and again every twenty seconds, and gives it back at
+  the end. Nothing is done yet for a computer that sleeps past its minute and wakes up
+  working: it has not happened.
+- **Which computer a ticket is with.** The one whose agent or check last worked on it; the
+  server notes it with each job. The director of another computer passes it by and the
+  list says `on NAME`. There is no command to take such a ticket over: cancel it and write
+  it again.
+- **How the code travels.** Taking the turn, `dk` brings the branch from the remote
+  (`origin`, or the only one there is) if the project only has to move forward; otherwise
+  it refuses and the user brings it. After each merge it sends the branch. A merge that
+  could not be sent stops the ticket at `merge` with the reason; sent on, the merge finds
+  nothing left to do and only the sending is tried again.
 - **If the server cannot be reached** no project on it can be worked. The user accepted
   this to begin with.
 

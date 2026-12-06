@@ -178,6 +178,9 @@ def project(
     (root / "README.md").write_text("demo\n")
     made.git("add", "README.md")
     made.git("commit", "-qm", "initial")
+    if made.server:  # its code travels between computers through a remote
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", tmp_path / "remote.git"])
+        made.git("remote", "add", "origin", str(tmp_path / "remote.git"))
     return made
 
 

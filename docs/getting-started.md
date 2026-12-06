@@ -490,13 +490,22 @@ For a new project, on one computer:
 dk init --model MODEL --server https://THE-SERVER
 ```
 
-and commit `devkit.toml`, which now says where the tickets are. Every clone of the project
-then shows and works the same tickets; logs and each ticket's copy stay on the computer
-that does the work.
+and commit `devkit.toml`, which now says where the tickets are. The project needs a Git
+remote (`git remote add origin ADDRESS`): its code reaches the other computers through it.
+Every clone of the project then shows and works the same tickets; logs and each ticket's
+copy stay on the computer that does the work.
 
-- Work on a project from one computer at a time: nothing stops two yet.
-- A ticket in progress stays with the computer that started it.
-- The code does not travel by itself yet: push and pull the project as usual.
+- One computer works the project at a time. `dk run`, `dk talk` and `dk night` take the
+  project's turn and give it back when they end; meanwhile another computer is told who
+  has it. A computer that was switched off loses the turn after a minute. Writing tickets,
+  answering and looking are always possible, from any computer.
+- When the work starts, `dk` brings what is at the remote; when a ticket is merged, it
+  sends the project there. If the project and the remote went different ways, `dk` says so
+  and waits for you to `git pull`. A merge that could not be sent stops its ticket at
+  `merge`; `dk retry` sends it again.
+- A ticket in progress stays with the computer that started it: the others show it as
+  `on NAME` and leave it alone. If that computer is gone for good, cancel the ticket and
+  write it again.
 - A project that already has tickets in its folder cannot be moved to a server yet.
 - While the server cannot be reached, `dk` says so and does nothing.
 

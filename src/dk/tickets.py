@@ -45,7 +45,7 @@ _LATER = (
 
 _ALL = (
     "SELECT id, title, spec, step, attempts, note, stopped, protected, epic, follows,"
-    " worker, since, asking, behaviour, spent FROM ticket"
+    " worker, since, asking, behaviour, spent, '' FROM ticket"
 )
 _ASKED = {
     "add": "INSERT INTO ticket (title, spec, step, epic, follows, behaviour)"
@@ -102,10 +102,11 @@ class Ticket:
     asking: Asking | None
     behaviour: bool  # whether behaviour tests are written for it before any code
     spent: tuple[int, int]  # tokens that job has sent its model so far, and tokens it wrote
+    elsewhere: str  # the other computer whose work it is, when a server keeps the list
 
 
 def _ticket(*row: Any) -> Ticket:
-    *first, stop, files, epic, follows, worker, since, left, behaviour, spent = row
+    *first, stop, files, epic, follows, worker, since, left, behaviour, spent, elsewhere = row
     number, title, spec, step, tries, note = first
     asking = Asking(*json.loads(left)) if json.loads(left) else None
     files, follows = json.loads(files), json.loads(follows)
@@ -114,6 +115,7 @@ def _ticket(*row: Any) -> Ticket:
         *(number, title, spec, step, tries, note, bool(stop)),
         *(files, epic, follows, worker, since, asking, bool(behaviour)),
         spent=(sent, written),
+        elsewhere=elsewhere,
     )
 
 

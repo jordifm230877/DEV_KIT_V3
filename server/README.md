@@ -27,4 +27,5 @@ and keeps it in `~/.config/devkit/keys.toml`.
     dk init --model MODEL --server https://THE-SERVER
 
 writes `[server]` in the project's `devkit.toml`; commit it. Every clone of the project,
-on any computer with a key, then works on the same tickets.
+on any computer with a key, then works on the same tickets, one computer at a time: the
+server gives the project's turn to the computer that works it, for a minute at a time.
