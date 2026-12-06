@@ -1,60 +1,60 @@
 # Glossary
 
 - **Agent** — a program driven by a language model that is given one job at a time.
-- **Role** — what an agent is for: coder, verifier, test-writer, auditor, documenter, Principal.
-- **Examiner** — the role of the agent that reads a ticket before any work and stops it over what would have to be guessed: words with two readings, a criterion nobody could check, a contradiction, two pieces of work in one.
-- **Epic** — a large piece of work agreed between the user and the Principal. It is described under three headings: its goal, what it includes and what it excludes.
+- **Agent program** — what an agent runs: Pi, Claude Code or Codex (`program`), or any command given as `command`.
+- **Role** — what an agent is for: coder, verifier, test-writer (`tester`), auditor, documenter, Principal.
+- **Principal** — the agent the user talks with; it explores, writes tickets and reports, and does no work on tickets itself.
+- **Conversation** — a `dk talk` session; the director works behind it and stops when it ends.
+- **Exploring** — finding out what to build, by reading, asking and trying things out, done by the Principal in the conversation; never a ticket. Each study is written once in `docs/discovery/`.
+- **Decisions** — `docs/decisions.md`: what holds now for the project and what is still open, a line or two each. The Principal rewrites it, and reads it when a ticket stops.
+- **Epic** — a large piece of work agreed between the user and the Principal, described by its goal, what it includes and what it excludes.
 - **Closed** — an epic marked complete with `dk close`, once the whole test suite has passed where the project has one; it shows as one line and takes no more tickets.
-- **Ticket** — one unit of work, under three headings: what is wanted, its acceptance criteria and what is out of scope.
+- **Trusted** — an epic the user marked with `dk trust`: the behaviour tests of its tickets go on to the coder once a verifier has approved them, without waiting for the user. Only the user gives or withdraws it.
+- **Ticket** — one unit of work: what is wanted, its acceptance criteria and what is out of scope.
+- **Follows** — a ticket that builds on another (`--after`) and is not started until that one is merged or cancelled.
 - **Process** — the ordered list of steps every ticket goes through.
 - **Step** — one stage of the process, carried out by an agent, by the program or by the user.
+- **Skipped** — a step whose role no agent has; the history records it.
+- **Director** — the piece that decides what happens next to each ticket.
+- **Brief** — the instructions an agent receives for one job.
+- **Answer** — the last line of an agent's reply (`RESULT: ...`): done, blocked or question.
+- **Verdict** — a reviewer's answer: approved, or rejected with what must change.
+- **Note** — one line a coder may add to its answer for the user (`RESULT: done: ...`); kept in the ticket's history and shown to no reviewer.
+- **Session** — what an agent program remembers of one job; with it, an agent that stopped to ask picks its job up again instead of starting afresh.
 - **Outcome** — how a step ended: passed, failed (the work goes back to be redone), lost (the step gave nothing usable and is done again) or stopped (the user decides).
 - **Attempt** — one try at a ticket; a failed or lost outcome uses one up.
 - **Stopped** — a ticket that waits at its step for the user: out of attempts, blocked, a question, or a merge that could not be done. `dk retry` sends it on.
-- **Stop review** — the Principal's look at a ticket that has just stopped: it sends it on once with an answer that is safe to give (it follows from what is decided and is cheap to put right), or explains the stop to the user. Shown in the `team_forum` tab.
-- **Paused** — a ticket the user left for later with `dk pause`: stopped where it was, its work kept, until `dk retry` sends it on. One paused before anybody worked on it can still be rewritten.
-- **Cancelled** — a ticket given up with `dk cancel`; nobody works on it again and its unmerged work is thrown away.
-- **Proposed** — a ticket an agent suggested (`dk propose`) for work nobody asked for; nothing happens to it until the user accepts it (`dk approve`) or turns it down (`dk reject`). It is accepted only inside an epic, where the user or the Principal puts it (`dk move`).
-- **Exploring** — finding out what to build, by reading, asking and trying things out, done by the Principal in the conversation; never a ticket. Each study is written once in `docs/discovery/`.
-- **Decisions** — `docs/decisions.md`: what holds now for the project and what is still open, a line or two each. The Principal rewrites it; the Principal reads it for every ticket.
-- **Follows** — a ticket that builds on another (`--after`) and is not started until that one is merged or cancelled.
-- **Vetting** — the look a reviewer takes at new behaviour tests before the user is asked to approve them (step `vet`).
-- **Skipped** — a step whose role no agent has; the history records it.
-- **Verdict** — a reviewer's answer: approved or rejected with what must change.
-- **Brief** — the instructions an agent receives for one job.
-- **Answer** — the last line of an agent's reply: done, blocked or question.
-- **Copy** — a ticket's own working copy of the project (a Git worktree on branch `ticket/<n>`).
-- **Checks** — the project's own commands that must succeed; run by the program, never trusted from an agent. Those under `[checks]` are run on every ticket's work, those under `[checks.behaviour]` with the ticket's own behaviour tests. A check that names `paths` is run only on a ticket that changed a file within them.
-- **Whole test suite** — the commands under `[checks.epic]`: everything the project can test, run only when an epic is closed. What fails becomes a ticket of that epic, and the suite is run again once it is merged.
-- **Behaviour test** — a Gherkin scenario written before the code and approved by the user.
-- **Without behaviour tests** — a ticket written, accepted or sent on with `--no-behaviour-tests` because it changes nothing a user of the product can see; it goes to the coder with no test-writer.
-- **Protected** — a behaviour-test file the user approved; the program puts it back if a coder changes it.
-- **Trusted** — an epic the user marked with `dk trust`: the behaviour tests of its tickets go on to the coder once a verifier has approved them, without waiting for the user. Only the user gives or withdraws it.
 - **Waiting** — a ticket stopped at a step that is the user's own decision (`dk approve` / `dk reject`).
-- **Component** — a part of a project that is tested and audited apart, named under `[components]` in `devkit.toml` with the paths it holds. A check may be for one (`component = "NAME"`), and so may an audit (`dk audit KIND NAME`).
-- **Audit** — a look over the whole project for security, for performance or for how well its tests protect it, asked for by the user or by the night shift; it leaves a report in `docs/audits/` and changes nothing else.
-- **Night shift** — `dk night`: every kind of audit whose last report the project has changed since, a documentation run when the last is five days old and the project changed since, then the unfinished tickets; `--at HH:MM` has the system start it every day.
-- **Note** — one line a coder may add to its answer for the user (`RESULT: done: ...`); kept in the ticket's history and shown to no reviewer.
-- **Auditor** — the role of the agent that carries out audits.
-- **Documenter** — the role of the agent that keeps the project's documentation in step with its code.
-- **Documentation run** — one job of the documenter, asked for with `dk document`, by closing an epic or by the night shift: it reads and tries the product in a throwaway copy, and only what it leaves in `docs/technical/` (for whoever changes the code) and `docs/howto/` (for whoever uses the product) is kept.
-- **Lesson** — one line of `docs/lessons.md`: what to do or not to do in this project, with the tickets it was learnt on. Drawn by the auditor when an epic closes, from what was rejected, blocked or asked in it; checked by a verifier; read by coders before every ticket. The file may hold 300 words.
-- **Director** — the piece that decides what happens next to each ticket.
+- **Stop review** — the Principal's look at a ticket that has just stopped: it sends it on once with an answer that is safe to give, or explains the stop to the user. Shown in the `team_forum` tab.
+- **Paused** — a ticket the user left for later with `dk pause`: stopped where it was, its work kept, until `dk retry` sends it on.
+- **Cancelled** — a ticket given up with `dk cancel`; nobody works on it again and its unmerged work is thrown away.
+- **Proposed** — a ticket an agent suggested (`dk propose`); nothing happens to it until the user accepts it (`dk approve`) or turns it down (`dk reject`), and it is accepted only inside an epic (`dk move`).
+- **Copy** — a ticket's own working copy of the project (a Git worktree on branch `ticket/<n>`).
 - **Clash** — a ticket's work collides with work merged while it was in progress; the coder gets the files to resolve.
-- **Board** — the view that redraws itself (`dk status --watch`, the `status` tab): what each agent is doing and the unfinished tickets.
-- **Tab** — a Herdr tab that shows one agent's work as it happens; nothing typed there reaches the agent. An agent may be set to have none (`tab = false`).
-- **Reasoning** — how hard an agent's model thinks before it answers, set per agent (`reasoning = "high"`) in its program's own words; the program's default when left out.
-- **Principal** — the agent the user talks with; it explores, writes tickets and reports, and does no work on tickets itself.
-- **Conversation** — a `dk talk` session; the director works behind it and stops when it ends.
-- **Spent** — the tokens a job has sent to its model and the tokens the model wrote, as the agent's program reports them; every call sends again what came before, so it measures cost, not how full the model's memory is.
-- **Code** — what a person types to unlock the server's page, made for them by whoever runs the server; with it they look and decide, and without it the page shows nothing. Not a computer's key, which that computer's agents can read.
-- **Page** — the one page the server hands out for all its projects: what waits for the user, the agents working now, and each project's board, tickets, documents and audit reports.
-- **Session** — what an agent program remembers of one job, under a name of its own; with it, an agent that stopped to ask picks its job up again instead of starting afresh.
-- **Server** — the program on another computer that keeps the ticket lists of several projects and answers `dk` over the network; it starts no agent and touches no code.
-- **Transfer** — moving the ticket list a project keeps in its folder to a server (`dk transfer ADDRESS`), with its numbers, epics and history; the project goes on from there.
-- **Project identifier** — what the server calls a project, written with the server's address under `[server]` in `devkit.toml`; every clone of the project carries it.
-- **Ticket's computer** — the computer that took a ticket of a project kept on the server; it alone works on it, and the others show it as `on NAME`.
+- **Checks** — the project's own commands that must succeed, run by the program and never trusted from an agent: `[checks]` on every ticket's work, `[checks.behaviour]` with the ticket's own behaviour tests.
+- **Component** — a part of a project tested and audited apart, named under `[components]` with the paths it holds. A check may be for one (`component = "NAME"` or `paths`), and so may an audit (`dk audit KIND NAME`).
+- **Whole test suite** — the commands under `[checks.epic]`, run only when an epic is closed. What fails becomes a ticket of that epic, and the suite is run again once it is merged.
+- **Behaviour test** — a Gherkin scenario written before the code and approved by the user.
+- **Vetting** — the look a reviewer takes at new behaviour tests before the user is asked to approve them (step `vet`).
+- **Protected** — a behaviour-test file the user approved; the program puts it back if a coder changes it.
+- **Without behaviour tests** — a ticket written, accepted or sent on with `--no-behaviour-tests` because it changes nothing a user of the product can see; it goes to the coder with no test-writer.
+- **Auditor** — the role of the agent that carries out audits and draws lessons.
+- **Audit** — a look over the whole project, or one component, for security, performance or how well its tests protect it; it leaves a report in `docs/audits/` and changes nothing else.
+- **Documenter** — the role of the agent that keeps the project's documentation in step with its code.
+- **Documentation run** — one job of the documenter (`dk document`, closing an epic, or the night shift); only what it leaves in `docs/technical/` and `docs/howto/` is kept.
+- **Lesson** — one line of `docs/lessons.md`: what to do or not to do in this project, with the tickets it was learnt on; drawn by the auditor when an epic closes, checked by a verifier, read by coders before every ticket.
+- **Night shift** — `dk night`: the audits that have something new to look at, a documentation run when one is due, then the unfinished tickets.
 - **Work on the whole project** — an audit, a documentation run or the lessons of an epic; one computer does it at a time.
-- **Merged by pull request** — a project's choice (`merge = "pull-request"`): a finished ticket's branch is sent to GitHub and `dk` merges its pull request once the checks there have passed, instead of merging on the computer.
-- **Computer's own settings** — the team and time limits one computer has for a project in place of the project's, in `.devkit/computer.toml`, outside Git; the team has the project's roles, or the Principal alone.
-- **Computer's key** — what a computer shows the server to be answered; one per computer, kept in the user's folder and never in Git. Not a person's code for the page.
+- **Board** — the view that redraws itself (`dk status --watch`, the `status` tab, a project on the page): what each agent is doing and the unfinished tickets.
+- **Tab** — a Herdr tab that shows one agent's work as it happens; nothing typed there reaches the agent.
+- **Reasoning** — how hard an agent's model thinks before it answers, set per agent (`reasoning = "high"`); the program's default when left out.
+- **Spent** — the tokens a job has sent to its model and the tokens the model wrote, as the agent's program reports them; it measures cost, not how full the model's memory is.
+- **Merged by pull request** — a project's choice (`merge = "pull-request"`): a finished ticket's branch is sent to GitHub and `dk` merges its pull request once the checks there have passed.
+- **Computer's own settings** — the team and time limits one computer has for a project in place of the project's, in `.devkit/computer.toml`, outside Git.
+- **Server** — the program on another computer that keeps the ticket lists of several projects, answers `dk` over the network and hands out the page; it starts no agent and touches no code.
+- **Project identifier** — what the server calls a project, written with the server's address under `[server]` in `devkit.toml`; every clone of the project carries it.
+- **Transfer** — moving the ticket list a project keeps in its folder to a server (`dk transfer ADDRESS`), with its numbers, epics, history and documents.
+- **Ticket's computer** — the computer that took a ticket of a project kept on the server; it alone works on it, and the others show it as `on NAME`.
+- **Computer's key** — what a computer shows the server to be answered; one per computer, kept in `~/.config/devkit/keys.toml`, never in Git.
+- **Page** — the one page the server hands out for all its projects: what waits for the user, the agents working now, and each project's board, tickets, documents and audit reports.
+- **Code** — what a person types to unlock the page, made for them by whoever runs the server. Not a computer's key, which that computer's agents can read.

@@ -2,7 +2,10 @@
 
 Keeps the ticket lists of several projects in PostgreSQL, so that the same project can be
 worked from different computers, and hands out one page that shows them all. It starts no
-agent and touches no code; `dk` asks it over HTTP. See "One ticket list for several computers" in `../docs/design.md`.
+agent and touches no code; `dk` asks it over HTTP. How a project is used on it is in
+[Getting started, section 10](../docs/getting-started.md#10-the-same-project-on-several-computers);
+why it is as it is, in "One ticket list for several computers" in
+[the design](../docs/design.md).
 
 ## Run it
 
@@ -11,18 +14,22 @@ It needs a PostgreSQL database of its own and, in front, something that encrypts
     DK_DATABASE="postgresql://USER:PASSWORD@HOST:5432/devkit" python -m dkserver
 
 answers on `DK_HOST` (127.0.0.1) and `DK_PORT` (8000); it makes its tables when it starts.
-`compose.yml` runs it in Docker beside a PostgreSQL already on the machine: write
-`DK_DATABASE=...` in `devkit.env` next to it, then `docker compose up -d --build`. The
-image is built from the whole repository, not from `server/` alone: the server carries
-`dk` itself, whose code carries out what is decided from the page.
+
+`compose.yml` runs it in Docker beside a PostgreSQL and an nginx already on the machine:
+write `DK_DATABASE=...` in `devkit.env` next to it, then `docker compose up -d --build`. It
+answers on 127.0.0.1:38190, where nginx sends it what comes to the server's name. The image
+is built from the whole repository, not from `server/` alone: the server carries `dk`
+itself, whose code carries out what is decided from the page.
+
+nginx takes one megabyte per request unless its site says more (`client_max_body_size`); a
+document larger than that does not reach the page.
 
 ## Let a computer in
 
     docker exec devkit python -m dkserver key NAME
 
-prints a key for the computer NAME, once; only its fingerprint is kept. Asking again for
-the same name replaces the key. On that computer, `dk key https://THE-SERVER` asks for it
-and keeps it in `~/.config/devkit/keys.toml`.
+prints a key for the computer NAME, once; only its fingerprint is kept, and asking again for
+the same name replaces the key. On that computer, `dk key https://THE-SERVER` asks for it.
 
 ## Let a person see the page
 
@@ -30,14 +37,9 @@ and keeps it in `~/.config/devkit/keys.toml`.
 
 prints a code for the person NAME, once; only its fingerprint is kept, and asking again
 replaces it. The page, at the server's own address, opens locked and asks for it. With it
-that person reads every project and decides on its tickets; the server keeps who decided each thing. It is not a computer's key and a key does not unlock the page: the
-agents of a computer can read its key.
+that person reads every project and decides on its tickets; the server keeps who decided
+each thing. A computer's key does not unlock the page: the agents of a computer can read
+its key.
 
-## Put a project on it
-
-    dk init --model MODEL --server https://THE-SERVER
-
-writes `[server]` in the project's `devkit.toml`; commit it. A project that already has
-tickets in its folder is moved with `dk transfer https://THE-SERVER` instead. Every clone of the project,
-on any computer with a key, then works on the same tickets, several at once: the server
-gives each ticket to the first computer that asks for it.
+Outside Docker, the same two commands are `python -m dkserver key NAME` and
+`python -m dkserver code NAME`, with `DK_DATABASE` set.
