@@ -165,6 +165,15 @@ computer only and each had a web page of its own.
   A ticket with a copy on this computer stays with it; the others are anybody's. Nothing
   is moved while work goes on in the project, and its code must have a remote. The list
   in the folder is left where it was, unread.
+- **Open: what the agents did, kept by the server.** Not built. Each attempt of a ticket
+  leaves a file under `.devkit/logs/ticket-N/` on the computer that made it, and the server
+  is given only the last lines of an agent's work, for the page. The user wants the
+  attempts kept by the server: for audits, and so that what went wrong can be studied
+  across tickets, further than the lessons of an epic go now. To be settled when it is
+  built: an attempt is sent once, when it ends, and not the files per agent, which grow
+  without end and mix tickets; one attempt can pass the megabyte the nginx in front takes;
+  for how long they are kept. Whether agents are given what is found in them is a second
+  decision, to take with numbers, as the lessons were.
 - **Tests.** The tests of `dk` run against both ways of keeping the list. Those that need
   the server start a real one with PostgreSQL in Docker, and are skipped where there is none.
 - **How `dk` and the server talk.** Every operation of the list has a name; `dk` sends the
