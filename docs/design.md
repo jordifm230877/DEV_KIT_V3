@@ -502,6 +502,14 @@ What the product does now, by subject. How each decision was reached is in Git.
 - **Open: what the documenter does.** Asked by the user on 2026-12-06, to be talked over:
   they want to change how the agent that documents works, and to give it more to do than
   it has now. Nothing is decided or built; what it is to do is theirs to say first.
+- **Open: a proper installer.** Asked by the user on 2026-12-06, to be talked over. Today
+  the guide installs `dk` with `uv tool install`, first from the path of the owner's own
+  copy (`/mnt/2TB/projects/DEV_KIT_V3`), which no other computer has, and then from the
+  private repository, which needs uv and an SSH key GitHub knows. Nothing checks that Git,
+  Python 3.14 or an agent program are there, and the server is put up by hand with rsync
+  and `docker compose`. To settle: who installs it (only the owner's computers, or other
+  people), from where (the private repository, or something published), and whether one
+  installer covers the server too. The path in the guide stays until this is decided.
 
 ## Known limits, left so until they matter
 
