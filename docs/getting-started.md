@@ -475,7 +475,32 @@ Everything DevKit keeps is in `.devkit/` inside the project; Git ignores it.
 
 Deleting `.devkit/` forgets all tickets; your code and merged work are not affected.
 
-## 10. Limits to keep in mind
+## 10. The same project on several computers
+
+Being built; what is here works today. A server can keep a project's tickets instead of
+its folder (`server/README.md` says how to run one). On each computer, once:
+
+```
+dk key https://THE-SERVER        # asks for the key the server made for this computer
+```
+
+For a new project, on one computer:
+
+```
+dk init --model MODEL --server https://THE-SERVER
+```
+
+and commit `devkit.toml`, which now says where the tickets are. Every clone of the project
+then shows and works the same tickets; logs and each ticket's copy stay on the computer
+that does the work.
+
+- Work on a project from one computer at a time: nothing stops two yet.
+- A ticket in progress stays with the computer that started it.
+- The code does not travel by itself yet: push and pull the project as usual.
+- A project that already has tickets in its folder cannot be moved to a server yet.
+- While the server cannot be reached, `dk` says so and does nothing.
+
+## 11. Limits to keep in mind
 
 - Agents run as you, with your own settings for their program and full access to your
   machine: Claude and Codex are started with their permission checks and sandbox off, as

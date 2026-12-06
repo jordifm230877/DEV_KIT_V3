@@ -29,7 +29,6 @@ from dk import (
     preflight,
     principal,
     screen,
-    starter,
     upkeep,
     views,
     web,
@@ -41,7 +40,7 @@ from dk.tickets import Tickets
 from dk.workspace import Workspace
 
 HOME = ".devkit"
-_ANYWHERE = ("init", "check", "follow")  # commands that need no project to be there yet
+_ANYWHERE = ("init", "check", "follow", "key")  # commands that need no project to be there yet
 
 
 _NO_CHECKS = (
@@ -258,7 +257,8 @@ def _execute(args: argparse.Namespace) -> None:
         "document": lambda: upkeep.document(args.note, project, tickets),
         "night": lambda: _night(args, project, home, tickets),
         "check": lambda: _check(project, home),
-        "init": lambda: print(*starter.write(project, args.model, args.program), sep="\n"),
+        "init": lambda: keeping.init(project, tickets, args.model, args.program, args.server),
+        "key": lambda: keeping.key(args.server),
         "run": lambda: _run(args, project, home, tickets),
         "talk": lambda: _talk(project, home, tickets, args.no_tabs),
         "status": lambda: (

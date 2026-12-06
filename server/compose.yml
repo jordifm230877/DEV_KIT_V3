@@ -1,0 +1,16 @@
+# The server beside a PostgreSQL and an nginx that are already on the machine. It answers
+# only on the machine itself; nginx, in front, gives it its name and its encryption.
+services:
+  devkit:
+    build: .
+    image: devkit3-server
+    container_name: devkit
+    network_mode: host
+    init: true
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    env_file: devkit.env        # DK_DATABASE=postgresql://USER:PASSWORD@127.0.0.1:5432/devkit
+    environment:
+      DK_HOST: 127.0.0.1
+      DK_PORT: "38190"

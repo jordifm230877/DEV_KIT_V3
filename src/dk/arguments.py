@@ -8,6 +8,11 @@ from pathlib import Path
 TOLD = "--conversation"  # in the command the Principal is given for the conversation
 
 
+def _address(written: str) -> str:
+    """A server's address as it is kept: without a last stroke."""
+    return written.rstrip("/")
+
+
 def parser(audits: list[str], programs: list[str]) -> argparse.ArgumentParser:
     """`audits` are the kinds of audit there are, `programs` the agent programs known."""
     parser = argparse.ArgumentParser(prog="dk", description=__doc__)
@@ -66,6 +71,11 @@ def parser(audits: list[str], programs: list[str]) -> argparse.ArgumentParser:
     init = commands.add_parser("init", help="write a first devkit.toml and AGENTS.md")
     init.add_argument("--model", required=True, help="the model every agent starts with")
     init.add_argument("--program", default="pi", choices=programs, help="their program")
+    init.add_argument(
+        "--server", default="", type=_address, help="the server that will keep its tickets"
+    )
+    key = commands.add_parser("key", help="give this computer's key for a server; it is asked")
+    key.add_argument("server", type=_address, help="the server's address")
     commands.add_parser("check", help="find what would stop the first ticket")
     status = commands.add_parser("status", help="list the tickets")
     status.add_argument("--watch", action="store_true", help="keep showing agents and tickets")
