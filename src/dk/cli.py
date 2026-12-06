@@ -240,6 +240,7 @@ def _execute(args: argparse.Namespace) -> None:
         "check": lambda: _check(project, home),
         "init": lambda: keeping.init(project, tickets, args.model, args.program, args.server),
         "key": lambda: keeping.key(args.server),
+        "transfer": lambda: keeping.transfer(project, home, args.server),
         "run": lambda: _run(args, project, home, tickets),
         "talk": lambda: _talk(project, home, tickets, args.no_tabs),
         "status": lambda: (

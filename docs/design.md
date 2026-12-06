@@ -153,9 +153,17 @@ computer only and each had a web page of its own.
   the user in all of them, then the agents working now, then the projects; inside a
   project, its board, epics, tickets, documents and audit reports, as `dk web` showed
   them. It is unlocked by a code typed into the page, not one carried in its address.
-- **Moving a project there.** A command sends a project's own list to the server with its
-  numbers, epics and history and writes `[server]`. Both ways of keeping the list are
-  supported until the user's projects have moved; then the one in the folder goes.
+- **Moving a project there.** `dk transfer ADDRESS` sends a project's own list to the
+  server with its numbers, epics, history and behaviour tests, and writes `[server]`. Both
+  ways of keeping the list are supported until the user's projects have moved; then the
+  one in the folder goes. The list is sent ticket by ticket, each a question that can be
+  asked again, and what the server calls the project is remembered in `.devkit` until all
+  is sent: cut off, the command is given again and ends with one project there, and until
+  then the project is worked from its folder as before. One question with the whole list
+  was left: the nginx in front of the server takes one megabyte, and a real list is more.
+  A ticket with a copy on this computer stays with it; the others are anybody's. Nothing
+  is moved while work goes on in the project, and its code must have a remote. The list
+  in the folder is left where it was, unread.
 - **Tests.** The tests of `dk` run against both ways of keeping the list. Those that need
   the server start a real one with PostgreSQL in Docker, and are skipped where there is none.
 - **How `dk` and the server talk.** Every operation of the list has a name; `dk` sends the
@@ -226,6 +234,10 @@ computer only and each had a web page of its own.
   decide, and the page shows nothing without it, since it holds the documents of every
   project. It is not a computer's key, which the agents of that computer can read: an
   agent could then approve in the user's name.
+- **The main branch is brought as `dk` says, not as the user's Git is set.** With
+  `pull.rebase` set, as the user has it, Git refused to bring anything into a folder with
+  a change not committed, and a ticket stopped at its merge; found when a moved project,
+  whose `devkit.toml` had just gained `[server]`, was first worked.
 - **If the server cannot be reached** no project on it can be worked. The user accepted
   this to begin with.
 

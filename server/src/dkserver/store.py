@@ -111,6 +111,22 @@ ASKED = {
     " VALUES (%(p)s, %(1)s, %(2)s, %(by)s)",
     "history": "SELECT to_char(at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'), what"
     " FROM history WHERE project = %(p)s AND ticket = %(1)s ORDER BY id",
+    # A list moved here from a project's folder: each ticket under the number it had, and its
+    # history with the times it had. Sent again, they take the place of what was sent before.
+    "import": "WITH counted AS (UPDATE project SET tickets = GREATEST(tickets, %(1)s)"
+    " WHERE id = %(p)s) INSERT INTO ticket (project, id, title, spec, step, attempts, note,"
+    " stopped, protected, epic, follows, asking, behaviour, computer) VALUES (%(p)s, %(1)s,"
+    " %(2)s, %(3)s, %(4)s, %(5)s, %(6)s, %(7)s, %(8)s, %(9)s, %(10)s, %(11)s, %(12)s,"
+    " CASE WHEN %(13)s::boolean THEN %(by)s ELSE '' END) ON CONFLICT (project, id) DO UPDATE"
+    " SET (title, spec, step, attempts, note, stopped, protected, epic, follows, asking,"
+    " behaviour, computer) = (EXCLUDED.title, EXCLUDED.spec, EXCLUDED.step,"
+    " EXCLUDED.attempts, EXCLUDED.note, EXCLUDED.stopped, EXCLUDED.protected, EXCLUDED.epic,"
+    " EXCLUDED.follows, EXCLUDED.asking, EXCLUDED.behaviour, EXCLUDED.computer)",
+    "relate": "WITH gone AS (DELETE FROM history WHERE project = %(p)s AND ticket = %(1)s)"
+    " INSERT INTO history (project, ticket, at, what, by) SELECT %(p)s, %(1)s,"
+    " (line->>0)::timestamp AT TIME ZONE 'UTC', line->>1, %(by)s"
+    " FROM json_array_elements(%(2)s::json) WITH ORDINALITY AS said (line, place)"
+    " ORDER BY place",
     # What a computer sends for the page, and what the page is shown of it.
     "tests": "INSERT INTO tests (project, ticket, files) VALUES (%(p)s, %(1)s, %(2)s)"
     " ON CONFLICT (project, ticket) DO UPDATE SET files = EXCLUDED.files",

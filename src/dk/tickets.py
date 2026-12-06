@@ -143,6 +143,29 @@ class Folder:
             return self._db.execute(_ASKED[what], values).fetchall()
 
 
+def copy(
+    here: Ask, there: Ask, begun: Callable[[int], bool], text: Callable[[int, str], str]
+) -> int:
+    """Write all that the keeper of a list in its folder holds into a server's, which may
+    hold part of it already: every ticket under its number, with its history and what its
+    read-only files say (`text`), and the epics. A ticket `begun` on this computer stays
+    with it. Returns how many tickets there are."""
+    rows = here("all")
+    for number, title, spec, step, tries, note, stop, files, epic, *rest in rows:
+        follows, _, _, left, behaviour, _, _ = rest
+        whole = (number, title, spec, step, tries, note, bool(stop), files, epic, follows, left)
+        there("import", *whole, bool(behaviour), begun(number))
+        there("relate", number, json.dumps(here("history", number)))
+        there("tests", number, json.dumps({name: text(number, name) for name in json.loads(files)}))
+    for (epic,) in here("closed"):
+        there("close", epic)
+    for (epic,) in here("trusted"):
+        there("trust", epic)
+    for name, description in here("described"):
+        there("describe", name, description)
+    return len(rows)
+
+
 class Tickets:
     def __init__(self, ask: Ask) -> None:
         self._ask = ask

@@ -39,6 +39,10 @@ class Workspace:
     def _copy(self, ticket: int) -> Path:
         return self._home / f"ticket-{ticket}"
 
+    def begun(self, ticket: int) -> bool:
+        """Whether the ticket has a copy of the code on this computer."""
+        return self._copy(ticket).exists()
+
     def prepare(self, ticket: int) -> Path:
         """The ticket's copy of the code, created on first use and kept between attempts."""
         copy = self._copy(ticket)
@@ -253,7 +257,11 @@ class Workspace:
             there = self._git(self._project, "ls-remote", "--exit-code", remote, branch)
             if there.returncode == 2:
                 return  # nothing was sent there yet
-            came = self._git(self._project, "pull", "-q", "--ff-only", remote, branch)
+            # Not as the user's own Git is set to pull: set to rebase, it brought nothing into
+            # a folder with a change not committed.
+            came = self._git(
+                self._project, "pull", "-q", "--no-rebase", "--ff-only", remote, branch
+            )
             if came.returncode != 0:
                 raise RuntimeError(
                     f"what is at the remote {remote} could not be brought: bring it yourself "

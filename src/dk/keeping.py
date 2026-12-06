@@ -15,7 +15,7 @@ from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
 
 from dk import central, config, sending, starter
-from dk.tickets import Folder, Tickets
+from dk.tickets import Folder, Tickets, copy
 from dk.workspace import Workspace
 
 BUSY = "work is already going on in this project (`dk run`, `dk talk` or `dk night`)"
@@ -80,13 +80,40 @@ def init(project: Path, listed: Tickets, model: str, program: str, address: str)
         return
     if listed.all():
         raise LookupError(
-            "this project has tickets in its folder; moving them to a server is not built yet"
+            f"this project has tickets in its folder; move them there with: dk transfer {address}"
         )
-    number = central.register(address, project.name)
+    _kept(project, address, central.register(address, project.name))
+    print(f"its tickets are kept by the server at {address}; {_COMMIT}")
+
+
+_COMMIT = "commit devkit.toml so that other computers find them"
+
+
+def _kept(project: Path, address: str, number: str) -> None:
+    """Write in the project's settings which server keeps its list, and what it calls it."""
     with (project / config.FILE).open("a") as settings:
         said = f"address = {json.dumps(address)}\nproject = {json.dumps(number)}"
         settings.write(f"\n[server]\n{said}\n")
+
+
+def transfer(project: Path, home: Path, address: str) -> None:
+    """Move the list the project keeps in its folder to a server, and have the project go
+    on from there. Cut off, it is done again: the server is told the same project, whose
+    name for it is remembered in the project's folder until the move is over."""
+    if config.server(project):
+        raise LookupError("devkit.toml already says which server keeps its tickets")
+    copies = Workspace(project, home / "work", True)
+    with working(project, home):
+        copies.bring()  # also says so when its code has no remote to travel through
+        begun = home / "transfer"
+        known = json.loads(begun.read_text()) if begun.exists() else {}
+        number = known.get(address) or central.register(address, project.name)
+        begun.write_text(json.dumps({address: number}))
+        there = central.Project(address, number)
+        moved = copy(Folder(home / "tickets.db"), there, copies.begun, copies.text)
+        _kept(project, address, number)
+        begun.unlink()
     print(
-        f"its tickets are kept by the server at {address}; "
-        "commit devkit.toml so that other computers find them"
+        f"its {moved} tickets are now kept by the server at {address}; {_COMMIT}. "
+        "The list in .devkit/tickets.db is left as it was, and is no longer read"
     )

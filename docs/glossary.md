@@ -51,6 +51,7 @@
 - **Page** — the one page the server hands out for all its projects: what waits for the user, the agents working now, and each project's board, tickets, documents and audit reports.
 - **Session** — what an agent program remembers of one job, under a name of its own; with it, an agent that stopped to ask picks its job up again instead of starting afresh.
 - **Server** — the program on another computer that keeps the ticket lists of several projects and answers `dk` over the network; it starts no agent and touches no code.
+- **Transfer** — moving the ticket list a project keeps in its folder to a server (`dk transfer ADDRESS`), with its numbers, epics and history; the project goes on from there.
 - **Project identifier** — what the server calls a project, written with the server's address under `[server]` in `devkit.toml`; every clone of the project carries it.
 - **Ticket's computer** — the computer that took a ticket of a project kept on the server; it alone works on it, and the others show it as `on NAME`.
 - **Work on the whole project** — an audit, a documentation run or the lessons of an epic; one computer does it at a time.

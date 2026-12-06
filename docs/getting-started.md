@@ -535,7 +535,12 @@ copy stay on the computer that does the work.
   200 lines of each agent's work; all of an agent's work stays in `.devkit/logs/`. A
   computer that is cut off without ending stays listed as working until it works again.
 - A project that keeps its tickets in its folder has no page; `dk web` is gone.
-- A project that already has tickets in its folder cannot be moved to a server yet.
+- A project that already has tickets in its folder is moved with `dk transfer
+  https://THE-SERVER`, with no `dk run` or `dk talk` going on in it: its tickets keep their
+  numbers, epics and history, and `devkit.toml` gains `[server]` for you to commit. It
+  needs a Git remote, and from then on `dk` sends there what it merges. A ticket with
+  work begun stays with this computer. If the command is cut off, give it again. The old
+  list stays in `.devkit/tickets.db`, unread.
 - While the server cannot be reached, `dk` says so and does nothing.
 
 ## 11. Limits to keep in mind

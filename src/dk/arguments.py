@@ -74,6 +74,8 @@ def parser(audits: list[str], programs: list[str]) -> argparse.ArgumentParser:
     init.add_argument(
         "--server", default="", type=_address, help="the server that will keep its tickets"
     )
+    transfer = commands.add_parser("transfer", help="move the project's tickets to a server")
+    transfer.add_argument("server", type=_address, help="the server's address")
     key = commands.add_parser("key", help="give this computer's key for a server; it is asked")
     key.add_argument("server", type=_address, help="the server's address")
     commands.add_parser("check", help="find what would stop the first ticket")

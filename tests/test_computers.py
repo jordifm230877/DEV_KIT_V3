@@ -303,3 +303,21 @@ def test_the_page_lists_an_agent_on_the_ticket_its_own_computer_has(
 
     seen = json.loads((project.root.parent / "tools" / "board.json").read_text())
     assert [(one["computer"], one["ticket"]) for one in seen["agents"]] == [("tests", 1)]
+
+
+def test_the_main_branch_is_brought_whatever_the_users_git_does_on_a_pull(
+    project: Project, laptop: Laptop
+) -> None:
+    """With `pull.rebase` set, as the user has it, Git refused to bring anything into a
+    folder with a change not committed: every ticket stopped at its merge."""
+    project.dk("add", "Greet", "--spec", "Say hello.", "--no-behaviour-tests")
+    project.dk("run")
+    with laptop.here() as there:
+        there.git("config", "pull.rebase", "true")
+        (there.root / "README.md").write_text("a note not committed\n")
+        coder(project, "pathlib.Path('more.txt').write_text('more')\nprint('RESULT: done')")
+        there.dk("add", "More", "--spec", "Write more.", "--no-behaviour-tests")
+
+        there.dk("run")
+
+        assert "#2 done" in there.dk("status") and there.merged("hello.txt") == "hello"

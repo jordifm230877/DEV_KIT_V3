@@ -37,6 +37,7 @@ agents of a computer can read its key.
 
     dk init --model MODEL --server https://THE-SERVER
 
-writes `[server]` in the project's `devkit.toml`; commit it. Every clone of the project,
+writes `[server]` in the project's `devkit.toml`; commit it. A project that already has
+tickets in its folder is moved with `dk transfer https://THE-SERVER` instead. Every clone of the project,
 on any computer with a key, then works on the same tickets, several at once: the server
 gives each ticket to the first computer that asks for it.
