@@ -36,7 +36,7 @@ def test_the_team_of_this_computer_does_the_work(project: Project) -> None:
     assert project.git("status", "--porcelain") == ""
 
 
-def test_a_team_that_lacks_a_role_of_the_project_is_refused(project: Project) -> None:
+def test_part_of_the_projects_team_is_refused(project: Project) -> None:
     project.configure(coder=DONE, verifier=APPROVES)
     here(project, agent(project, "only-coder", "coder"))
     project.dk("add", "Greet", "--spec", "Say hello.")
@@ -54,6 +54,43 @@ def test_a_team_with_a_role_the_project_has_not_is_refused(project: Project) -> 
     said = project.refused("run")
 
     assert "verifier" in said and "computer.toml" in said
+
+
+WAITS = "import time\ntime.sleep(1)\n"
+
+
+def test_a_computer_with_the_principal_alone_carries_no_ticket_out(project: Project) -> None:
+    project.configure(coder=DONE, tester=DONE, auditor=DONE, principal=WAITS)
+    here(project, agent(project, "principal-1", "principal"))
+    project.dk("add", "Greet", "--spec", "Say hello.")
+
+    for command in ("run", "night"):
+        said = project.refused(command)
+        assert "Principal alone" in said and "another computer" in said
+    project.dk("talk")
+
+    assert "#1 specify" in project.dk("status")
+    assert "started" not in project.dk("show", "1") and "skipped" not in project.dk("show", "1")
+
+
+def test_a_computer_with_the_principal_alone_asks_for_what_the_projects_team_does(
+    project: Project,
+) -> None:
+    project.configure(coder=DONE, auditor=DONE, principal=WAITS)
+    here(project, agent(project, "principal-1", "principal"))
+
+    project.dk("audit", "security")
+
+    assert "#1 audit" in project.dk("status")
+
+
+def test_a_computer_with_the_principal_alone_is_not_told_it_lacks_a_coder(
+    project: Project,
+) -> None:
+    project.configure(coder=DONE, principal=WAITS)
+    here(project, agent(project, "principal-1", "principal"))
+
+    assert "coder" not in project.dk("check")
 
 
 def test_this_computer_may_give_jobs_longer_or_shorter(project: Project) -> None:

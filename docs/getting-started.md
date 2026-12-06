@@ -190,9 +190,11 @@ Things to know:
 - **A computer may have its own team and time limits.** A weaker computer works with
   fewer agents and needs longer. Write `[[agents]]`, `agent_minutes` or `check_minutes` in
   `.devkit/computer.toml`, which Git does not see: they take the place of the project's on
-  that computer. Its team must have the same roles as the project's, so that no review is
-  passed by on one computer and done on another; the checks and `max_attempts` are the
-  project's everywhere.
+  that computer. Its team has the same roles as the project's, so that no review is
+  passed by on one computer and done on another, or the Principal alone. With the
+  Principal alone, `dk talk` writes tickets, answers and decides there, `dk run` and
+  `dk night` refuse, and another computer carries the tickets out. The checks and
+  `max_attempts` are the project's everywhere.
 - **A program that is cut off is warned first.** An agent or a check that takes too long,
   or that is running when you stop the work, is told to end (`SIGTERM`) and has ten seconds
   to tidy up what it started, such as a container; what is still there after that is ended
@@ -501,17 +503,28 @@ remote (`git remote add origin ADDRESS`): its code reaches the other computers t
 Every clone of the project then shows and works the same tickets; logs and each ticket's
 copy stay on the computer that does the work.
 
-- One computer works the project at a time. `dk run`, `dk talk` and `dk night` take the
-  project's turn and give it back when they end; meanwhile another computer is told who
-  has it. A computer that was switched off loses the turn after a minute. Writing tickets,
-  answering and looking are always possible, from any computer.
-- When the work starts, `dk` brings what is at the remote; when a ticket is merged, it
-  sends the project there. If the project and the remote went different ways, `dk` says so
-  and waits for you to `git pull`. A merge that could not be sent stops its ticket at
-  `merge`; `dk retry` sends it again.
-- A ticket in progress stays with the computer that started it: the others show it as
-  `on NAME` and leave it alone. If that computer is gone for good, cancel the ticket and
-  write it again.
+- Several computers may work the project at once. Each takes a ticket before working on
+  it, and the ticket stays with that computer: the others show it as `on NAME` and leave
+  it alone. If that computer is gone for good, cancel the ticket and write it again.
+  Writing tickets, answering and looking are always possible, from any computer.
+- An audit, a documentation run and the lessons of an epic are work on the whole project:
+  a computer leaves them for later while another has one going.
+- Before it makes a ticket's copy and before a merge, `dk` brings what is at the remote;
+  when a ticket is merged, it sends the project there. If the project and the remote went
+  different ways, `dk` says so and waits for you to `git pull`. A merge that could not be
+  sent is taken back and stops its ticket at `merge`; `dk retry` does it again.
+- With several people on a project, have each ticket merged by a pull request on GitHub:
+  `merge = "pull-request"` in `devkit.toml`. It needs `gh`, GitHub's program, signed in
+  (`gh auth login`) on every computer that carries tickets out. At its merge `dk` sends
+  the ticket's branch `ticket/N`, opens the pull request and goes on with other tickets;
+  the list says `waits for its pull request` and the tickets that follow that one wait.
+  While `dk run` or `dk talk` go on, `dk` looks at it every half minute: checks that fail
+  on GitHub send the ticket back to the coder, a branch GitHub finds behind or in conflict
+  gains the main branch (a real collision goes to the coder), and when nothing is pending
+  or failed `dk` merges it. A pull request you close without merging stops its ticket.
+  What a person writes in a review on GitHub is not carried to the coder yet, and the
+  pull request of a ticket you cancel is left open for you to close. This works for a
+  project that keeps its own tickets too.
 - A project that already has tickets in its folder cannot be moved to a server yet.
 - While the server cannot be reached, `dk` says so and does nothing.
 

@@ -104,6 +104,8 @@ def _talk(project: Path, home: Path, tickets: Tickets, no_tabs: bool) -> None:
     trouble: list[Exception] = []
 
     def work() -> None:
+        if director.config.only_talks:
+            return  # another computer carries the tickets out
         try:
             director.run(keep_going=True)
         except Exception as error:  # reported when the conversation ends, and read before
@@ -139,8 +141,18 @@ def _check(project: Path, home: Path) -> None:
         raise LookupError(f"{wrong} thing{'s' if wrong > 1 else ''} to fix before starting")
 
 
+def _works(director: Director) -> None:
+    """Refuse to carry tickets out on a computer that has nobody for it."""
+    if director.config.only_talks:
+        raise config.ConfigError(
+            "this computer has the Principal alone for this project (.devkit/computer.toml): "
+            "`dk talk` writes and answers here, and another computer carries the tickets out"
+        )
+
+
 def _run(args: argparse.Namespace, project: Path, home: Path, tickets: Tickets) -> None:
     director = _director(project, home, tickets, print)
+    _works(director)
     with keeping.working(project, home), _watching(project, director.shown(), args.no_tabs):
         director.run()
 
@@ -162,6 +174,7 @@ def _night(args: argparse.Namespace, project: Path, home: Path, tickets: Tickets
     if args.at or args.off:
         return _nightly(args.at, project)
     director = _director(project, home, tickets, print)
+    _works(director)
     with keeping.working(project, home, refuse=False) as taken:
         upkeep.night(project, tickets, director.workspace)
         if taken:

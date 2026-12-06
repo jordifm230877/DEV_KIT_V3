@@ -51,6 +51,8 @@
 - **Session** — what an agent program remembers of one job, under a name of its own; with it, an agent that stopped to ask picks its job up again instead of starting afresh.
 - **Server** — the program on another computer that keeps the ticket lists of several projects and answers `dk` over the network; it starts no agent and touches no code.
 - **Project identifier** — what the server calls a project, written with the server's address under `[server]` in `devkit.toml`; every clone of the project carries it.
-- **Turn** — a computer's right to work a project kept on the server; one computer holds it at a time, and it ends by itself when that computer stops renewing it.
-- **Computer's own settings** — the team and time limits one computer has for a project in place of the project's, in `.devkit/computer.toml`, outside Git; the team has the project's roles.
+- **Ticket's computer** — the computer that took a ticket of a project kept on the server; it alone works on it, and the others show it as `on NAME`.
+- **Work on the whole project** — an audit, a documentation run or the lessons of an epic; one computer does it at a time.
+- **Merged by pull request** — a project's choice (`merge = "pull-request"`): a finished ticket's branch is sent to GitHub and `dk` merges its pull request once the checks there have passed, instead of merging on the computer.
+- **Computer's own settings** — the team and time limits one computer has for a project in place of the project's, in `.devkit/computer.toml`, outside Git; the team has the project's roles, or the Principal alone.
 - **Computer's key** — what a computer shows the server to be answered; one per computer, kept in the user's folder and never in Git. Not the key of `dk web`.

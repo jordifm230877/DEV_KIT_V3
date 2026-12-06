@@ -32,7 +32,8 @@ max_attempts = 3            # failed attempts before a ticket stops and waits fo
                             # `reasoning = "high"` under an [[agents]] sets how hard it thinks; its program's default if left out
 # check_minutes = 30        # how long one of the project's checks may take before it counts as failed
                             # one computer may have its own [[agents]], agent_minutes and check_minutes,
-                            # in `.devkit/computer.toml` (not in Git); its team has the same roles as this one
+                            # in `.devkit/computer.toml` (not in Git); its team has the same roles as this one, or the Principal alone
+# merge = "pull-request"    # each ticket is merged by a pull request on GitHub, through `gh`; "direct" if left out
 # quality_rules = false     # coders are told how to work well (tests first, crapper, dryer, mutator); this leaves it out
 # web = false               # agents may look things up on the web; this takes it away
 

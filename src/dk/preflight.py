@@ -40,7 +40,7 @@ def _reach(agent: Agent, argv: tuple[str, ...], log: Path) -> str:
 
 
 def _team(settings: Config, conversing: str, log: Path) -> Iterator[Finding]:
-    if not settings.with_role("coder"):
+    if not settings.with_role("coder") and not settings.only_talks:
         yield False, "no agent has the role 'coder'"
     asked: dict[tuple[str, ...], str] = {}
     for agent in settings.agents:

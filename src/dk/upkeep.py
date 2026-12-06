@@ -16,7 +16,7 @@ from dk.workspace import Workspace
 
 def _staffed(project: Path, steps: tuple[process.Step, ...]) -> bool:
     """Whether the project has somebody for the work these steps begin with."""
-    return bool(config.load(project).with_role(steps[0].role))
+    return steps[0].role in config.load(project).roles
 
 
 def _needs(project: Path, steps: tuple[process.Step, ...]) -> None:

@@ -12,6 +12,7 @@ HERE = ".devkit/computer.toml"  # this computer's own team and time limits; neve
 _HERE = {"agents", "agent_minutes", "check_minutes"}
 
 
+PRINCIPAL = "principal"  # the one role that talks with the user instead of taking jobs
 DIRECT, PULL = "direct", "pull-request"  # merged here, or by a pull request on GitHub
 
 
@@ -48,6 +49,13 @@ class Config:
     audit_whole_at_night: bool = False  # with components, the night shift audits them alone
     files: tuple[str, ...] = ()  # those the settings were read from, from the project's root
     merge: str = DIRECT  # how finished work joins the project: merged here, or `PULL`
+    roles: frozenset[str] = frozenset()  # those of the project's team, whatever this computer's
+
+    @property
+    def only_talks(self) -> bool:
+        """Whether this computer has the Principal alone: it writes, answers and decides,
+        and another computer carries the tickets out."""
+        return {agent.role for agent in self.agents} == {PRINCIPAL}
 
     def with_role(self, role: str) -> tuple[Agent, ...]:
         return tuple(agent for agent in self.agents if agent.role == role)
@@ -134,7 +142,7 @@ def server(project: Path) -> tuple[str, str] | None:
 def _here(project: Path, raw: dict[str, Any]) -> dict[str, Any]:
     """The project's settings as this computer has them: with a team and time limits of
     its own, if it says so. The team has the project's roles, so that no step of a
-    ticket is passed by on one computer and done on another."""
+    ticket is passed by on one computer and done on another, or the Principal alone."""
     path = project / HERE
     own = _read(path) if path.exists() else {}
     if extra := sorted(set(own) - _HERE):
@@ -142,12 +150,13 @@ def _here(project: Path, raw: dict[str, Any]) -> dict[str, Any]:
         raise ConfigError(f"{path} {takes}, not {', '.join(extra)}: the rest is the project's")
     asked = {entry.get("role") for entry in raw.get("agents", [])}
     given = {entry.get("role") for entry in own.get("agents", [])}
-    if "agents" in own and (apart := sorted(map(str, asked ^ given))):
+    apart = sorted(map(str, asked ^ given))
+    if "agents" in own and apart and given != {PRINCIPAL}:
         raise ConfigError(
-            f"{path}: the team of this computer must have the roles of the project's, "
-            f"no more and no fewer; it differs in {', '.join(apart)}"
+            f"{path}: the team of this computer has the roles of the project's, no more "
+            f"and no fewer, or the Principal alone; it differs in {', '.join(apart)}"
         )
-    return raw | own
+    return raw | own | {"roles": frozenset(map(str, asked))}
 
 
 def _components(named: dict[str, Any]) -> dict[str, tuple[str, ...]]:

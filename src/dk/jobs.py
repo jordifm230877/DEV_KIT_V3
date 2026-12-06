@@ -12,6 +12,7 @@ from datetime import date
 from pathlib import Path
 
 from dk import agents, audits, briefs, documents, lessons, shown, spent
+from dk.config import PRINCIPAL as PRINCIPAL
 from dk.config import Agent, Config
 from dk.process import (
     DONE,
@@ -29,7 +30,6 @@ from dk.tickets import Asking, Ticket, Tickets
 from dk.workspace import Workspace
 
 BEHAVIOUR_TESTS = "*.feature"
-PRINCIPAL = "principal"  # the one role that talks with the user instead of taking jobs
 FORUM = "team_forum"  # where the Principal's look at stopped tickets is shown
 _SENT_BACK = "rejected the work: "  # how a ticket's history says its work was sent back
 
