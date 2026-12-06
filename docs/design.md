@@ -173,6 +173,10 @@ computer only and each had a web page of its own.
   built: an attempt is sent once, when it ends, and not the files per agent, which grow
   without end and mix tickets; one attempt can pass the megabyte the nginx in front takes;
   for how long they are kept.
+- **Open: the megabyte the nginx in front takes.** Nobody chose it: it is what nginx takes
+  when its site says nothing (`client_max_body_size`). The user sees no reason for it to be
+  that low; to be talked over. It is why a list is transferred ticket by ticket, and a
+  document or an attempt larger than it would not arrive.
 - **Open: lessons that are measured, and many of them.** Not built; agreed with the user on
   2026-12-06 as the direction, in this order.
   1. *A lesson is checked after it is written.* Each lesson says which kind of rejection it
