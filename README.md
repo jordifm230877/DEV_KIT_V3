@@ -31,6 +31,8 @@ max_attempts = 3            # failed attempts before a ticket stops and waits fo
                             # `tab = false` under an [[agents]] has it work without a Herdr tab
                             # `reasoning = "high"` under an [[agents]] sets how hard it thinks; its program's default if left out
 # check_minutes = 30        # how long one of the project's checks may take before it counts as failed
+                            # one computer may have its own [[agents]], agent_minutes and check_minutes,
+                            # in `.devkit/computer.toml` (not in Git); its team has the same roles as this one
 # quality_rules = false     # coders are told how to work well (tests first, crapper, dryer, mutator); this leaves it out
 # web = false               # agents may look things up on the web; this takes it away
 

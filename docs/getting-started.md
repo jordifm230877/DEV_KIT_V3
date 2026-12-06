@@ -187,6 +187,12 @@ Things to know:
   An agent's tab closes each job with a line that says how it ended: `=== ended ===`,
   `=== cut off after 90 minutes ===` or `=== stopped ===`, so an old command is not
   taken for work still going on.
+- **A computer may have its own team and time limits.** A weaker computer works with
+  fewer agents and needs longer. Write `[[agents]]`, `agent_minutes` or `check_minutes` in
+  `.devkit/computer.toml`, which Git does not see: they take the place of the project's on
+  that computer. Its team must have the same roles as the project's, so that no review is
+  passed by on one computer and done on another; the checks and `max_attempts` are the
+  project's everywhere.
 - **A program that is cut off is warned first.** An agent or a check that takes too long,
   or that is running when you stop the work, is told to end (`SIGTERM`) and has ten seconds
   to tidy up what it started, such as a container; what is still there after that is ended

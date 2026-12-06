@@ -8,6 +8,8 @@ from pathlib import Path
 from typing import Any
 
 FILE = "devkit.toml"
+HERE = ".devkit/computer.toml"  # this computer's own team and time limits; never in Git
+_HERE = {"agents", "agent_minutes", "check_minutes"}
 
 
 class ConfigError(Exception):
@@ -125,6 +127,25 @@ def server(project: Path) -> tuple[str, str] | None:
     return str(said["address"]).rstrip("/"), str(said["project"])
 
 
+def _here(project: Path, raw: dict[str, Any]) -> dict[str, Any]:
+    """The project's settings as this computer has them: with a team and time limits of
+    its own, if it says so. The team has the project's roles, so that no step of a
+    ticket is passed by on one computer and done on another."""
+    path = project / HERE
+    own = _read(path) if path.exists() else {}
+    if extra := sorted(set(own) - _HERE):
+        takes = "takes only `agents`, `agent_minutes` and `check_minutes`"
+        raise ConfigError(f"{path} {takes}, not {', '.join(extra)}: the rest is the project's")
+    asked = {entry.get("role") for entry in raw.get("agents", [])}
+    given = {entry.get("role") for entry in own.get("agents", [])}
+    if "agents" in own and (apart := sorted(map(str, asked ^ given))):
+        raise ConfigError(
+            f"{path}: the team of this computer must have the roles of the project's, "
+            f"no more and no fewer; it differs in {', '.join(apart)}"
+        )
+    return raw | own
+
+
 def _components(named: dict[str, Any]) -> dict[str, tuple[str, ...]]:
     for name, paths in named.items():
         if not isinstance(paths, list):  # a path alone would be read as its letters
@@ -136,7 +157,7 @@ def load(project: Path) -> Config:
     path = project / FILE
     if not path.exists():
         raise ConfigError(f"{path} does not exist")
-    raw = _settings(project)
+    raw = _here(project, _settings(project))
     try:
         agents = tuple(
             Agent(**{**entry, "command": tuple(entry.get("command", ()))})

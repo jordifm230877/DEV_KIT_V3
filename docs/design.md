@@ -163,6 +163,13 @@ computer only and each had a web page of its own.
   server notes it with each job. The director of another computer passes it by and the
   list says `on NAME`. There is no command to take such a ticket over: cancel it and write
   it again.
+- **Each computer may have its own team.** Agreed on 2026-12-06: one computer runs three
+  coders, a laptop one. `.devkit/computer.toml`, outside Git, may hold `[[agents]]`,
+  `agent_minutes` and `check_minutes`, which take the place of the project's there; it
+  serves a project that keeps its own list too. Its team must have exactly the project's
+  roles, or `dk` refuses: with a role missing, a step would be passed by on one computer
+  and done on another. Checks, the suite and `max_attempts` cannot be set there. The page
+  will show the team of the computer that has the turn, sent when it takes it.
 - **How the code travels.** Taking the turn, `dk` brings the branch from the remote
   (`origin`, or the only one there is) if the project only has to move forward; otherwise
   it refuses and the user brings it. After each merge it sends the branch. A merge that
