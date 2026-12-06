@@ -97,10 +97,10 @@ def test_a_closed_epic_takes_no_proposals(project: Project) -> None:
 
 def test_the_board_shows_a_proposal_as_waiting_for_the_user(project: Project) -> None:
     from dk import config, views
-    from dk.tickets import Tickets
+    from dk.tickets import Folder, Tickets
 
     proposed(project)
-    tickets = Tickets(project.root / ".devkit" / "tickets.db")
+    tickets = Tickets(Folder(project.root / ".devkit" / "tickets.db"))
 
     views.board(config.load(project.root).agents, tickets.all())
 

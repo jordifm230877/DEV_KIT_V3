@@ -36,7 +36,7 @@ from dk import (
 )
 from dk.director import Director
 from dk.jobs import PRINCIPAL
-from dk.tickets import Tickets
+from dk.tickets import Folder, Tickets
 from dk.workspace import Workspace
 
 HOME = ".devkit"
@@ -247,7 +247,7 @@ def _execute(args: argparse.Namespace) -> None:
     home = project / HOME
     home.mkdir(exist_ok=True)
     (home / ".gitignore").write_text("*\n")
-    tickets = Tickets(home / "tickets.db")
+    tickets = Tickets(Folder(home / "tickets.db"))
     copies = Workspace(project, home / "work")
     commands: dict[str, Callable[[], None]] = {
         "add": lambda: writing.add(args, tickets),
