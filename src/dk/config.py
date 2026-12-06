@@ -112,6 +112,19 @@ def _settings(project: Path) -> dict[str, Any]:
     return raw | {"files": (FILE, *names)}
 
 
+def server(project: Path) -> tuple[str, str] | None:
+    """The server that keeps this project's ticket list and what it calls the project, as
+    `[server]` says; None for a project that keeps its own list in its folder."""
+    if not (project / FILE).exists():
+        return None
+    said = _settings(project).get("server")
+    if said is None:
+        return None
+    if not isinstance(said, dict) or set(said) != {"address", "project"}:
+        raise ConfigError(f"{project / FILE}: [server] takes `address` and `project`")
+    return str(said["address"]).rstrip("/"), str(said["project"])
+
+
 def _components(named: dict[str, Any]) -> dict[str, tuple[str, ...]]:
     for name, paths in named.items():
         if not isinstance(paths, list):  # a path alone would be read as its letters
@@ -136,6 +149,7 @@ def load(project: Path) -> Config:
         behaviour = _commands(runners, owns, parts, "behaviour ")
         suite = _commands(listed.pop("epic", {}) if _table(listed, "epic") else {}, {}, parts)
         audit = raw.pop("audit", {})
+        raw.pop("server", None)  # read by `server`, before anything else is
         raw |= {"audit_tools": tuple(audit.get("tools", ())), "components": parts}
         raw["audit_whole_at_night"] = audit.get("whole_project_at_night", False)
         every = _commands(listed, owns, parts)

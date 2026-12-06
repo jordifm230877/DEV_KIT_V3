@@ -139,7 +139,8 @@ def test_the_principal_approves_in_the_conversation_where_the_user_tells_it_to(
         # Codex runs its commands in a helper that outlives conversations: of what the
         # conversation was started with, they had only what an older one had been given.
         "import os\n"
-        "old = {name: os.environ[name] for name in ('PATH', 'DK_AGENT')}\n"
+        "kept = ('PATH', 'DK_AGENT', 'DK_KEYS')  # the last, where the tests' key is\n"
+        "old = {name: os.environ[name] for name in kept if name in os.environ}\n"
         "done = subprocess.run([*DK, 'approve', '1'], capture_output=True, text=True, env=old)\n"
         "notes.write_text(f'{done.returncode} {done.stdout}')"
     )

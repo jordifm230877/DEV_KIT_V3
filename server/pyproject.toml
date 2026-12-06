@@ -1,0 +1,16 @@
+[project]
+name = "devkit3-server"
+version = "0.1.0"
+description = "Keeps the ticket lists of DevKit projects for several computers."
+requires-python = ">=3.14"
+dependencies = ["psycopg[binary,pool]>=3.2"]
+
+[project.scripts]
+dkserver = "dkserver.__main__:main"
+
+[build-system]
+requires = ["uv_build>=0.9,<0.13"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "dkserver"

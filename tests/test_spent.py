@@ -150,6 +150,8 @@ def test_a_program_that_reports_no_tokens_has_nothing_said_of_them(project: Proj
 def test_the_tickets_can_be_listed_while_one_is_being_written(project: Project) -> None:
     """A count is written at every call to the model. With the disk busy, the board waited
     for such a write, gave up after five seconds and ended: database is locked."""
+    if project.server:
+        pytest.skip("about the list a project keeps in its folder")
     project.configure(coder=DONE)
     project.dk("add", "Greet", "--spec", "Say hello.")
     writing = sqlite3.connect(project.root / ".devkit" / "tickets.db", autocommit=True)

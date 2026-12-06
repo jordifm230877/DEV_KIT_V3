@@ -8,7 +8,6 @@ from conftest import Project, Site
 from test_page_orders import order
 
 from dk import config, views
-from dk.tickets import Folder, Tickets
 
 HELLO = "pathlib.Path('greeting.txt').write_text('hello\\n')\nprint('RESULT: done')"
 TESTER = (
@@ -156,7 +155,7 @@ def test_the_view_that_redraws_itself_marks_them_too(
 ) -> None:
     written(project)
     project.dk("trust", "Manners")
-    tickets = Tickets(Folder(project.root / ".devkit" / "tickets.db"))
+    tickets = project.tickets()
 
     views.board(config.load(project.root).agents, tickets.all(), tickets.trusted())
 

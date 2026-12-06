@@ -44,7 +44,9 @@ time.
 | Piece | Does | Does not |
 |---|---|---|
 | `config` | Reads `devkit.toml`: agents, checks, limits | — |
-| `tickets` | Stores tickets, where each one is and what happened | Decide anything |
+| `tickets` | The ticket list: where each ticket is and what happened; asks whoever keeps it, by name, and keeps it itself in the project's folder (SQLite) | Decide anything |
+| `central` | Asks the server that keeps the lists of several projects: its address, this computer's key, how a question travels | Know what a ticket is |
+| `keeping` | Says where a project's list is kept, from its settings; a composer | Decide anything |
 | `process` | The cycle as a list of steps and the rule for moving along it | Touch files or programs |
 | `director` | Carries out the step each ticket waits for; the only piece that decides | Talk to models or Git directly |
 | `unaided` | The steps the program carries out itself, with no agent: a ticket's checks, the whole test suite when an epic is closed, the merge; a composer | Decide what comes next |
@@ -148,6 +150,10 @@ computer only and each had a web page of its own.
   supported until the user's projects have moved; then the one in the folder goes.
 - **Tests.** The tests of `dk` run against both ways of keeping the list. Those that need
   the server start a real one with PostgreSQL in Docker, and are skipped where there is none.
+- **How `dk` and the server talk.** Every operation of the list has a name; `dk` sends the
+  name and what it needs, and the keeper, folder or server, carries out one statement for
+  it. The server keeps a few connections to PostgreSQL open: opening one for every question
+  took ten milliseconds each and made the tests five times slower.
 - **If the server cannot be reached** no project on it can be worked. The user accepted
   this to begin with.
 

@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
+import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -13,7 +15,9 @@ from urllib.request import urlopen
 
 import pytest
 
+from dk import central, keeping
 from dk.cli import main
+from dk.tickets import Tickets
 
 EPIC = "Work"  # the epic of a ticket whose test names none
 GIT = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid"]
@@ -22,6 +26,11 @@ GIT = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid"]
 class Project:
     def __init__(self, root: Path, capsys: pytest.CaptureFixture[str]) -> None:
         self.root, self._capsys = root, capsys
+        self.server = ""  # what its settings say of the server, when one keeps its ticket list
+
+    def settings(self, text: str) -> None:
+        """Write the project's `devkit.toml`, which goes on saying where its list is kept."""
+        (self.root / "devkit.toml").write_text(self.server + text)
 
     def git(self, *args: str) -> str:
         done = subprocess.run([*GIT, *args], cwd=self.root, capture_output=True, text=True)
@@ -56,7 +65,7 @@ class Project:
                     f"command = {command}\n\n"
                 )
         check_command = json.dumps([sys.executable, str(tools / "check.py")])
-        (self.root / "devkit.toml").write_text(  # committed, as a real project would
+        self.settings(  # committed, as a real project would
             f"max_attempts = {max_attempts}\n{settings}\n\n{agents}"
             f"[checks]\nunit = {check_command}\n"
         )
@@ -77,6 +86,10 @@ class Project:
         assert code == 1
         return self._capsys.readouterr().out
 
+    def tickets(self) -> Tickets:
+        """The project's ticket list, for a test of a piece that is handed it."""
+        return keeping.tickets(self.root, self.root / ".devkit")
+
     def merged(self, name: str) -> str | None:
         """The content of a file on the main branch, as the user would find it."""
         path = self.root / name
@@ -90,11 +103,77 @@ def outside_herdr(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv(name, raising=False)
 
 
-@pytest.fixture
-def project(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Project:
+SERVER = Path(__file__).parent.parent / "server" / "src"
+POSTGRES = "postgres:17-bookworm"
+
+
+def _answering(database: str) -> subprocess.Popen[str]:
+    """Start the server as whoever runs it does, once its PostgreSQL takes questions."""
+    env = os.environ | {"PYTHONPATH": str(SERVER), "DK_DATABASE": database, "DK_PORT": "0"}
+    command = [sys.executable, "-m", "dkserver"]
+    for _ in range(120):
+        if (
+            subprocess.run([*command, "key", "nobody"], env=env, capture_output=True).returncode
+            == 0
+        ):
+            break
+        time.sleep(0.5)
+    return subprocess.Popen(command, env=env, stdout=subprocess.PIPE, text=True)
+
+
+@pytest.fixture(scope="session")
+def served() -> Iterator[tuple[str, str, str]]:
+    """A real server with its PostgreSQL in Docker: its address, how its database is reached
+    and a key it knows. Tests that need it are skipped where there is no Docker."""
+    if not shutil.which("docker"):
+        pytest.skip("the server's tests need Docker, for its PostgreSQL")
+    name = f"dk-tests-{os.getpid()}"
+    publish = ["-e", "POSTGRES_PASSWORD=dk", "-p", "127.0.0.1::5432"]
+    subprocess.run(["docker", "run", "-d", "--rm", "--name", name, *publish, POSTGRES], check=True)
+    try:
+        port = subprocess.run(
+            ["docker", "port", name, "5432"], capture_output=True, text=True, check=True
+        ).stdout.strip()
+        database = f"postgresql://postgres:dk@{port}/postgres"
+        server = _answering(database)
+        assert server.stdout is not None
+        yield server.stdout.readline().split()[-1], database, new_key(database, "tests")
+        server.terminate()
+        server.wait()
+    finally:
+        subprocess.run(["docker", "rm", "-f", name], capture_output=True)
+
+
+def new_key(database: str, computer: str) -> str:
+    """A key for a computer, made as whoever runs the server makes it."""
+    env = os.environ | {"PYTHONPATH": str(SERVER), "DK_DATABASE": database}
+    made = subprocess.run(
+        [sys.executable, "-m", "dkserver", "key", computer],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return made.stdout.strip()
+
+
+@pytest.fixture(params=["folder", "server"])
+def project(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    request: pytest.FixtureRequest,
+    monkeypatch: pytest.MonkeyPatch,
+) -> Project:
+    """A project, once with its ticket list in its folder and once with a server keeping it."""
     root = tmp_path / "project"
     root.mkdir()
     made = Project(root, capsys)
+    if request.param == "server":
+        address, _, key = request.getfixturevalue("served")
+        monkeypatch.setenv("DK_KEYS", str(tmp_path / "keys.toml"))
+        central.keep(address, key)
+        number = central.register(address, "project")
+        made.server = f'server.address = "{address}"\nserver.project = "{number}"\n'
     made.git("init", "-q", "-b", "main")
     (root / "README.md").write_text("demo\n")
     made.git("add", "README.md")
@@ -191,7 +270,7 @@ def team(project: Project, program: str, *roles: str, settings: str = "", each: 
         f'model = "some-model"\n{each}\n'
         for role in roles
     )
-    (project.root / "devkit.toml").write_text(f'{agents}[checks]\nunit = ["true"]\n')
+    project.settings(f'{agents}[checks]\nunit = ["true"]\n')
     project.git("add", "devkit.toml")
     project.git("commit", "-qm", "configure devkit")
 
@@ -202,6 +281,8 @@ Site = Callable[[str], Any]
 @pytest.fixture
 def site(project: Project) -> Iterator[Site]:
     """Start `dk web` as the user does; ask it for a path as a browser would."""
+    if project.server and not (project.root / "devkit.toml").exists():
+        project.settings("")  # `dk web` finds where the list is kept when it starts
     command = [sys.executable, "-m", "dk", "--project", str(project.root), "web", "--port", "0"]
     server = subprocess.Popen(command, stdout=subprocess.PIPE, text=True)
     assert server.stdout is not None
