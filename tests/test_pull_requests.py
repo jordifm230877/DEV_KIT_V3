@@ -244,6 +244,39 @@ def test_only_the_tickets_that_follow_one_wait_for_its_pull_request(
     assert github.has("show", "ticket/2:a.txt") == "a", "it starts from what was merged"
 
 
+def test_a_pull_request_is_looked_at_while_the_only_coder_builds_another_ticket(
+    project: Project, github: GitHub
+) -> None:
+    """A real ticket's pull request failed its checks on GitHub and nothing was done about
+    it: the project's one coder was building the next ticket, and the wait counted as his."""
+    coder(
+        project,
+        "import subprocess, time\n"
+        "remote = pathlib.Path(sys.argv[0]).parent.parent / 'remote.git'\n"
+        "seen = lambda: subprocess.run(['git', 'cat-file', '-e', 'main:b.txt'], cwd=remote,\n"
+        "                              capture_output=True).returncode == 0\n"
+        "if 'second' in prompt:\n"
+        "    pathlib.Path('b.txt').write_text('b')\n"
+        "else:\n"
+        "    ends = time.monotonic() + 10\n"
+        "    while not seen() and time.monotonic() < ends:\n"
+        "        time.sleep(0.1)\n"
+        "    pathlib.Path('a.txt').write_text('merged' if seen() else 'not merged')\n"
+        "print('RESULT: done')",
+    )
+    project.dk("add", "A", "--spec", "The first.")
+    project.dk("pause", "1")
+    project.dk("add", "B", "--spec", "The second.")
+    project.dk("run")
+    assert "#2 merge  B  waits for its pull request" in project.dk("status")
+    github.checks("ticket/2", build="SUCCESS")
+    project.dk("retry", "1", "--note", "go on")
+
+    project.dk("run")
+
+    assert github.has("show", "ticket/1:a.txt") == "merged"
+
+
 def test_a_branch_github_finds_behind_gains_what_the_main_branch_has(
     project: Project, github: GitHub, tmp_path: Path
 ) -> None:

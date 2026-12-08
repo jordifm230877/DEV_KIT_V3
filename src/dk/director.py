@@ -120,6 +120,8 @@ class Director:
             return False  # work on the whole project is done by one computer at a time
         if len(active) > len(self.config.agents):
             return False
+        if _at(ticket.step).kind == "merge":
+            return True  # no coder's work: a pull request waited while the one coder built
         roles = self._free.keys()
         built = sum(building(known[n].step, roles, known[n].behaviour) for n in active)
         coders = max(len(self.config.with_role("coder")), 1)
