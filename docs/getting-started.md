@@ -195,6 +195,9 @@ Things to know:
   the work, is told to end (`SIGTERM`) and has ten seconds to tidy up what it started, such
   as a container; then it is ended outright. A check's limit counts from when it starts,
   whatever it waits for meanwhile.
+- **An agent that has answered and says nothing more for a minute has finished**, even if
+  its program goes on running, as Claude does while a server it started is still up: the
+  program is ended the same way and the answer stands.
 - **A computer may have its own team and time limits**, a weaker one fewer agents and
   longer limits. `[[agents]]`, `agent_minutes` and `check_minutes` in
   `.devkit/computer.toml`, which Git does not see, take the place of the project's on that

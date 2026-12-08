@@ -70,6 +70,17 @@ def test_a_program_that_ends_at_the_warning_is_not_waited_for(tmp_path: Path) ->
     assert code is None and time.monotonic() - began < 5
 
 
+def test_what_a_program_left_running_is_cut_off_at_its_time_limit(tmp_path: Path) -> None:
+    """What it started holds its output open after it has ended: nothing looked at the
+    clock any more, and the wait had no limit. Found by reading the code, 2026-12-08."""
+    leaves = "import subprocess; subprocess.Popen(['sleep', '60'])"
+    began = time.monotonic()
+
+    code = child.run([sys.executable, "-c", leaves], tmp_path, str, seconds=0.5)
+
+    assert code is None and time.monotonic() - began < 5
+
+
 # Leaves on its copy the lock of a Git that was ended in the middle of its work.
 LOCKS = (
     "import subprocess\n"

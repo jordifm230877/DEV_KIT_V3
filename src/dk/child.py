@@ -16,6 +16,7 @@ from pathlib import Path
 
 _LOOK_EVERY = 0.05
 _GRACE = 10.0  # seconds a program has to tidy up once it is told to end
+_QUIET = 60.0  # seconds without a word after which a program that has answered has finished
 
 
 def _gone(child: subprocess.Popen[str]) -> bool:
@@ -40,14 +41,23 @@ def _end(child: subprocess.Popen[str]) -> None:
         os.killpg(child.pid, signal.SIGKILL)
 
 
-def _cut_off(
-    child: subprocess.Popen[str], seconds: float, stop: threading.Event | None, cut: threading.Event
+def _watch(
+    child: subprocess.Popen[str],
+    seconds: float,
+    stop: threading.Event | None,
+    finished: Callable[[], bool],
+    ended: list[int | None],
+    read: threading.Event,
 ) -> None:
-    """Watch the program; end it, and say so, if it runs too long or `stop` is set."""
+    """Watch the program until all it prints is `read`, which what it started may hold
+    open after it has ended; end them if that takes too long, if `stop` is set or once it
+    has `finished`, and add to `ended` what `run` then returns."""
     deadline = time.monotonic() + seconds
-    while child.poll() is None:
-        if time.monotonic() > deadline or (stop is not None and stop.is_set()):
-            cut.set()
+    while not read.is_set():
+        cut = time.monotonic() > deadline or (stop is not None and stop.is_set())
+        if cut or finished():
+            own = child.poll()  # its own way of ending counts, if it ended by itself
+            ended.append(None if cut else 0 if own is None else own)
             _end(child)
             return
         time.sleep(_LOOK_EVERY)
@@ -61,9 +71,14 @@ def run(
     stop: threading.Event | None = None,
     feed: str | None = None,
     env: Mapping[str, str] | None = None,
+    answered: Callable[[], bool] | None = None,
 ) -> int | None:
     """Give each line the program prints to `show`. Returns its exit code, or None if it
-    was cut off for taking longer than `seconds` or because `stop` was set."""
+    was cut off for taking longer than `seconds` or because `stop` was set.
+
+    A program that goes on running `_QUIET` seconds after its last line, while `answered`
+    holds, is ended and counts as having ended well: an agent program waited without end
+    for a server it had left running after its answer."""
     child = subprocess.Popen(
         list(argv),
         cwd=cwd,
@@ -75,8 +90,15 @@ def run(
         text=True,
         errors="replace",
     )
-    cut = threading.Event()
-    threading.Thread(target=_cut_off, args=(child, seconds, stop, cut), daemon=True).start()
+    ended: list[int | None] = []
+    heard = [time.monotonic()]
+
+    def finished() -> bool:
+        return answered is not None and time.monotonic() - heard[0] > _QUIET and answered()
+
+    read = threading.Event()
+    watch = (child, seconds, stop, finished, ended, read)
+    threading.Thread(target=_watch, args=watch, daemon=True).start()
     if child.stdin is not None:
         with contextlib.suppress(BrokenPipeError):
             child.stdin.write(feed or "")
@@ -84,5 +106,7 @@ def run(
     assert child.stdout is not None
     for line in child.stdout:
         show(line)
+        heard[0] = time.monotonic()
+    read.set()
     code = child.wait()
-    return None if cut.is_set() else code
+    return ended[0] if ended else code

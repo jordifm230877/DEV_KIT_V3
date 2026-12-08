@@ -201,8 +201,13 @@ def ask(
             shown.write(said[-1])
             shown.flush()
 
+        def answered() -> bool:
+            last = next((words for words in reversed(said) if words.strip()), "")
+            return read(last).kind != "unclear"
+
         feed = None if by_argument else instructions
-        code = child.run(argv, cwd, show, seconds, stop, feed, {WHO: name, **_ALWAYS})
+        env = {WHO: name, **_ALWAYS}
+        code = child.run(argv, cwd, show, seconds, stop, feed, env, answered)
         late = code is None and not (stop and stop.is_set())
         how = f"cut off after {seconds / 60:g} minutes" if late else _ENDED[code is None]
         shown.write(f"{datetime.now():%Y-%m-%d %H:%M}  === {how} ===\n" if title else "")
