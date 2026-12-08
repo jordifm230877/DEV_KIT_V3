@@ -199,6 +199,23 @@ def test_a_pi_reviewer_keeps_the_tools_that_reach_the_web(
     assert not {"edit", "write"} & set(allowed)
 
 
+def test_a_pi_reviewer_may_write_scripts_that_call_its_tools(
+    project: Project, programs: Programs
+) -> None:
+    """A list of tools left out `codemode`, which the user had turned on for Pi: a verifier
+    made none of the 1569 calls of a project's log with it. Its scripts call the listed
+    tools alone, so they write no file."""
+    programs.does("pi", PI_REVIEWS)
+    team(project, "pi", "coder", "verifier")
+    project.dk("add", "Greet", "--spec", "Create greeting.txt containing hello.")
+
+    project.dk("run")
+
+    _, verifier = programs.calls("pi")
+    allowed = verifier[verifier.index("--tools") + 1].split(",")
+    assert "codemode" in allowed and not {"edit", "write"} & set(allowed)
+
+
 def judged(project: Project, programs: Programs, program: str, settings: str) -> list[list[str]]:
     """How the coder and then the verifier of one ticket were started."""
     programs.does(program, REVIEWS[program])

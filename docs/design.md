@@ -350,6 +350,8 @@ What the product does now, by subject. How each decision was reached is in Git.
 - Every agent may look things up on the web unless the project says `web = false`. Pi needs
   an extension for it (`pi-codex-search`, or any tool with `web` in its name), which DevKit
   does not install.
+- A Pi reviewer has `codemode`: its scripts call only the tools a reviewer has, so they
+  write no file.
 - How hard an agent thinks is set per agent (`reasoning`), passed on as written.
 - Agents are told to run a long command in the background with its output in a file: their
   program cuts off a long command, and DevKit cannot change that.

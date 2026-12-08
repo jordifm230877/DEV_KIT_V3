@@ -50,7 +50,7 @@ class _Program:
 PROGRAMS = {
     "pi": _Program(
         ("pi", "-p", "--mode", "json", "--model", "{model}"),
-        "read,bash,grep,find,ls",
+        "read,bash,grep,find,ls,codemode",  # its scripts call the listed tools alone
         "codex_search,*web*",  # Pi reaches the web through an extension, if one is installed
         ("--exclude-tools", "codex_search,*web*"),
         ("pi", "--model", "{model}", "--append-system-prompt", INSTRUCTIONS),
