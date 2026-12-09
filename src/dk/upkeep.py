@@ -64,11 +64,10 @@ def document(note: str, project: Path, tickets: Tickets) -> None:
     unfinished = _unfinished(tickets, documents.TITLE)
     if unfinished:
         raise LookupError(f"#{unfinished[0]} is still unfinished")
-    _document(note, tickets)
+    _document(f"{documents.WANTED}\n{note}".strip(), tickets)
 
 
-def _document(note: str, tickets: Tickets) -> None:
-    spec = f"{documents.WANTED}\n{note}".strip()
+def _document(spec: str, tickets: Tickets) -> None:
     number = tickets.add(documents.TITLE, spec, process.DOCUMENT[0].name, "", [])
     print(f"#{number} written; it will write under {' and '.join(documents.FOLDERS)}")
 
@@ -181,4 +180,4 @@ def _nightly_documentation(project: Path, tickets: Tickets, workspace: Workspace
     if not workspace.changed_since(*written, apart="docs", seen=_seen(tickets)):
         print(f"{documents.TITLE}: nothing changed since it was looked over")
     else:
-        _document("", tickets)
+        _document(documents.WANTED, tickets)

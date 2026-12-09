@@ -369,13 +369,19 @@ ticket by a scanner under `[checks]` than by an audit now and then.
 `dk document` (add `--note "..."` to say what to write or correct in particular) has the
 project's documentation brought up to date with its code. It needs an agent with the role
 `documenter` in `devkit.toml`, written like the auditor above. The documenter works in a
-throwaway copy, where it may build and run the product, and only what it leaves in two
-folders is kept:
+throwaway copy, where it may build and run the product. It goes through all the
+documentation: it carries out each guide again, merges the files that say the same, and
+mends the links to what it moved. Only what it leaves in two folders is kept:
 
 - `docs/technical/` — for whoever will change the code: the parts of the product, how they
   fit together, how to build, run and test it.
 - `docs/howto/` — for whoever uses the product: one guide for each thing they do with it,
   taken from the approved behaviour tests and tried by the documenter before it is written.
+
+It may also correct `README.md` where it is no longer true, leaving its order and voice,
+and in `AGENTS.md` the links to files it moved. The rest of `docs/` it does not change:
+where it finds plans, reports or diaries of work now done, it proposes one ticket to merge
+or remove them, and you accept or reject it as any proposal.
 
 It is carried out like a ticket and only one runs at a time. The documenter is asked twice:
 to write (`document`), then to go over what it wrote and take out what a machine writes by
@@ -386,7 +392,7 @@ Where there is a documenter, a coder corrects in those two folders what its chan
 wrong, and starts no file there.
 
 Where a project has a documenter, two things ask for a run without you: closing an epic,
-whose run is told which epic it was and what it built, and the night shift when the
+whose run documents only what that epic built, and the night shift when the
 project, apart from `docs/`, changed since the documentation was written or last found up
 to date.
 

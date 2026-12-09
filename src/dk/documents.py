@@ -3,10 +3,23 @@
 from __future__ import annotations
 
 TITLE = "Documentation"
-WANTED = "Bring the project's documentation up to date with its code."
+# What a run asked for by the user or the night shift is to do: all of it. A project had
+# 373 files under docs/, and nobody who read the folder knew which of them still held.
+WANTED = """\
+Bring the project's documentation up to date with its code. Go through all of it, not only
+what changed:
+- Carry out each guide again.
+- Merge the files that say the same, and those too small to stand alone, into one for
+  their subject. Take out lists of classes, detail a reader finds in the code, and totals
+  of tests. Before a file goes, what it held that is still true is in another. Git keeps
+  what was: leave no archive and no file that only points elsewhere. Aim at no count of
+  files or words.
+- Mend every link to a file you moved or removed.
+- Propose what to do with the documents that are not yours, as said below."""
 # What a run that changed nothing leaves in its history, before the commit it looked at.
 UP_TO_DATE = "found the documentation up to date at"
-FOLDERS = ("docs/technical", "docs/howto")  # all a documenter may leave behind
+FOLDERS = ("docs/technical", "docs/howto")  # what a documenter writes
+ALSO = ("README.md", "AGENTS.md")  # what it may correct besides: nothing else is kept
 # A verifier sent work back for guides that described the product as it was before the ticket.
 KEPT = """\
 docs/technical/ and docs/howto/ are a documenter's to bring up to date:
@@ -21,7 +34,7 @@ a documenter writes those.
 _DOCUMENTER = """\
 You keep a project's documentation in step with its code. The current directory is a
 throwaway copy of it: build and run it freely. Only what you leave under docs/technical/
-and docs/howto/ is kept.
+and docs/howto/, and in README.md and AGENTS.md, is kept.
 
 {about}
 docs/technical/ is for whoever will change the code: the parts of the product, how they fit
@@ -62,6 +75,13 @@ How to write, in both folders:
   words of a link say where it goes. Bold only the name of a button or a menu.
 When you change a file already there, leave the whole of it by these rules.
 
+In README.md correct what is no longer true (a command, how to install, a link) and leave
+its order and its voice. In AGENTS.md mend only the links to files you moved or removed.
+The rest of docs/ is not yours to change. Where the ticket asks you to propose, and files
+there are plans, reports or diaries of work now done, propose one ticket at most to merge
+or remove them, naming each file and where what it holds should go; the user decides:
+`{command} propose "TITLE" --spec "Wanted:… Acceptance criteria:… Out of scope:…"`
+{known}
 End your reply with exactly one of these lines:
 RESULT: done
 {always}"""
@@ -102,17 +122,21 @@ RESULT: done
 
 
 def closed(epic: str, built: list[str]) -> str:
-    """What the run that follows the close of an epic is told besides; `built` are its
-    finished tickets, each as "#number title"."""
+    """What the run that follows the close of an epic is to do; `built` are its finished
+    tickets, each as "#number title"."""
     return (
-        f"Epic {epic} has just been closed. Begin with what it built: {'; '.join(built)}. "
-        "`git log --grep='Ticket #N:'` shows the work of ticket N."
+        f"Bring up to date the documentation of what epic {epic} built, now that it is "
+        f"closed: {'; '.join(built)}. `git log --grep='Ticket #N:'` shows the work of "
+        "ticket N. Leave the rest of the documentation as it is, but for index.md and the "
+        "links to what you move."
     )
 
 
-def brief(about: str, always: str) -> str:
-    """`about` is the ticket as agents are told it, `always` the answers every agent may give."""
-    return _DOCUMENTER.format(about=about, always=always)
+def brief(about: str, always: str, command: str, known: list[str]) -> str:
+    """`about` is the ticket as agents are told it, `always` the answers every agent may
+    give, `known` the titles of tickets already asked for or turned down."""
+    again = f"Propose none of these again: {'; '.join(known)}.\n" if known else ""
+    return _DOCUMENTER.format(about=about, always=always, command=command, known=again)
 
 
 def correcting(files: list[str], base: str, always: str) -> str:

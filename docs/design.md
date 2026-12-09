@@ -367,7 +367,7 @@ What the product does now, by subject. How each decision was reached is in Git.
   `quality_rules = false` leaves them out. The verifier rejects work they flag; a project
   that wants the program to enforce them adds the tools to `[checks]`.
 - Briefs are kept short by their tests: under 150 to 300 words for those who take a job,
-  700 for the documenter and 400 for its going over, 450 for the Principal's look at a stopped ticket and 500 for its
+  900 for the documenter and 400 for its going over, 450 for the Principal's look at a stopped ticket and 500 for its
   conversation. A rule learned in a trial is to replace a weaker one or become the program's
   work, not add a sentence; raising a limit is the user's decision.
 
@@ -444,9 +444,21 @@ What the product does now, by subject. How each decision was reached is in Git.
   project changed outside `docs/` since the documentation was written; neither where
   nobody documents or a run is unfinished. The night shift once waited until it was five
   days old; the user now sets the nights on which it documents.
-- The run that follows the close of an epic is told which epic it was, its finished
-  tickets, and how to find the work of a ticket in Git, to begin with those. It was asked
-  for the whole project and left to find what had changed.
+- A run the user or the night shift asks for goes through all the documentation: it
+  carries out each guide again, merges the files that say the same or are too small to
+  stand alone, and mends the links to what it moved. It aims at no count of files or
+  words. One project had 373 files under `docs/` and no way to tell which still held.
+- The run that follows the close of an epic documents what that epic built and leaves the
+  rest: it is told which epic it was, its finished tickets, and how to find the work of a
+  ticket in Git. It was asked for the whole project and left to find what had changed. A
+  project that only ever closes epics therefore never has all of it gone through.
+- Besides its two folders a documenter may correct `README.md`, where it is no longer true
+  and without changing its order or voice, and in `AGENTS.md` the links to files it moved
+  or removed. Going over leaves both alone.
+- The rest of `docs/` is not the documenter's to change. Where a run that goes through
+  everything finds plans, reports or diaries of work now done, it proposes one ticket at
+  most to merge or remove them, and the user decides. It is told what was already asked
+  for or turned down, as an auditor is.
 - A run that finds nothing to change says in its history which commit it looked at, and
   the night shift counts the project as changed only past it: with no trace, every night
   asked for another run. A computer that does not have that commit documents again.

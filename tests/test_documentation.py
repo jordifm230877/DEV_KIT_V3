@@ -15,7 +15,7 @@ written = (('docs/technical/parts.md', '# Parts\\n'), ('docs/howto/greet.md', '#
 for name, text in written:
     pathlib.Path(name).parent.mkdir(parents=True, exist_ok=True)
     pathlib.Path(name).write_text(text)
-pathlib.Path('README.md').write_text('meddled\\n')
+pathlib.Path('greeting.txt').write_text('meddled\\n')
 pathlib.Path('docs/decisions.md').write_text('meddled\\n')
 pathlib.Path('scratch.bin').write_text('left behind\\n')
 print('RESULT: done')
@@ -33,7 +33,7 @@ def test_documentation_is_written_in_its_folders_and_nothing_else_is_kept(
     assert "#1 written" in said
     assert project.merged("docs/technical/parts.md") == "# Parts\n"
     assert project.merged("docs/howto/greet.md") == "# Greet\n"
-    assert project.merged("README.md") == "demo\n", "a documenter changes no product file"
+    assert project.merged("greeting.txt") is None, "a documenter changes no product file"
     assert project.merged("docs/decisions.md") is None, "decisions are the Principal's"
     assert project.merged("scratch.bin") is None
     assert "#1 done  Documentation" in project.dk("status")
@@ -244,7 +244,7 @@ def test_the_documenter_of_a_closed_epic_is_told_which_it_was_and_what_it_built(
     project.dk("run")
 
     told = (project.root.parent / "tools" / "brief.txt").read_text()
-    assert "Epic Greetings has just been closed" in told and "#1 Greet" in told
+    assert "what epic Greetings built" in told and "#1 Greet" in told
     assert "git log --grep='Ticket #N:'" in told, "where the work of a ticket is"
     assert "Wave" not in told, "the work of another epic"
-    assert "Bow" not in told, "a ticket nobody built"
+    assert "#3 Bow" not in told, "a ticket nobody built"

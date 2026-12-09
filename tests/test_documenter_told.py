@@ -27,7 +27,7 @@ def test_a_documenter_is_told_what_to_write_and_to_try_what_it_describes(
     assert "in the background" in told
     # A real one ran the whole suite of its project twice over, to write how tests are run.
     assert "never the project's whole test suite" in " ".join(told.split())
-    assert "RESULT: done" in told and len(told.split()) < 700
+    assert "RESULT: done" in told and len(told.split()) < 900
 
 
 def test_a_documenter_is_told_how_to_write(project: Project) -> None:
@@ -96,7 +96,8 @@ TWICE = """
 going_over = prompt.startswith('You go over')
 pathlib.Path('docs/howto').mkdir(parents=True, exist_ok=True)
 pathlib.Path('docs/howto/greet.md').write_text('# Greet\\n' if going_over else '# Greet!!\\n')
-pathlib.Path('README.md').write_text('meddled\\n')
+if going_over:
+    pathlib.Path('README.md').write_text('meddled\\n')
 print('RESULT: done')
 """
 
@@ -108,4 +109,4 @@ def test_what_the_documenter_corrects_is_what_joins_the_project(project: Project
     project.dk("run")
 
     assert project.merged("docs/howto/greet.md") == "# Greet\n"
-    assert project.merged("README.md") == "demo\n", "going over keeps to the same folders"
+    assert project.merged("README.md") == "demo\n", "going over keeps to the two folders"

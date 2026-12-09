@@ -155,10 +155,10 @@ class Jobs:
 
     def document(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:
         """Have the documentation brought up to date; of what the documenter leaves, only
-        its two folders are kept. Finding nothing to change is a job done."""
+        its two folders and two files are kept. Finding nothing to change is a job done."""
         about = briefs.about(ticket.id, ticket.title, ticket.spec, position.note) + briefs.LONG
-        brief = documents.brief(about, briefs.ALWAYS)
-        trouble = self._work(agent, brief, ticket, documents.FOLDERS)
+        brief = documents.brief(about, briefs.ALWAYS, self.command, self._known())
+        trouble = self._work(agent, brief, ticket, documents.FOLDERS + documents.ALSO)
         if not trouble and not self._saved(ticket):
             seen = self.workspace.base(ticket.id)  # the night shift asks again only past it
             self.tickets.record(ticket.id, f"{agent.name} {documents.UP_TO_DATE} {seen}")
@@ -166,7 +166,8 @@ class Jobs:
 
     def correct(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:
         """Have what the documenter wrote gone over, if it wrote anything."""
-        files = self.workspace.changed(ticket.id, left=True)
+        written = self.workspace.changed(ticket.id, left=True)
+        files = [file for file in written if file.startswith(documents.FOLDERS)]
         if not files:
             return Skipped()
         base = self.workspace.base(ticket.id)
@@ -202,17 +203,20 @@ class Jobs:
         brief = lessons.check(about, base, self.command, briefs.ALWAYS)
         return self._judge(agent, brief, ticket, "lessons")
 
-    def audit(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:
-        """Have the project looked over; of what the auditor leaves, only its report is kept."""
-        where = report(ticket.title)
-        known = [
+    def _known(self) -> list[str]:
+        """The titles of the tickets asked for or turned down, not to be proposed again."""
+        return [
             other.title
             for other in self.tickets.all()
             if other.step != DONE and of(other.step) is PROCESS
         ]
+
+    def audit(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:
+        """Have the project looked over; of what the auditor leaves, only its report is kept."""
+        where = report(ticket.title)
         about = briefs.about(ticket.id, ticket.title, ticket.spec, position.note) + briefs.LONG
         tools = self.config.audit_tools
-        brief = audits.brief(about, where, tools, self.command, known, briefs.ALWAYS)
+        brief = audits.brief(about, where, tools, self.command, self._known(), briefs.ALWAYS)
         outcome = self._produce(agent, brief, ticket, where)
         if isinstance(outcome, Passed):  # the earlier reports are in Git for who wants them
             self.workspace.supersede(ticket.id, report(ticket.title, EVERY_DAY), where)
