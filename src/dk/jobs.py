@@ -42,9 +42,12 @@ def _unclear(agent: Agent, reply: agents.Reply) -> Lost:
     return Lost(f"{agent.name} ended without a clear answer{last}")
 
 
+EVERY_DAY = "????-??-??"  # as the day of a report: the pattern of those of every day
+
+
 def report(title: str, day: object = None) -> str:
-    """Where in the project the report of an audit with this title is written; with `day`
-    "*", the pattern of every such report."""
+    """Where in the project the report of an audit with this title is written, today's
+    unless `day` says another."""
     return f"docs/audits/{day or date.today()}-{title.lower().replace(' ', '-')}.md"
 
 
@@ -197,7 +200,10 @@ class Jobs:
         about = briefs.about(ticket.id, ticket.title, ticket.spec, position.note) + briefs.LONG
         tools = self.config.audit_tools
         brief = audits.brief(about, where, tools, self.command, known, briefs.ALWAYS)
-        return self._produce(agent, brief, ticket, where)
+        outcome = self._produce(agent, brief, ticket, where)
+        if isinstance(outcome, Passed):  # the earlier reports are in Git for who wants them
+            self.workspace.supersede(ticket.id, report(ticket.title, EVERY_DAY), where)
+        return outcome
 
     def specify(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:
         note = self._fresh(ticket, position.note)

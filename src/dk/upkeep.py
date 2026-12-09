@@ -152,7 +152,9 @@ def _nightly_audits(project: Path, tickets: Tickets, workspace: Workspace) -> No
         unfinished = _unfinished(tickets, title)
         if unfinished:
             print(f"{title}: #{unfinished[0]} is still unfinished")
-        elif not workspace.changed_since(jobs.report(title, "*"), within=parts.get(part, ())):
+        elif not workspace.changed_since(
+            jobs.report(title, jobs.EVERY_DAY), within=parts.get(part, ())
+        ):
             print(f"{title}: nothing changed since its last report")
         else:
             audit(kind, "", project, tickets, part)

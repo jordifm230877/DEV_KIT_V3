@@ -208,3 +208,42 @@ def test_an_auditor_is_told_what_is_already_asked_for_or_was_turned_down(project
     assert "Rotate the key; Hide the log" in told
     assert "Greet" not in told, "what is merged can be found wanting again"
     assert "Security audit;" not in told and "; Security audit" not in told
+
+
+def test_a_new_report_takes_the_place_of_the_earlier_ones_of_its_audit(project: Project) -> None:
+    """A project that audited every night kept 39 reports, close to half of all it had to
+    read, and each one made the report before it of no use."""
+    kept = (
+        "2026-01-02-performance-audit.md",
+        "2026-01-02-security-audit-of-web.md",
+        "2026-01-02-kernel-security-audit.md",  # somebody's own, not this audit's
+        "notes.md",
+    )
+    (project.root / "docs/audits").mkdir(parents=True)
+    for name in ("2026-01-01-security-audit.md", "2026-01-02-security-audit.md", *kept):
+        (project.root / "docs/audits" / name).write_text("# Earlier\n")
+    project.git("add", "-A")
+    project.git("commit", "-qm", "earlier reports")
+    project.configure(coder=HELLO, auditor=AUDITS)
+
+    project.dk("audit", "security")
+    project.dk("run")
+
+    assert project.merged(report("security")) == "# Findings\n- high: the password is logged\n"
+    assert project.merged("docs/audits/2026-01-01-security-audit.md") is None
+    assert project.merged("docs/audits/2026-01-02-security-audit.md") is None
+    for name in kept:
+        assert project.merged(f"docs/audits/{name}") == "# Earlier\n", name
+
+
+def test_an_auditor_that_writes_no_report_leaves_the_earlier_one(project: Project) -> None:
+    (project.root / "docs/audits").mkdir(parents=True)
+    (project.root / "docs/audits/2026-01-01-security-audit.md").write_text("# Earlier\n")
+    project.git("add", "-A")
+    project.git("commit", "-qm", "an earlier report")
+    project.configure(coder=HELLO, auditor="print('RESULT: done')")
+
+    project.dk("audit", "security")
+    project.dk("run")
+
+    assert project.merged("docs/audits/2026-01-01-security-audit.md") == "# Earlier\n"

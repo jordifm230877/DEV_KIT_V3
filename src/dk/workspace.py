@@ -124,6 +124,13 @@ class Workspace:
         self._must(copy, "checkout", "-q", "--", ".")
         self._must(copy, "clean", "-qfd")
 
+    def supersede(self, ticket: int, pattern: str, by: str) -> None:
+        """Remove from the ticket's work the files matching `pattern`, all but `by`."""
+        copy = self._copy(ticket)
+        earlier = f":(glob){pattern}", f":(exclude,glob){by}"
+        self._must(copy, "rm", "-rqf", "--ignore-unmatch", "--", *earlier)
+        self.save(ticket, f"Remove what {by} takes the place of")
+
     def forget(self, ticket: int, pattern: str) -> None:
         """Have the files matching `pattern` be in the copy as the ticket found them: those
         it wrote go, those it changed or removed come back."""

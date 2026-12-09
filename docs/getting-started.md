@@ -339,6 +339,7 @@ The audit is carried out like a ticket: you see it in `dk status` and in the aud
 The auditor works in a throwaway copy, where it may build, run and measure, and uses the
 scanners and profilers it finds installed (`cargo audit`, `trivy`, ...). It fixes nothing.
 Its report arrives in `docs/audits/`, with the severity and the evidence of each finding.
+It takes the place of the earlier reports of the same audit; Git keeps those.
 For the findings that matter most, two at most, it proposes a ticket (see below).
 
 The report ends with the tools the auditor recommends for this project, after looking on

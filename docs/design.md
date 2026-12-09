@@ -409,6 +409,9 @@ What the product does now, by subject. How each decision was reached is in Git.
   its own steps, `audit` then `report`: an `auditor` builds, runs and measures in a
   throwaway copy, and only its report is kept, in `docs/audits/`. It fixes nothing. The
   user chose this over a security or performance reviewer on every ticket.
+- A new report takes the place of the earlier ones of its audit, which stay in Git: a
+  project audited every night kept 39 reports, close to half of all it had to read. The
+  page therefore shows the last report of each audit, not how they changed.
 - The audit of the tests breaks the code on purpose and tries the unusual and the wrong
   (empty, huge or malformed input, limits, failures halfway, cancelling, time-outs).
 - The project lists the tools an audit should have (`[audit] tools`), since a list inside
