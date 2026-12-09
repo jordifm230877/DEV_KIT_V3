@@ -432,6 +432,9 @@ What the product does now, by subject. How each decision was reached is in Git.
   project changed outside `docs/` since the documentation was written; neither where
   nobody documents or a run is unfinished. The night shift once waited until it was five
   days old; the user now sets the nights on which it documents.
+- A run that finds nothing to change says in its history which commit it looked at, and
+  the night shift counts the project as changed only past it: with no trace, every night
+  asked for another run. A computer that does not have that commit documents again.
 - A closed epic has its lessons drawn, where there is an auditor, if work in it was
   rejected or an agent was blocked or asked: `learn`, `confirm`, `keep`. The auditor, who
   neither made nor rejected the mistakes, writes three lessons at most to
@@ -540,8 +543,6 @@ What the product does now, by subject. How each decision was reached is in Git.
 - A ticket can break a scenario of an earlier one; it shows only when the epic is closed.
 - That no check reads `docs/` is assumed: what comes there at a merge has no check run again.
 - The documents lag behind the code until the documenter runs, usually when the epic closes.
-- A documentation run that finds nothing to change leaves no trace in Git, so the night
-  shift asks again the next night.
 
 ## Deliberately left out
 

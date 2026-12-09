@@ -160,7 +160,8 @@ class Jobs:
         brief = documents.brief(about, briefs.ALWAYS)
         trouble = self._work(agent, brief, ticket, documents.FOLDERS)
         if not trouble and not self._saved(ticket):
-            self.tickets.record(ticket.id, f"{agent.name} found the documentation up to date")
+            seen = self.workspace.base(ticket.id)  # the night shift asks again only past it
+            self.tickets.record(ticket.id, f"{agent.name} {documents.UP_TO_DATE} {seen}")
         return trouble or Passed()
 
     def _lessons(self, ticket: Ticket) -> str:

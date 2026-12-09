@@ -4,6 +4,8 @@ from __future__ import annotations
 
 TITLE = "Documentation"
 WANTED = "Bring the project's documentation up to date with its code."
+# What a run that changed nothing leaves in its history, before the commit it looked at.
+UP_TO_DATE = "found the documentation up to date at"
 FOLDERS = ("docs/technical", "docs/howto")  # all a documenter may leave behind
 # A verifier sent work back for guides that described the product as it was before the ticket.
 KEPT = """\

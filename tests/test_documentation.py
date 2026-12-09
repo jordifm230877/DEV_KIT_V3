@@ -219,7 +219,7 @@ def test_a_night_shift_leaves_documentation_of_a_project_that_did_not_change(
 
     said = project.dk("night")
 
-    assert "Documentation: nothing changed since it was written" in said
+    assert "Documentation: nothing changed since it was looked over" in said
     assert project.dk("status").count("Documentation") == 1
 
 
@@ -229,3 +229,28 @@ def test_a_night_shift_says_nothing_of_documentation_where_nobody_documents(
     project.configure(coder=HELLO, auditor=AUDITS)
 
     assert "Documentation" not in project.dk("night")
+
+
+def test_a_night_shift_does_not_ask_again_for_documentation_found_up_to_date(
+    project: Project,
+) -> None:
+    """A run that found nothing to change left no trace, so every night asked for another."""
+    project.configure(coder=HELLO, auditor=AUDITS, documenter=DOCUMENTS)
+    project.dk("night", "document")
+    _change(project)
+    project.dk("night", "document")  # it writes what is already there: nothing to change
+    assert "found the documentation up to date" in project.dk("show", "2")
+
+    said = project.dk("night", "document")
+
+    assert "Documentation: nothing changed since it was looked over" in said
+    assert project.dk("status").count("Documentation") == 2
+
+    project.git("commit", "-qm", "more still", "--allow-empty")
+    assert "nothing changed" in project.dk("night", "document"), "nothing of the product did"
+    (project.root / "newer.txt").write_text("more still\n")
+    project.git("add", "newer.txt")
+    project.git("commit", "-qm", "more still")
+    project.dk("night", "document")
+
+    assert project.dk("status").count("done  Documentation") == 3

@@ -160,13 +160,20 @@ def _nightly_audits(project: Path, tickets: Tickets, workspace: Workspace) -> No
             audit(kind, "", project, tickets, part)
 
 
+def _seen(tickets: Tickets) -> str:
+    """The commit at which the last documentation run found nothing to change, if it did."""
+    runs = [ticket.id for ticket in tickets.all() if ticket.title == documents.TITLE]
+    said = " ".join(tickets.history(max(runs))) if runs else ""
+    return said.partition(f"{documents.UP_TO_DATE} ")[2].partition(" ")[0]
+
+
 def _nightly_documentation(project: Path, tickets: Tickets, workspace: Workspace) -> None:
     """A documentation run when the project, apart from its `docs`, changed since the last
     was written."""
     written = [f"{folder}/**" for folder in documents.FOLDERS]
     if not _may_document(project, tickets):
         return
-    if not workspace.changed_since(*written, apart="docs"):
-        print(f"{documents.TITLE}: nothing changed since it was written")
+    if not workspace.changed_since(*written, apart="docs", seen=_seen(tickets)):
+        print(f"{documents.TITLE}: nothing changed since it was looked over")
     else:
         _document("", tickets)

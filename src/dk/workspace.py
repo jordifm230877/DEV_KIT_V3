@@ -92,15 +92,22 @@ class Workspace:
         patterns = (f":(glob){one}" for one in files)
         return self._must(self._project, "log", "-1", f"--format={what}", "--", *patterns)
 
-    def changed_since(self, *files: str, apart: str = "", within: Sequence[str] = ()) -> bool:
+    def changed_since(
+        self, *files: str, apart: str = "", within: Sequence[str] = (), seen: str = ""
+    ) -> bool:
         """Whether the project changed, apart from what is under `apart` (the folder of
-        `files` when not given), since the latest of `files` (patterns) was written; true
-        when there is none. With `within`, only what is at those paths counts."""
-        last = self._last("%H", files)
+        `files` when not given), since the latest of `files` (patterns) was written and
+        since the commit `seen`; true when there is neither. With `within`, only what is
+        at those paths counts."""
         beside = f":(exclude){apart or files[0].rpartition('/')[0]}"
         where = [f":(glob){path}" for path in within] or ["."]
-        unchanged = ("diff", "--quiet", last, "HEAD", "--", *where, beside)
-        return not last or self._git(self._project, *unchanged).returncode != 0
+        return all(
+            self._git(
+                self._project, "diff", "--quiet", since, "HEAD", "--", *where, beside
+            ).returncode
+            for since in (self._last("%H", files), seen)
+            if since
+        )
 
     def restore(self, ticket: int) -> None:
         """Throw away anything not saved, such as what a reviewer changed or left behind."""
