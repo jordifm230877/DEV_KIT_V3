@@ -88,7 +88,12 @@ def epic_closed(epic: str, project: Path, tickets: Tickets) -> None:
     """Have what a closed epic built documented, where somebody documents, and the lessons
     of what went wrong in it drawn, where somebody audits."""
     if _may_document(project, tickets):
-        _document("", tickets)
+        built = [
+            f"#{ticket.id} {ticket.title}"
+            for ticket in tickets.all()
+            if ticket.epic == epic and ticket.step == process.DONE
+        ]
+        _document(documents.closed(epic, built), tickets)
     if _staffed(project, process.LESSONS):
         _learn(epic, tickets)
 

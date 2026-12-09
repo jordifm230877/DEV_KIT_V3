@@ -58,6 +58,15 @@ RESULT: done
 {always}"""
 
 
+def closed(epic: str, built: list[str]) -> str:
+    """What the run that follows the close of an epic is told besides; `built` are its
+    finished tickets, each as "#number title"."""
+    return (
+        f"Epic {epic} has just been closed. Begin with what it built: {'; '.join(built)}. "
+        "`git log --grep='Ticket #N:'` shows the work of ticket N."
+    )
+
+
 def brief(about: str, always: str) -> str:
     """`about` is the ticket as agents are told it, `always` the answers every agent may give."""
     return _DOCUMENTER.format(about=about, always=always)

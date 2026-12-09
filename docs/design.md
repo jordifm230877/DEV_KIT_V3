@@ -432,6 +432,9 @@ What the product does now, by subject. How each decision was reached is in Git.
   project changed outside `docs/` since the documentation was written; neither where
   nobody documents or a run is unfinished. The night shift once waited until it was five
   days old; the user now sets the nights on which it documents.
+- The run that follows the close of an epic is told which epic it was, its finished
+  tickets, and how to find the work of a ticket in Git, to begin with those. It was asked
+  for the whole project and left to find what had changed.
 - A run that finds nothing to change says in its history which commit it looked at, and
   the night shift counts the project as changed only past it: with no trace, every night
   asked for another run. A computer that does not have that commit documents again.

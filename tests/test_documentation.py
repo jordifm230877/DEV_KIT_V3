@@ -254,3 +254,31 @@ def test_a_night_shift_does_not_ask_again_for_documentation_found_up_to_date(
     project.dk("night", "document")
 
     assert project.dk("status").count("done  Documentation") == 3
+
+
+# A stand-in coder that leaves a new file each time, so that more than one ticket has work.
+EACH = """
+pathlib.Path(f"{len(list(pathlib.Path('.').iterdir()))}.txt").write_text('hello\\n')
+print('RESULT: done')
+"""
+
+
+def test_the_documenter_of_a_closed_epic_is_told_which_it_was_and_what_it_built(
+    project: Project,
+) -> None:
+    """It was asked for the whole project and left to find in Git what had changed."""
+    project.configure(coder=EACH, documenter=DOCUMENTS)
+    project.dk("add", "Greet", "--spec", "Say hello.", "--epic", "Greetings")
+    project.dk("add", "Wave", "--spec", "Wave back.", "--epic", "Farewells")
+    project.dk("add", "Bow", "--spec", "Bow low.", "--epic", "Greetings")
+    project.dk("cancel", "3")
+    project.dk("run")
+    project.dk("close", "Greetings")
+
+    project.dk("run")
+
+    told = (project.root.parent / "tools" / "brief.txt").read_text()
+    assert "Epic Greetings has just been closed" in told and "#1 Greet" in told
+    assert "git log --grep='Ticket #N:'" in told, "where the work of a ticket is"
+    assert "Wave" not in told, "the work of another epic"
+    assert "Bow" not in told, "a ticket nobody built"
