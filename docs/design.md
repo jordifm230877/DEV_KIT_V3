@@ -545,9 +545,13 @@ What the product does now, by subject. How each decision was reached is in Git.
      harder it is to measure; one that never comes up is taken out.
   3. *The attempts kept by the server*, above: for audits, and for when studying what
      went wrong needs more than the reason of a rejection.
-- **Open: what the documenter does.** Asked by the user on 2026-12-06, to be talked over:
-  they want to change how the agent that documents works, and to give it more to do than
-  it has now. Nothing is decided or built; what it is to do is theirs to say first.
+- **Open: a tutorial.** Talked over on 2026-12-09 and left for later: one per project,
+  under `docs/tutorial/`, written only when the user asks and then kept true by running
+  it whole from nothing at night. Whether a throwaway copy of a Java project can be run
+  from nothing is not known.
+- **Not tried: the documenter's new work with a real model.** The run that goes through
+  everything, the going over, the README and the proposals were built on 2026-12-09 and
+  proved with a stand-in only.
 - **Open: a proper installer.** Asked by the user on 2026-12-06, to be talked over. Today
   the guide installs `dk` with `uv tool install`, first from the path of the owner's own
   copy (`/mnt/2TB/projects/DEV_KIT_V3`), which no other computer has, and then from the
