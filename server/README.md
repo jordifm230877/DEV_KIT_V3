@@ -21,8 +21,8 @@ answers on 127.0.0.1:38190, where nginx sends it what comes to the server's name
 is built from the whole repository, not from `server/` alone: the server carries `dk`
 itself, whose code carries out what is decided from the page.
 
-nginx takes one megabyte per request unless its site says more (`client_max_body_size`); a
-document larger than that does not reach the page.
+nginx takes one megabyte per request unless its site says more; give it ten
+(`client_max_body_size 10M;`). A document larger than that does not reach the page.
 
 ## Let a computer in
 

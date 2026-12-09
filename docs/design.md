@@ -148,6 +148,10 @@ the user's projects have moved; then the one in the folder goes.
   (`~/.config/devkit/keys.toml`), never in Git. The server keeps only its fingerprint, and
   with each line of a ticket's history the computer that wrote it. The nginx in front of the
   server encrypts the connection.
+- **How much a request carries.** The nginx in front takes ten megabytes per request
+  (`client_max_body_size 10M` in its site). It took one, which nobody had chosen: it is what
+  nginx takes when its site says nothing. It is why a list is transferred ticket by ticket.
+  What is sent is not compressed: nothing has yet come near the ten.
 - **Tests.** The tests of `dk` run against both ways of keeping the list. Those that need
   the server start a real one with PostgreSQL in Docker, and are skipped where there is none.
 
@@ -477,12 +481,8 @@ What the product does now, by subject. How each decision was reached is in Git.
   attempts kept by the server: for audits, and so that what went wrong can be studied
   across tickets, further than the lessons of an epic go now. To be settled when it is
   built: an attempt is sent once, when it ends, and not the files per agent, which grow
-  without end and mix tickets; one attempt can pass the megabyte the nginx in front takes;
+  without end and mix tickets; one attempt can pass the ten megabytes the nginx in front takes;
   for how long they are kept.
-- **Open: the megabyte the nginx in front takes.** Nobody chose it: it is what nginx takes
-  when its site says nothing (`client_max_body_size`). The user sees no reason for it to be
-  that low; to be talked over. It is why a list is transferred ticket by ticket, and a
-  document or an attempt larger than it would not arrive.
 - **Open: lessons that are measured, and many of them.** Not built; agreed with the user on
   2026-12-06 as the direction, in this order.
   1. *A lesson is checked after it is written.* Each lesson says which kind of rejection it
