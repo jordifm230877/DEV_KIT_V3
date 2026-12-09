@@ -164,6 +164,18 @@ class Jobs:
             self.tickets.record(ticket.id, f"{agent.name} {documents.UP_TO_DATE} {seen}")
         return trouble or Passed()
 
+    def correct(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:
+        """Have what the documenter wrote gone over, if it wrote anything."""
+        files = self.workspace.changed(ticket.id, left=True)
+        if not files:
+            return Skipped()
+        base = self.workspace.base(ticket.id)
+        brief = documents.correcting(files, base, briefs.ALWAYS)
+        trouble = self._work(agent, brief, ticket, documents.FOLDERS)
+        if not trouble:
+            self._saved(ticket)
+        return trouble or Passed()
+
     def _lessons(self, ticket: Ticket) -> str:
         """What points an agent at the project's lessons, where it keeps any."""
         return lessons.READ if self.workspace.text(ticket.id, lessons.FILE) else ""

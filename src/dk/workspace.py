@@ -79,10 +79,10 @@ class Workspace:
         """The commit the ticket's work started from; `git diff <base>` shows the work."""
         return self._must(self._project, "merge-base", "HEAD", f"ticket/{ticket}")
 
-    def changed(self, ticket: int) -> list[str]:
+    def changed(self, ticket: int, left: bool = False) -> list[str]:
         """The files the ticket's saved work changed, whatever the project gained meanwhile.
-        A file moved counts in both places."""
-        names = "--name-only", "--no-renames"
+        A file moved counts in both places. With `left`, only those that are still there."""
+        names = "--name-only", "--no-renames", *(["--diff-filter=d"] if left else [])
         return self._must(
             self._copy(ticket), "diff", *names, self.base(ticket), "HEAD"
         ).splitlines()

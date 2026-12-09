@@ -367,7 +367,7 @@ What the product does now, by subject. How each decision was reached is in Git.
   `quality_rules = false` leaves them out. The verifier rejects work they flag; a project
   that wants the program to enforce them adds the tools to `[checks]`.
 - Briefs are kept short by their tests: under 150 to 300 words for those who take a job,
-  550 for the documenter, 450 for the Principal's look at a stopped ticket and 500 for its
+  700 for the documenter and 400 for its going over, 450 for the Principal's look at a stopped ticket and 500 for its
   conversation. A rule learned in a trial is to replace a weaker one or become the program's
   work, not add a sentence; raising a limit is the user's decision.
 
@@ -425,12 +425,21 @@ What the product does now, by subject. How each decision was reached is in Git.
 - An audit does not take up a coder: counted as one, it kept approved tickets waiting.
 - A documenter (`dk document`, an optional role) keeps `docs/technical/` and `docs/howto/`
   in step with the code, as a job of the whole project rather than a step of every ticket:
-  `document` then `publish`, in a throwaway copy, keeping only those two folders. Only one
-  run exists at a time. It carries out what it describes, never the whole test suite, and
-  nobody reviews it.
+  `document`, `correct` then `publish`, in a throwaway copy, keeping only those two
+  folders. Only one run exists at a time. It carries out what it describes, never the
+  whole test suite, and nobody else reviews it.
 - The documenter is told how to write: one kind of document per file, a guide holding only
-  steps, one thought per sentence, one name per thing, and a last reading against what a
-  machine writes by habit.
+  steps, one thought per sentence, one reading per sentence, one name per thing, and a
+  count only with the command that shows it. The rules are those of two public guides the
+  user chose, `technical-writing` and `unslop` of github.com/cursor/plugins, less what is
+  not a documenter's (commit messages, tabs in code).
+- It is told to add to the file that covers a subject before starting another, and to keep
+  an `index.md` in each folder. One subject per file, with nothing said against a new file,
+  had left a project 83 guides of 125 words and no place to begin.
+- `correct` is the same documenter asked again, to go over the files it just wrote against
+  what a machine writes by habit and change how a thing is said, never what it says. Asked
+  for both at once, an agent writes and skips the correcting. It is skipped when nothing
+  was written.
 - Closing an epic writes a documentation run, and so does the night shift when the
   project changed outside `docs/` since the documentation was written; neither where
   nobody documents or a run is unfinished. The night shift once waited until it was five

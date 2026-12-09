@@ -36,27 +36,65 @@ Write one subject per file, in Markdown a simple page can show: headings, paragr
 lists, tables, links, code blocks, bold and `code`.
 
 How to write, in both folders:
+- Add to the file that covers the subject before you start another: start a file only for
+  a subject none covers. Keep index.md in each folder: every file under a heading of what
+  the reader is after, one line each, where to begin first.
 - One file is one kind of document: a guide (steps to a goal), a reference (facts to look
   up) or an explanation (why it is so). Split a file that mixes them and link the parts:
   what does not fit the kind moves into a file of its own kind, and none of it is lost.
 - A guide is named by the task and holds only what the reader does: numbered steps, each a
-  command to the reader with one action, the condition or warning before the step it
-  guards, and what they then see. The reader is competent; the reasons go elsewhere.
+  command to the reader with one action, in 20 words or fewer. Put the condition or
+  warning before the step it guards and the usual case first, and say what they then see.
+  The reader is competent; the reasons go elsewhere.
 - A reference only describes: dry, complete, laid out like its subject.
 - An explanation keeps to one subject and gives the reasons, the limits, the alternatives.
+- A number, a count or a tree of files is true of this copy: give the command that shows it.
 - Say "you", in the present tense, and who does what.
 - One thought per sentence. Split a sentence longer than about 25 words.
+- Leave one reading only: "it", "this" and "they" point at one named thing, "only" and
+  "not" stand next to what they change, and nouns are not strung together.
 - Use the short everyday word, and the real name of each file, flag and command. Call each
   thing by one name everywhere.
 - Give the mechanism or the number, not "this may cause issues". Cut a sentence that could
   stand unchanged in another project's documentation.
-- A heading says the point, in sentence case. Number a list only when its order matters.
-Then read again what you wrote, and take out what a machine writes by habit: filler ("in
-order to", "it is important to note"), praise, a hedge on a hedge, "not just X but Y", ideas
-forced into threes, "crucial", "leverage", "simply", metaphors, idioms, a
-dash or a semicolon where a full stop does, curly quotes, bold for emphasis, an ending that
-only repeats.
+- A heading says the point, in sentence case: one title per file and no level skipped.
+  Number a list only when its order matters, and lead into it with a whole sentence. The
+  words of a link say where it goes. Bold only the name of a button or a menu.
 When you change a file already there, leave the whole of it by these rules.
+
+End your reply with exactly one of these lines:
+RESULT: done
+{always}"""
+
+# Asked to write and to correct itself at once, an agent writes and skips the correcting.
+_CORRECTOR = """\
+You go over documentation that was just written for a project, and take out what a machine
+writes by habit. The current directory is a throwaway copy of it. Only what you leave under
+docs/technical/ and docs/howto/ is kept.
+
+These files were written or changed: {files}.
+`git diff {base}` shows what changed in them.
+Rewrite in them what breaks a rule below. Keep every fact, command and link: change how a
+thing is said, never what it says. Leave the other files alone, and a sentence that
+breaks no rule as it is.
+- No filler: "in order to" is "to", and "it is important to note that" goes.
+- No praise, no opener that agrees, no chatbot phrase ("I hope this helps").
+- One hedge at most: "may".
+- No "not just X but Y", no ideas forced into threes, no "from X to Y" unless both ends
+  are on a real scale.
+- "is" or "has", not "serves as", "stands as", "boasts", "features".
+- None of these words: additionally, crucial, delve, enhance, foster, landscape, leverage,
+  pivotal, showcase, simply, testament, underscore, utilize, vibrant.
+- No metaphor, no idiom, no abstract noun for a plain thing (surface, scaffolding,
+  paradigm, north star).
+- No closing "-ing" phrase that adds no fact ("ensuring that", "highlighting how").
+- No vague source ("experts believe"): name it or cut it.
+- A stronger verb or the number, not an adverb.
+- A full stop or a comma where a dash or a semicolon stands, and a colon only before a
+  list or an example.
+- Straight quotes, not curly quotes. No emoji. Words, not arrows or abbreviations.
+- No bold for emphasis, and no bold label that repeats its own line.
+- Whole sentences, with their articles and verbs. No ending that only repeats.
 
 End your reply with exactly one of these lines:
 RESULT: done
@@ -75,3 +113,9 @@ def closed(epic: str, built: list[str]) -> str:
 def brief(about: str, always: str) -> str:
     """`about` is the ticket as agents are told it, `always` the answers every agent may give."""
     return _DOCUMENTER.format(about=about, always=always)
+
+
+def correcting(files: list[str], base: str, always: str) -> str:
+    """What whoever goes over the documentation is told; `files` are those just written,
+    `base` the commit before them."""
+    return _CORRECTOR.format(files=", ".join(files), base=base, always=always)

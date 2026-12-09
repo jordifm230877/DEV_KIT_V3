@@ -42,9 +42,11 @@ AUDIT: tuple[Step, ...] = (
     Step("audit", "work", "auditor", required=True),
     Step("report", "merge"),
 )
-# So is bringing the documentation up to date: a documenter writes it, and it joins too.
+# So is bringing the documentation up to date: a documenter writes it and goes over what
+# it wrote, and it joins too.
 DOCUMENT: tuple[Step, ...] = (
     Step("document", "work", "documenter", required=True),
+    Step("correct", "work", "documenter", required=True),
     Step("publish", "merge"),
 )
 # So is drawing the lessons of a closed epic: an auditor writes them, a verifier checks them.

@@ -377,12 +377,18 @@ folders is kept:
 - `docs/howto/` — for whoever uses the product: one guide for each thing they do with it,
   taken from the approved behaviour tests and tried by the documenter before it is written.
 
-It is carried out like a ticket and only one runs at a time. Nobody reviews what it writes:
-read it yourself.
+It is carried out like a ticket and only one runs at a time. The documenter is asked twice:
+to write (`document`), then to go over what it wrote and take out what a machine writes by
+habit (`correct`). Each folder has an `index.md` that says where to begin. Nobody else
+reviews what it writes: read it yourself.
+
+Where there is a documenter, a coder corrects in those two folders what its change makes
+wrong, and starts no file there.
 
 Where a project has a documenter, two things ask for a run without you: closing an epic,
-and the night shift when the project, apart from `docs/`, changed since the documentation
-was written.
+whose run is told which epic it was and what it built, and the night shift when the
+project, apart from `docs/`, changed since the documentation was written or last found up
+to date.
 
 ### Lessons
 

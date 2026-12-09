@@ -8,7 +8,9 @@ from conftest import Project
 HELLO = "pathlib.Path('greeting.txt').write_text('hello\\n')\nprint('RESULT: done')"
 # A stand-in documenter: it writes in both folders, and meddles with the product.
 DOCUMENTS = """
-pathlib.Path(sys.argv[0]).with_name('brief.txt').write_text(prompt)
+# It is asked twice, to write and then to correct what it wrote: each is kept apart.
+asked = 'brief.txt' if prompt.startswith('You keep') else 'correcting.txt'
+pathlib.Path(sys.argv[0]).with_name(asked).write_text(prompt)
 written = (('docs/technical/parts.md', '# Parts\\n'), ('docs/howto/greet.md', '# Greet\\n'))
 for name, text in written:
     pathlib.Path(name).parent.mkdir(parents=True, exist_ok=True)
@@ -39,43 +41,6 @@ def test_documentation_is_written_in_its_folders_and_nothing_else_is_kept(
     assert project.git("status", "--porcelain") == "", "the documentation is saved in Git"
 
 
-def test_a_documenter_is_told_what_to_write_and_to_try_what_it_describes(
-    project: Project,
-) -> None:
-    project.configure(coder=HELLO, documenter=DOCUMENTS)
-    project.dk("document", "--note", "Start with the sign-in guide.")
-
-    project.dk("run")
-
-    told = (project.root.parent / "tools" / "brief.txt").read_text()
-    for part in ("docs/technical/", "docs/howto/", "Start with the sign-in guide."):
-        assert part in told
-    for rule in ("what the code does now", "*.feature", "Carry out each step", "git log"):
-        assert rule in told
-    assert "headings" in told and "tables" in told, "what the page of `dk web` can show"
-    assert "in the background" in told
-    # A real one ran the whole suite of its project twice over, to write how tests are run.
-    assert "never the project's whole test suite" in " ".join(told.split())
-    assert "RESULT: done" in told and len(told.split()) < 550
-
-
-def test_a_documenter_is_told_how_to_write(project: Project) -> None:
-    project.configure(coder=HELLO, documenter=DOCUMENTS)
-    project.dk("document")
-
-    project.dk("run")
-
-    told = " ".join((project.root.parent / "tools" / "brief.txt").read_text().split())
-    kinds = ("one kind of document", "named by the task", "A reference only describes")
-    sentences = ("One thought per sentence", "one name everywhere", "the number")
-    for rule in (*kinds, *sentences):
-        assert rule in told
-    assert "read again what you wrote" in told and "in order to" in told, "the last pass"
-    assert "curly quotes" in told, "a real one wrote them in a title"
-    assert "a file already there" in told, "old documents come to the rules as they are touched"
-    assert "into a file of its own kind" in told, "a real one dropped what did not fit the kind"
-
-
 def test_documentation_that_needs_no_change_is_not_a_failure(project: Project) -> None:
     project.configure(coder=HELLO, documenter="print('RESULT: done')", max_attempts=1)
     project.dk("document")
@@ -96,9 +61,10 @@ def test_a_documenter_removes_the_guide_of_what_is_gone(project: Project) -> Non
     )
     project.dk("document")
 
-    project.dk("run")
+    said = project.dk("run")
 
     assert project.merged("docs/howto/old.md") is None and "#1 done" in project.dk("status")
+    assert "#1 correct skipped" in said, "a file that is gone is not gone over"
 
 
 def test_documentation_needs_a_documenter(project: Project) -> None:

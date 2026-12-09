@@ -233,7 +233,12 @@ class Director:
             return self._approval(ticket)
         work = self.jobs
         jobs = {"specify": work.specify, "vet": work.vet, "code": work.code, "audit": work.audit}
-        jobs |= {"document": work.document, "learn": work.learn, "confirm": work.confirm}
+        jobs |= {
+            "document": work.document,
+            "correct": work.correct,
+            "learn": work.learn,
+            "confirm": work.confirm,
+        }
         job = jobs.get(step.name, work.review)
         agent = agent or self._free[step.role].get()
         try:
