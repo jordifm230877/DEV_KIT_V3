@@ -35,18 +35,30 @@ def workspace(project: Path, home: Path) -> Workspace:
 
 
 @contextmanager
-def working(project: Path, home: Path, refuse: bool = True) -> Iterator[str]:
+def working(project: Path, home: Path, refuse: bool = True, part: str = "") -> Iterator[str]:
     """Hold the project's work for this program among those of this computer. Gives ""
-    when it has it; otherwise why not, or refuses with that."""
-    with (home / "running").open("w") as running:
+    when it has it; otherwise why not, or refuses with that.
+
+    A program that carries out only a `part` of the work says so, and another that neither
+    refuses nor does the same part waits for it to end: what it wrote would be left to nobody."""
+    with (home / "running").open("a+") as running:
         try:
             fcntl.flock(running, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             if refuse:
                 raise RuntimeError(BUSY) from None
-            yield BUSY
-            return
-        yield ""
+            running.seek(0)
+            if running.read() in ("", part):
+                yield BUSY
+                return
+            fcntl.flock(running, fcntl.LOCK_EX)
+        running.truncate(0)
+        running.write(part)
+        running.flush()
+        try:
+            yield ""
+        finally:
+            running.truncate(0)  # or the next to find work going on would wait for this part
 
 
 def shown(project: Path, logs: dict[str, Path]) -> AbstractContextManager[None]:

@@ -55,7 +55,7 @@ time.
 | `writing` | What is asked to be written in the ticket list: a ticket, a proposal, a ticket rewritten, a proposal moved; a composer | Start anything |
 | `epics` | What is asked about an epic: describe, close, reopen, trust; a composer | Start anything |
 | `upkeep` | Work on the whole project, not one ticket: writes audits and documentation runs for the user, the close of an epic and the night shift, and the lessons of a closed epic; a composer | Start anything |
-| `nightly` | Has the system start a command every day at a set time (systemd timers, or launchd on macOS) | Know what the command does |
+| `nightly` | Has the system start commands at set times, given as a crontab line (systemd timers, or launchd on macOS) | Know what a command does |
 | `principal` | What the Principal is told, in the conversation and about a stopped ticket | Start anything |
 | `agents` | Starts an agent program, hands it one job, reads its answer | Know the process |
 | `shown` | Turns what Pi, Claude and Codex print into lines a person can read | Start anything |
@@ -426,8 +426,9 @@ What the product does now, by subject. How each decision was reached is in Git.
   steps, one thought per sentence, one name per thing, and a last reading against what a
   machine writes by habit.
 - Closing an epic writes a documentation run, and so does the night shift when the
-  documentation is five days old and the project changed outside `docs/`; neither where
-  nobody documents or a run is unfinished.
+  project changed outside `docs/` since the documentation was written; neither where
+  nobody documents or a run is unfinished. The night shift once waited until it was five
+  days old; the user now sets the nights on which it documents.
 - A closed epic has its lessons drawn, where there is an auditor, if work in it was
   rejected or an agent was blocked or asked: `learn`, `confirm`, `keep`. The auditor, who
   neither made nor rejected the mistakes, writes three lessons at most to
@@ -438,13 +439,23 @@ What the product does now, by subject. How each decision was reached is in Git.
 ### The night shift
 
 - `dk night` writes every kind of audit and a documentation run where due, then runs the
-  tickets. `--at HH:MM` has the system start it every day (systemd timers, or launchd on
-  macOS) and `--off` ends that: DevKit keeps no clock or process of its own.
+  tickets. It has three parts, `audit`, `document` and `tickets`: `dk night PART` writes
+  and carries out the work of that part alone, so that a night of audits does not set the
+  coders to work. The lessons of an epic and the close of one go with `tickets`.
+- `--at "30 2 * * 6"` has the system start the night shift, or the part named, at the
+  times a crontab line gives (systemd timers, or launchd on macOS); `--off` ends that and
+  `--list` says what is set. The times are those of one computer and are kept only in the
+  system's timers: DevKit keeps no clock or process of its own, and a change needs no
+  commit and no program started again, which times in `devkit.toml` would.
+- A part that finds another part at work waits for it to end, as that one carries out
+  only its own work. One that finds the same part, or work in full, leaves what it wrote
+  to it. The program at work says which in `.devkit/running`.
 - An audit is left out while one of its kind is unfinished or the project has not changed
   since its last report. With components, each is audited apart, and the whole project
   only with `whole_project_at_night = true` under `[audit]`.
 - If work already goes on in the project on that computer, the night shift leaves what it
   wrote to it.
+- launchd is given each time written out, as it knows no ranges; this was not tried on a Mac.
 
 ### Seeing the work
 

@@ -44,6 +44,7 @@
 - **Documentation run** — one job of the documenter (`dk document`, closing an epic, or the night shift); only what it leaves in `docs/technical/` and `docs/howto/` is kept.
 - **Lesson** — one line of `docs/lessons.md`: what to do or not to do in this project, with the tickets it was learnt on; drawn by the auditor when an epic closes, checked by a verifier, read by coders before every ticket.
 - **Night shift** — `dk night`: the audits that have something new to look at, a documentation run when one is due, then the unfinished tickets.
+- **Part of the night shift** — `audit`, `document` or `tickets`: `dk night PART` does that work alone, and each part may start by itself at times of its own.
 - **Work on the whole project** — an audit, a documentation run or the lessons of an epic; one computer does it at a time.
 - **Board** — the view that redraws itself (`dk status --watch`, the `status` tab, a project on the page): what each agent is doing and the unfinished tickets.
 - **Tab** — a Herdr tab that shows one agent's work as it happens; nothing typed there reaches the agent.

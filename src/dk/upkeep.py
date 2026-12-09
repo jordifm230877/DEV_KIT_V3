@@ -7,10 +7,11 @@ ticket list. It starts nothing.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from dk import audits, config, documents, jobs, lessons, process
-from dk.tickets import Tickets
+from dk.tickets import Ticket, Tickets
 from dk.workspace import Workspace
 
 
@@ -107,9 +108,39 @@ def _learn(epic: str, tickets: Tickets) -> None:
     print(f"#{number} written; what it learns will join {lessons.FILE}")
 
 
-def night(project: Path, tickets: Tickets, workspace: Workspace) -> None:
-    """Write an audit of every kind, except one still unfinished or one whose last report
-    the project has not changed since; then a documentation run where that is due.
+_PARTS = {"audit": process.AUDIT, "document": process.DOCUMENT}  # the work of a night's part
+
+
+def night_staffed(project: Path, part: str) -> None:
+    """Refuse a night shift, or the one `part` of it, where nobody does its work."""
+    if part in ("", "audit"):
+        auditor(project)
+    if part == "document":
+        _needs(project, process.DOCUMENT)
+
+
+def nights_own(part: str) -> Callable[[Ticket], bool]:
+    """Which tickets the night shift of this part carries out: its own work and no other;
+    with no part, all."""
+    apart = tuple(_PARTS.values())
+    if part in _PARTS:
+        return lambda ticket: process.of(ticket.step) is _PARTS[part]
+    return lambda ticket: not part or process.of(ticket.step) not in apart
+
+
+def night(project: Path, tickets: Tickets, workspace: Workspace, part: str = "") -> None:
+    """Write what the night shift, or the one `part` of it, has to do: the audits, then a
+    documentation run where one is due."""
+    night_staffed(project, part)
+    if part in ("", "audit"):
+        _nightly_audits(project, tickets, workspace)
+    if part in ("", "document"):
+        _nightly_documentation(project, tickets, workspace)
+
+
+def _nightly_audits(project: Path, tickets: Tickets, workspace: Workspace) -> None:
+    """An audit of every kind, except one still unfinished or one whose last report the
+    project has not changed since.
 
     Where the project names components, each is audited apart, and the whole only if the
     project asks for it."""
@@ -125,18 +156,15 @@ def night(project: Path, tickets: Tickets, workspace: Workspace) -> None:
             print(f"{title}: nothing changed since its last report")
         else:
             audit(kind, "", project, tickets, part)
-    _nightly_documentation(project, tickets, workspace)
 
 
 def _nightly_documentation(project: Path, tickets: Tickets, workspace: Workspace) -> None:
-    """A documentation run when the last was written days ago and the project, apart from
-    its `docs`, changed since."""
+    """A documentation run when the project, apart from its `docs`, changed since the last
+    was written."""
     written = [f"{folder}/**" for folder in documents.FOLDERS]
     if not _may_document(project, tickets):
         return
-    if workspace.days_since(*written) < documents.EVERY:
-        print(f"{documents.TITLE}: written less than {documents.EVERY} days ago")
-    elif not workspace.changed_since(*written, apart="docs"):
+    if not workspace.changed_since(*written, apart="docs"):
         print(f"{documents.TITLE}: nothing changed since it was written")
     else:
         _document("", tickets)

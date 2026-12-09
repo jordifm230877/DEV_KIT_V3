@@ -10,7 +10,6 @@ KEPT = """\
 docs/technical/ and docs/howto/ are a documenter's to bring up to date:
 reject nothing over what they say.
 """
-EVERY = 5  # days the night shift lets pass before it has them written again
 
 _DOCUMENTER = """\
 You keep a project's documentation in step with its code. The current directory is a

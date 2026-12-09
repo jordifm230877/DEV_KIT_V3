@@ -11,6 +11,7 @@ import sys
 import threading
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
+from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
@@ -158,26 +159,32 @@ def _run(args: argparse.Namespace, project: Path, home: Path, tickets: Tickets) 
         director.run()
 
 
-def _nightly(at: str, project: Path) -> None:
-    """Set or take away the daily start of the night shift; nothing is started now."""
-    if at:
-        upkeep.auditor(project)
-        nightly.every_day(
-            project, at, [sys.executable, "-m", "dk", "--project", str(project), "night"]
-        )
-        print(f"the night shift will start every day at {at}; `dk night --off` ends that")
+def _nightly(args: argparse.Namespace, project: Path) -> None:
+    """Set, take away or list what starts the night shift by itself; nothing is started now."""
+    part, starts = args.part, nightly.starts(project)
+    named = f"the night shift{part and f' ({part})'}"
+    if args.at:
+        upkeep.night_staffed(project, part)
+        night = [sys.executable, "-m", "dk", "--project", str(project), "night"]
+        nightly.start(project, part, args.at, [*night, *filter(None, [part])])
+        ends = shlex.join(["dk", "night", *filter(None, [part]), "--off"])
+        print(f'{named} will start by itself at "{args.at}"; `{ends}` ends that')
+    elif args.off:
+        for one in [part] if part else starts:
+            nightly.stop(project, one)
+        print(f"{named} no longer starts by itself")
     else:
-        nightly.never(project)
-        print("the night shift no longer starts by itself")
+        lines = [f"{one or 'all':<9} {at}" for one, at in starts.items()]
+        print("\n".join(lines) or "nothing starts by itself on this computer")
 
 
 def _night(args: argparse.Namespace, project: Path, home: Path, tickets: Tickets) -> None:
-    if args.at or args.off:
-        return _nightly(args.at, project)
-    director = _director(project, home, tickets, print)
+    if args.at or args.off or args.list:
+        return _nightly(args, project)
+    director = replace(_director(project, home, tickets, print), only=upkeep.nights_own(args.part))
     _works(director)
-    with keeping.working(project, home, refuse=False) as taken:
-        upkeep.night(project, tickets, director.workspace)
+    with keeping.working(project, home, refuse=False, part=args.part) as taken:
+        upkeep.night(project, tickets, director.workspace, args.part)
         if taken:
             print(f"{taken}; it will carry these out")
             return

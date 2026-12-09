@@ -6,6 +6,7 @@ import argparse
 from pathlib import Path
 
 TOLD = "--conversation"  # in the command the Principal is given for the conversation
+NIGHT = ("audit", "document", "tickets")  # the parts of a night shift, each with its own times
 
 
 def _address(written: str) -> str:
@@ -66,8 +67,14 @@ def parser(audits: list[str], programs: list[str]) -> argparse.ArgumentParser:
         command = commands.add_parser(name, help=text)
         command.add_argument("--no-tabs", action="store_true", help="do not open Herdr tabs")
         if name == "night":
-            command.add_argument("--at", default="", help="start it every day at this time, HH:MM")
-            command.add_argument("--off", action="store_true", help="no longer start it every day")
+            command.add_argument(
+                "part", nargs="?", default="", choices=NIGHT, help="only this part of it; else all"
+            )
+            command.add_argument(
+                "--at", default="", help='start it by itself, as a crontab line: "30 2 * * 6"'
+            )
+            command.add_argument("--off", action="store_true", help="no longer start it by itself")
+            command.add_argument("--list", action="store_true", help="what starts by itself here")
     init = commands.add_parser("init", help="write a first devkit.toml and AGENTS.md")
     init.add_argument("--model", required=True, help="the model every agent starts with")
     init.add_argument("--program", default="pi", choices=programs, help="their program")

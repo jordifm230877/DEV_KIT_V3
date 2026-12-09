@@ -6,12 +6,10 @@ programs that an agent could have planted.
 
 from __future__ import annotations
 
-import math
 import os
 import stat
 import subprocess
 import threading
-import time
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -103,11 +101,6 @@ class Workspace:
         where = [f":(glob){path}" for path in within] or ["."]
         unchanged = ("diff", "--quiet", last, "HEAD", "--", *where, beside)
         return not last or self._git(self._project, *unchanged).returncode != 0
-
-    def days_since(self, *files: str) -> float:
-        """How many days ago the latest of `files` (patterns) was written; never, for none."""
-        written = self._last("%ct", files)
-        return (time.time() - int(written)) / 86400 if written else math.inf
 
     def restore(self, ticket: int) -> None:
         """Throw away anything not saved, such as what a reviewer changed or left behind."""

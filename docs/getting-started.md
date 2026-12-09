@@ -380,8 +380,8 @@ It is carried out like a ticket and only one runs at a time. Nobody reviews what
 read it yourself.
 
 Where a project has a documenter, two things ask for a run without you: closing an epic,
-and the night shift once the documentation is five days old and the project, apart from
-`docs/`, changed since it was written.
+and the night shift when the project, apart from `docs/`, changed since the documentation
+was written.
 
 ### Lessons
 
@@ -437,12 +437,29 @@ and only those with a change within their paths since their last report. The who
 is then not audited at night, and a change outside every component brings no audit, unless
 `whole_project_at_night = true` is under `[audit]`.
 
-To have the night shift start by itself:
+The night shift has three parts, and `dk night PART` does one alone:
+
+- `audit` writes the audits and carries them out; no coder is set to work.
+- `document` writes a documentation run, where one is due, and carries it out. It needs a
+  documenter.
+- `tickets` goes on with the unfinished tickets and writes nothing. It needs no auditor.
+
+To have the night shift, or one part, start by itself, give its times as a crontab line
+does: minute, hour, day of the month, month, weekday (0 or 7 is Sunday; names such as `sat`
+and `jan` are taken too).
 
 ```bash
-dk night --at 02:30                    # every day at that time; starts nothing now
-dk night --off                         # no longer
+dk night audit --at "30 2 * * 6"       # audits, Saturdays at 02:30; starts nothing now
+dk night document --at "0 3 * * 1,4"   # documentation, Mondays and Thursdays at 03:00
+dk night tickets --at "30 2 * * *"     # tickets, every day at 02:30
+dk night --at "30 2 * * *"             # or all of it at once, every day
+dk night --list                        # what starts by itself on this computer
+dk night audit --off                   # the audits no longer; without a part, nothing does
 ```
+
+Giving a part new times replaces its old ones. The times belong to this computer and are
+kept nowhere in the project: changing them needs no commit and no `dk talk` started again.
+Two parts set for the same time take turns.
 
 This uses your system's own timers (systemd, for your account); the computer must be on,
 and where you are not kept logged in, `loginctl enable-linger` lets it run without you. On
@@ -463,7 +480,7 @@ dk init --model MODEL [--program pi|claude|codex] [--server ADDRESS]   # section
 dk check
 dk talk
 dk run                                 # work on every unfinished ticket, then exit
-dk night [--at HH:MM | --off]          # section 7
+dk night [audit|document|tickets] [--at "30 2 * * 6" | --off | --list]   # section 7
 dk epic "Accounts" --spec "Goal: ... Includes: ... Excludes: ..."   # without --spec, show it
 dk add "Title" --spec "What is wanted and how to tell it is done" --epic "Accounts"
 dk add "Next" --spec "..." --epic "Accounts" --after 1   # not started until ticket 1 is merged

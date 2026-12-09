@@ -62,6 +62,7 @@ class Director:
     stop: threading.Event = field(default_factory=threading.Event)
     command: str = "dk"  # how an agent reaches this program
     closed: Callable[[str], object] = lambda epic: None  # told the epic whose suite passed
+    only: Callable[[Ticket], bool] = lambda ticket: True  # the tickets it carries out
 
     _free: dict[str, Queue[Agent]] = field(default_factory=dict)
     _merging: threading.Lock = field(default_factory=threading.Lock)
@@ -96,7 +97,7 @@ class Director:
         for number in [number for number, job in active.items() if job.done()]:
             active.pop(number).result()
         tickets = self.tickets.all()
-        for ticket in tickets:
+        for ticket in filter(self.only, tickets):
             if self._may_start(ticket, tickets, active):
                 ready, agent = self._reserve(ticket)
                 if ready and self.tickets.claim(ticket.id):
