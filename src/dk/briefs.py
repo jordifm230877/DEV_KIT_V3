@@ -33,7 +33,7 @@ You are a coder. This directory is your own copy of the project.
 {ticket}{note}{lessons}
 Make the changes the ticket asks for, with tests where the project has them.
 Run only the tests of what you change: every check is run when you finish.
-{quality}{tests}{long}Commit nothing; change nothing outside this directory.
+{quality}{tests}{documented}{long}Commit nothing; change nothing outside this directory.
 Propose work outside the ticket, never do it:
 `{command} propose "TITLE" --spec "Wanted:… Acceptance criteria:… Out of scope:…"`
 
@@ -203,7 +203,9 @@ def coder(
     quality: bool,
     command: str,
     lessons: str = "",
+    documented: str = "",
 ) -> str:
+    """`documented` is what a coder is told of the folders a documenter keeps, if any."""
     tests = _PROTECTED.format(files=", ".join(protected)) if protected else ""
     return _CODER.format(
         ticket=_ticket(ticket, title, spec),
@@ -211,6 +213,7 @@ def coder(
         lessons=lessons,
         quality=_QUALITY if quality else "",
         tests=tests,
+        documented=documented,
         command=command,
         always=ALWAYS,
         long=LONG,

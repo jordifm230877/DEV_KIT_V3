@@ -227,6 +227,7 @@ class Jobs:
         brief = briefs.coder(
             *(ticket.id, ticket.title, ticket.spec, note, sorted(tests)),
             *(self.config.quality_rules, self.command, self._lessons(ticket)),
+            self._documented(documents.CODED),
         )
         outcome = self._produce(agent, brief, ticket, note=note)
         changed = self.workspace.tampered(ticket.id, tests) if tests else []
@@ -248,7 +249,7 @@ class Jobs:
         brief = briefs.reviewer(
             *(ticket.id, ticket.title, ticket.spec, base),
             *(bool(ticket.protected), self.config.quality_rules),
-            self._documented(),
+            self._documented(documents.KEPT),
             self._asked(ticket),
         )
         return self._judge(agent, brief, ticket, "work")
@@ -258,9 +259,9 @@ class Jobs:
         said = [line.partition(_SENT_BACK)[2] for line in self.tickets.history(ticket.id)]
         return next(filter(None, reversed(said)), "")
 
-    def _documented(self) -> str:
-        """What a verifier is told of the folders a documenter keeps, where there is one."""
-        return documents.KEPT if self.config.with_role("documenter") else ""
+    def _documented(self, told: str) -> str:
+        """What an agent is told of the folders a documenter keeps, where there is one."""
+        return told if self.config.with_role("documenter") else ""
 
     def _judge(self, agent: Agent, brief: str, ticket: Ticket, what: str) -> Outcome:
         reply = self._resumed(agent, False, brief, ticket)

@@ -402,6 +402,9 @@ What the product does now, by subject. How each decision was reached is in Git.
   one more thing to ask for.
 - Where there is a documenter, a verifier rejects nothing over `docs/technical/` and
   `docs/howto/`, which are the documenter's.
+- There a coder is told to correct in those folders what its change makes wrong and to
+  start no file: the coders of one project had left 110 files under `docs/technical/`, a
+  few lines each ticket. Its brief may then reach 225 words.
 
 ### Audits, documentation and lessons
 

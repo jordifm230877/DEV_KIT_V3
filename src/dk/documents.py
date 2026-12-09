@@ -12,6 +12,11 @@ KEPT = """\
 docs/technical/ and docs/howto/ are a documenter's to bring up to date:
 reject nothing over what they say.
 """
+# A project's coders left 110 files there, a few lines each ticket; nobody knew where to begin.
+CODED = """\
+In docs/technical/ and docs/howto/ correct what your change makes wrong and start no file:
+a documenter writes those.
+"""
 
 _DOCUMENTER = """\
 You keep a project's documentation in step with its code. The current directory is a
