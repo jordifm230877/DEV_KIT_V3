@@ -96,10 +96,13 @@ class Unaided:
         def starting(name: str) -> None:  # the board shows it as it shows a working agent
             self.tickets.assign(ticket.id, f"check {name}")
 
+        times: dict[str, float] = {}
         try:
-            return checks.run(every, copy, logs, seconds, self.stop, starting)
+            return checks.run(every, copy, logs, seconds, self.stop, starting, times.__setitem__)
         finally:
             self.tickets.assign(ticket.id, "")
+            if times:  # a real suite took over an hour and nothing said which check it was
+                self.tickets.record(ticket.id, checks.took(times))
 
     def merge(self, ticket: Ticket, logs: Path) -> Outcome:
         """Bring in what was merged meanwhile, check the two together, then merge; one

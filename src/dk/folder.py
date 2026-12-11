@@ -73,6 +73,7 @@ _ASKED = {
     "described": "SELECT name, description FROM epic",
     "record": "INSERT INTO history (ticket, what) VALUES (?, ?)",
     "history": "SELECT at, what FROM history WHERE ticket = ? ORDER BY id",
+    "said": "SELECT what FROM history WHERE instr(what, ?) = 1 ORDER BY id",
     # A lesson is kept with the place the history had reached, to tell the tickets after it.
     "learn": "INSERT OR IGNORE INTO lesson (text, since) SELECT ?, coalesce(max(id), 0)"
     " FROM history",

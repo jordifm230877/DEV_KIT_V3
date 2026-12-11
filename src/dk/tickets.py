@@ -181,6 +181,10 @@ class Tickets:
     def record(self, ticket: int, what: str) -> None:
         self._ask("record", ticket, what)
 
+    def said(self, beginning: str) -> list[str]:
+        """What the histories of all tickets say that begins so, the oldest first."""
+        return [str(what) for (what,) in self._ask("said", beginning)]
+
     def did(
         self,
         ticket: Ticket,

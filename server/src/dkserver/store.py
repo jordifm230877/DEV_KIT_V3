@@ -126,6 +126,8 @@ ASKED = {
     " VALUES (%(p)s, %(1)s, %(2)s, %(by)s)",
     "history": "SELECT to_char(at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'), what"
     " FROM history WHERE project = %(p)s AND ticket = %(1)s ORDER BY id",
+    "said": "SELECT what FROM history WHERE project = %(p)s AND strpos(what, %(1)s) = 1"
+    " ORDER BY id",
     # A lesson is kept with the place the history had reached, to tell the tickets after it.
     "learn": "INSERT INTO lesson (project, text, since) SELECT %(p)s, %(1)s,"
     " coalesce(max(id), 0) FROM history WHERE project = %(p)s ON CONFLICT DO NOTHING",

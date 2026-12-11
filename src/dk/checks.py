@@ -2,13 +2,36 @@
 
 from __future__ import annotations
 
+import statistics
 import threading
+import time
 from collections.abc import Callable, Collection, Mapping, Sequence
 from pathlib import Path, PurePosixPath
 
 from dk import child
 
 _TAIL_LINES = 30
+TOOK = "checks took: "  # begins the line of a ticket's history that says how long each took
+
+
+def took(times: Mapping[str, float]) -> str:
+    """The line for a ticket's history: how long each check that passed took."""
+    return TOOK + ", ".join(f"{name} {round(seconds)} s" for name, seconds in times.items())
+
+
+def times(said: Sequence[str]) -> str:
+    """What such lines say together, a line for each check: the time in the middle of
+    those it took, the longest, and how many they are."""
+    found: dict[str, list[int]] = {}
+    for line in said:
+        for one in line.removeprefix(TOOK).split(", "):
+            name, seconds, _ = one.rsplit(" ", 2)
+            found.setdefault(name, []).append(int(seconds))
+    return "\n".join(
+        f"{name}: usually {round(statistics.median(took))} s, at most {max(took)} s, "
+        f"of {len(took)} timed"
+        for name, took in found.items()
+    )
 
 
 def concern(files: Sequence[str]) -> bool:
@@ -101,13 +124,14 @@ def run(
     seconds: float,
     stop: threading.Event | None = None,
     starting: Callable[[str], object] = str,
+    passed: Callable[[str, float], object] = lambda name, seconds: None,
 ) -> str | None:
-    """Run each check in order, telling `starting` its name first. Returns None if all
-    pass, else what failed and its last output."""
+    """Run each check in order, telling `starting` its name first and `passed` the seconds
+    one that passed took. Returns None if all pass, else what failed and its last output."""
     logs.mkdir(parents=True, exist_ok=True)
     for name, argv in checks.items():
         starting(name)
-        log = logs / f"check-{name}.log"
+        log, began = logs / f"check-{name}.log", time.monotonic()
         with log.open("w") as output:
             code = child.run(argv, cwd, output.write, seconds, stop)
         if code is None and not (stop and stop.is_set()):
@@ -116,4 +140,5 @@ def run(
         if code != 0:
             tail = "\n".join(log.read_text().splitlines()[-_TAIL_LINES:])
             return f"{name} failed:\n{tail}"
+        passed(name, time.monotonic() - began)
     return None
