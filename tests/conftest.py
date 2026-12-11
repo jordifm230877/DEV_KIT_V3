@@ -89,6 +89,7 @@ class Project:
 
     def tickets(self) -> Tickets:
         """The project's ticket list, for a test of a piece that is handed it."""
+        (self.root / ".devkit").mkdir(exist_ok=True)
         return keeping.tickets(self.root, self.root / ".devkit")
 
     def merged(self, name: str) -> str | None:

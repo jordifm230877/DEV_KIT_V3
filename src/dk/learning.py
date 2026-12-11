@@ -1,0 +1,59 @@
+"""The lessons a project keeps with its ticket list: which a ticket is given, and what an
+auditor makes of them in its copy.
+
+A composer: it reads and writes the ticket list and the copy of a ticket that draws lessons.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from dk import choosing, lessons
+from dk.tickets import Ticket, Tickets
+from dk.workspace import Workspace
+
+
+@dataclass(frozen=True)
+class Learning:
+    tickets: Tickets
+    workspace: Workspace
+
+    def _kept(self) -> list[str]:
+        return [lesson for lesson, _, _ in self.tickets.lessons()]
+
+    def given(self, ticket: Ticket, role: str) -> str:
+        """What the project's earlier work taught those of a role, for this ticket."""
+        mine = lessons.of(role, self._kept())
+        asked = f"{ticket.title}\n{ticket.spec}"
+        return lessons.told(choosing.nearest(asked, mine, lessons.MOST))
+
+    def _written(self, ticket: Ticket) -> bool:
+        """Whether an auditor has left anything in the ticket's copy."""
+        return self.workspace.begun(ticket.id) and self.workspace.save(ticket.id, ticket.title)
+
+    def begin(self, ticket: Ticket) -> None:
+        """Put the lessons kept where the ticket's auditor finds them. At a later attempt
+        the file is left as the auditor wrote it."""
+        if not self._written(ticket):
+            file = self.workspace.prepare(ticket.id) / lessons.FILE
+            file.parent.mkdir(exist_ok=True)
+            file.write_text("".join(f"{lesson}\n" for lesson in self._kept()))
+
+    def drawn(self, ticket: Ticket) -> tuple[list[str], list[str]]:
+        """The lessons the ticket's auditor adds to those kept, and those it takes out.
+        Neither, where no auditor wrote: a file the project still has is not theirs."""
+        if not self._written(ticket):
+            return [], []
+        return lessons.changed(self.workspace.text(ticket.id, lessons.FILE), self._kept())
+
+    def keep(self, ticket: Ticket) -> None:
+        """Keep what the ticket's auditor drew, and no longer what it took out."""
+        added, gone = self.drawn(ticket)
+        for lesson in gone:
+            self.tickets.unlearn(lesson)
+        for lesson in added:
+            self.tickets.learn(lesson)
+        if added or gone:
+            self.tickets.record(ticket.id, f"kept {len(added)} lessons, took out {len(gone)}")
+        for lesson in gone:  # nothing else remembers one that is taken out
+            self.tickets.record(ticket.id, f"took out: {lesson}")

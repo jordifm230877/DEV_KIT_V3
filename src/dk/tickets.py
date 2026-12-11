@@ -33,6 +33,10 @@ CREATE TABLE IF NOT EXISTS history (
 CREATE TABLE IF NOT EXISTS closed (epic TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS trusted (epic TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS epic (name TEXT PRIMARY KEY, description TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS lesson (
+    id INTEGER PRIMARY KEY, text TEXT NOT NULL UNIQUE, since INTEGER NOT NULL,
+    made TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 """
 _LATER = (
     "worker TEXT NOT NULL DEFAULT ''",
@@ -74,6 +78,12 @@ _ASKED = {
     "described": "SELECT name, description FROM epic",
     "record": "INSERT INTO history (ticket, what) VALUES (?, ?)",
     "history": "SELECT at, what FROM history WHERE ticket = ? ORDER BY id",
+    # A lesson is kept with the place the history had reached, to tell the tickets after it.
+    "learn": "INSERT OR IGNORE INTO lesson (text, since) SELECT ?, coalesce(max(id), 0)"
+    " FROM history",
+    "unlearn": "DELETE FROM lesson WHERE text = ?",
+    "lessons": "SELECT text, since, made FROM lesson ORDER BY id",
+    "reached": "SELECT ticket, max(id) FROM history GROUP BY ticket",
     # Kept by a server; here all that an agent did stays in the file of its work.
     "did": f"SELECT 1 WHERE {' AND '.join(['? IS NOT NULL'] * 9)}",
 }
@@ -146,29 +156,6 @@ class Folder:
         """Tickets advance on several threads; the one connection serves them in turn."""
         with self._one_at_a_time:
             return self._db.execute(_ASKED[what], values).fetchall()
-
-
-def copy(
-    here: Ask, there: Ask, begun: Callable[[int], bool], text: Callable[[int, str], str]
-) -> int:
-    """Write all that the keeper of a list in its folder holds into a server's, which may
-    hold part of it already: every ticket under its number, with its history and what its
-    read-only files say (`text`), and the epics. A ticket `begun` on this computer stays
-    with it. Returns how many tickets there are."""
-    rows = here("all")
-    for number, title, spec, step, tries, note, stop, files, epic, *rest in rows:
-        follows, _, _, left, behaviour, _, _ = rest
-        whole = (number, title, spec, step, tries, note, bool(stop), files, epic, follows, left)
-        there("import", *whole, bool(behaviour), begun(number))
-        there("relate", number, json.dumps(here("history", number)))
-        there("tests", number, json.dumps({name: text(number, name) for name in json.loads(files)}))
-    for (epic,) in here("closed"):
-        there("close", epic)
-    for (epic,) in here("trusted"):
-        there("trust", epic)
-    for name, description in here("described"):
-        there("describe", name, description)
-    return len(rows)
 
 
 class Tickets:
@@ -263,6 +250,21 @@ class Tickets:
     def described(self) -> dict[str, str]:
         """What each epic that has a description is for."""
         return {name: description for name, description in self._ask("described")}
+
+    def learn(self, lesson: str) -> None:
+        """Keep a lesson, as of now; one already kept stays as it was."""
+        self._ask("learn", lesson)
+
+    def unlearn(self, lesson: str) -> None:
+        self._ask("unlearn", lesson)
+
+    def lessons(self) -> list[tuple[str, int, str]]:
+        """Each lesson kept, where the project's history was when it was learnt, and the day."""
+        return [(text, int(since), str(made)[:10]) for text, since, made in self._ask("lessons")]
+
+    def reached(self) -> dict[int, int]:
+        """Where the project's history was when each ticket last had something happen."""
+        return {int(ticket): int(place) for ticket, place in self._ask("reached")}
 
     def record(self, ticket: int, what: str) -> None:
         self._ask("record", ticket, what)

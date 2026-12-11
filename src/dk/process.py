@@ -22,7 +22,7 @@ class Step:
     the rest are done by the program."""
 
     name: str
-    kind: Literal["work", "review", "user", "checks", "merge", "suite"]
+    kind: Literal["work", "review", "user", "checks", "merge", "suite", "store"]
     role: str = ""
     required: bool = False  # a step whose role nobody has is skipped, unless required
     behaviour: bool = False  # about behaviour tests; skipped for a ticket that takes none
@@ -49,7 +49,8 @@ DOCUMENT: tuple[Step, ...] = (
     Step("correct", "work", "documenter", required=True),
     Step("publish", "merge"),
 )
-# So is drawing the lessons of a closed epic: an auditor writes them, a verifier checks them.
+# So is drawing the lessons of a closed epic: an auditor writes them, a verifier checks them,
+# and they are kept with the ticket list, not in the project.
 # Before, where lessons are old enough, a verifier weighs whether each has helped.
 WEIGH = Step("weigh", "review", "verifier")
 LEARN = Step("learn", "work", "auditor", required=True)
@@ -57,7 +58,7 @@ LESSONS: tuple[Step, ...] = (
     WEIGH,
     LEARN,
     Step("confirm", "review", "verifier"),
-    Step("keep", "merge"),
+    Step("keep", "store"),
 )
 
 

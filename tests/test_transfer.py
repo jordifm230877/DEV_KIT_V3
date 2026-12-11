@@ -80,6 +80,15 @@ def test_a_transferred_project_shows_all_it_showed(project: Project, address: st
     assert not (project.root / ".devkit" / "transfer").exists(), "nothing is left to finish"
 
 
+def test_a_transferred_project_keeps_its_lessons(project: Project, address: str) -> None:
+    project.tickets().learn("- [coder] Bow before greeting. Prevents: a stiff greeting. (#1)")
+    before = project.dk("lessons")
+
+    project.dk("transfer", address)
+
+    assert "1. [coder] Bow before greeting." in before and project.dk("lessons") == before
+
+
 def test_a_transferred_project_goes_on_from_the_server(project: Project, address: str) -> None:
     project.dk("transfer", address)
 

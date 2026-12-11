@@ -5,12 +5,12 @@ from __future__ import annotations
 
 import pytest
 from conftest import Project
-from test_lessons import LEARNS, WRITES, told
+from test_lessons import LEARNS, LESSON, WRITES, kept, told
 
 from dk import lessons
 
-OLD = "- Bow before greeting. Prevents: a greeting without a bow. (#1)\n"
-NEW = "- Bow twice. Prevents: a greeting without a bow. (#2, #3)\n"
+OLD = "- [coder] Bow before greeting. Prevents: a greeting without a bow. (#1)\n"
+NEW = "- [coder] Bow twice. Prevents: a greeting without a bow. (#2, #3)\n"
 # A verifier that keeps what it is asked to weigh and answers with what the test names.
 WEIGHS = """
 tools = pathlib.Path(sys.argv[0]).parent
@@ -29,16 +29,16 @@ def two_tickets_are_enough(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def built(project: Project, tickets: int, verdict: str = "approved", **others: str) -> None:
-    """A project that keeps one lesson, learnt on #1, and an epic of merged tickets."""
-    learns = LEARNS.replace(repr("- Bow before greeting. (#1)\n"), repr(NEW))
+    """A project with an epic of merged tickets, which learnt one lesson after the first."""
+    learns = LEARNS.replace(repr(LESSON), repr(NEW))
     team = {"coder": WRITES, "verifier": WEIGHS.replace("VERDICT", verdict), "auditor": learns}
     project.configure(**{**team, **others})
-    (project.root / "docs").mkdir()
-    (project.root / "docs" / "lessons.md").write_text(OLD)
-    project.git("add", "docs")
-    project.git("commit", "-qm", "lessons")
     for number in range(tickets):
         project.dk("add", f"Greet {number}", "--spec", "Say hello.", "--epic", "Manners")
+        if number < 2:  # the lesson is learnt between the first and the others
+            project.dk("run")
+        if not number:
+            project.tickets().learn(OLD.strip())
     project.dk("run")
 
 
@@ -51,8 +51,15 @@ def test_a_lesson_enough_tickets_came_after_is_weighed_by_a_verifier(project: Pr
     assert "#4 written" in said
     brief = told(project, "weigher")
     assert OLD.strip() in brief
-    assert "before: 1 tickets, #1 to #1; after: 2 tickets, #2 to #3" in brief
-    for part in ("show $n", "grep 'rejected the '", "Prevents:", "half", "one of them left out"):
+    assert "before, 1 tickets: 1\n  after, 2 tickets: 2 3\n" in brief
+    for part in (
+        "for n in NUMBERS",
+        "show $n",
+        "grep 'rejected the '",
+        "Prevents:",
+        "half",
+        "one of them left out",
+    ):
         assert part in brief
     for part in ("thrown away", "write nothing outside it"):
         assert part in brief
@@ -71,7 +78,7 @@ def test_the_auditor_is_told_which_lessons_did_not_help(project: Project) -> Non
     for part in ("did not help", "take it out", "Prevents:"):
         assert part in brief
     assert len(brief.split()) < 330
-    assert project.merged("docs/lessons.md") == NEW
+    assert kept(project) == [NEW.strip()]
     assert "Bow before greeting: 1 before, 2 after" in project.dk("show", "4")
 
 
@@ -85,7 +92,7 @@ def test_lessons_that_helped_in_an_epic_without_trouble_ask_nothing_of_the_audit
 
     assert "#4 done  Lessons of Manners" in project.dk("status")
     assert not (project.root.parent / "tools" / "learner.txt").exists()
-    assert project.merged("docs/lessons.md") == OLD
+    assert kept(project) == [OLD.strip()]
 
 
 def test_a_lesson_too_few_tickets_came_after_is_not_weighed(project: Project) -> None:
@@ -109,7 +116,7 @@ def test_a_young_lesson_is_left_alone_while_those_of_the_epic_are_drawn(project:
 
     assert not (project.root.parent / "tools" / "weigher.txt").exists()
     assert "Old enough to weigh" not in told(project, "learner")
-    assert project.merged("docs/lessons.md") == NEW
+    assert kept(project) == [NEW.strip()]
 
 
 def test_a_ticket_given_up_is_not_one_that_came_after(project: Project) -> None:

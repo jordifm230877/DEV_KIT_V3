@@ -63,7 +63,9 @@ time.
 | `briefs` | The short instructions each role receives | — |
 | `audits` | The kinds of audit and what an auditor is told | — |
 | `documents` | What a documenter is asked for and told, and the folders it may write | — |
-| `lessons` | The file of lessons a project keeps and its limit; which lessons are old enough to weigh; what the verifier who weighs them, the auditor who writes them, the verifier who checks them and those who read them are told | — |
+| `lessons` | The form of a lesson and how long it may be; whose a lesson is; which are old enough to weigh; what the verifier who weighs them, the auditor who writes them, the verifier who checks them and those given them are told | — |
+| `choosing` | Which of many lessons a ticket is given: the nearest to what it asks | Know what a lesson is |
+| `learning` | The lessons kept with the ticket list: which a ticket is given, what an auditor finds in its copy and what is kept of what it leaves; a composer | Start anything |
 | `workspace` | A separate copy of the code per ticket; merging; bringing the project from its remote and sending it there | Decide when to merge |
 | `pulls` | Opens, looks at and merges a ticket's pull request on GitHub, through `gh` | Know what a ticket is |
 | `checks` | Runs the project's check commands | Interpret results |
@@ -411,7 +413,7 @@ What the product does now, by subject. How each decision was reached is in Git.
   product does something wrong.
 - A verifier runs no test the checks ran, on the code or on a changed copy: verifiers that
   did took a project's only test container for half an hour per review.
-- A verifier is not told to read the lessons: read by the one who judges, a lesson became
+- A verifier is given no lessons: read by the one who judges, a lesson became
   one more thing to ask for. A tester is, as a coder is: on a real project two lessons
   about behaviour tests saw their rejections grow from 2 to 12 and from 3 to 23, the
   tester never having been told of them.
@@ -477,30 +479,48 @@ What the product does now, by subject. How each decision was reached is in Git.
 - A run that finds nothing to change says in its history which commit it looked at, and
   the night shift counts the project as changed only past it: with no trace, every night
   asked for another run. A computer that does not have that commit documents again.
+- Lessons are kept where the ticket list is, on the server or in the project's folder,
+  and not in Git: each a line, `- [coder] What to do. Prevents: the kind of rejection.
+  (#N, #M)`, of 40 words at most. It begins with whose it is, `[tester]`, `[coder]` or
+  `[tester, coder]`, and ends with the tickets it comes from. A tester or a coder is given
+  those of its role in its task, five at most: with more, the five that share with the
+  ticket the largest part of their words. Nothing limits how many a project keeps: those
+  that do not help are taken out when weighed. `dk lessons` shows them, and
+  `dk lessons --remove N` takes one out. A project that had them in `docs/lessons.md`, as
+  three did, has that file read no more: the user removes it.
 - A closed epic has its lessons drawn, where there is an auditor, if work in it was
   rejected or an agent was blocked or asked: `learn`, `confirm`, `keep`. The auditor, who
-  neither made nor rejected the mistakes, writes three lessons at most to
-  `docs/lessons.md`, one line each with the tickets it comes from; a verifier checks that
-  each happened, is concrete, holds for later tickets and does not clash with `AGENTS.md`.
-  The file may hold 300 words, since every coder reads it first.
+  neither made nor rejected the mistakes, finds the lessons kept in `docs/lessons.md` of
+  its copy and adds three at most; a verifier is told which were added and which taken
+  out, and checks that each added happened, is concrete, is for who could have prevented
+  it, holds for later tickets and does not clash with `AGENTS.md`. `keep` is the
+  program's: it keeps what was added, no longer what was taken out, of which the ticket's
+  history says each, as nothing else remembers it, and throws the copy away. Nothing is
+  merged, so no check runs and no pull request is opened for a lesson. A line that
+  changes is a new lesson. One whose form is wrong or that is too long goes back to the
+  auditor before any verifier is asked.
+- The ticket of an epic's lessons waits for any such ticket not yet finished: four epics
+  closed together once all added to the same lessons, and each starts from those kept.
+  Known and left: a lesson the user takes out while such a ticket is at work comes back
+  with it.
 - A lesson says which kind of rejection it is to prevent (`Prevents: …`), and is weighed
-  once 20 tickets were merged after the last ticket it names: the ticket of an epic's
+  once 20 tickets were merged after it was kept: the ticket of an epic's
   lessons then begins with `weigh`, and is written for that alone when nothing went wrong
   in the epic. A verifier, who did not write the lessons, is given each with the last 20
-  merged tickets and the 20 up to its own, reads what was rejected on them
+  merged tickets and the 20 before it was kept, reads what was rejected on them
   (`dk show N`) and counts the rejections of the lesson's kind. One did not help when
   those after, per ticket, are more than half of those before even with one of them left
   out: a lesson that went from 3 to 2 was named on one doubtful case. What the verifier names is
-  added to the ticket; the auditor takes each out, or writes it again with the later
-  tickets where it happened again, so that it is weighed afresh 20 tickets on. The
+  added to the ticket; the auditor takes each out, or writes it again, and as a new
+  lesson it is weighed afresh 20 tickets on. The
   auditor is asked nothing when nothing went wrong and every lesson helped. A lesson that
   names no kind is weighed by what its words say. 20 and the half were agreed with the
   user on 2026-12-11, to be changed when results are seen.
   While a ticket weighs the lessons, the close of another epic has them weighed no second
-  time: four epics were once closed together. Known to mislead: tickets are counted as
-  after a lesson by their number, so those written before the lesson and built before it
-  was kept count as after, which makes a lesson look worse; it ends when the server keeps
-  each lesson with the day it was written.
+  time: four epics were once closed together. A ticket is after a lesson when the last
+  thing that happened to it did so after the lesson was kept: a lesson is kept with the
+  place the project's history had reached, and no clock is compared. Counted by their
+  number, tickets written before a lesson and built before it counted as after.
 
 ### The night shift
 
@@ -560,15 +580,10 @@ What the product does now, by subject. How each decision was reached is in Git.
      found to help. The whole ticket has run with a stand-in only. Seen there and left:
      the tickets after are the same 20 for every lesson, often one epic, so what is
      counted is as much the kind of epic as the lesson.
-  2. *The server keeps the lessons, and a ticket is given its own.* The file of 300 words
-     is that small because every coder reads all of it. Kept by the server there can be
-     many, and `dk` puts in a coder's task the few nearest to its ticket; the agent is not
-     left to search, as it may not. A lesson carries key words and the parts of the code
-     its tickets touched, which do not depend on how anything was worded. The two pull
-     apart: the more lessons and the narrower, the fewer tickets each one meets, and the
-     harder it is to measure; one that never comes up is taken out.
-     `docs/lessons.md` then goes (agreed on 2026-12-11): the lessons are kept where the
-     ticket list is, on the server or in the project's folder, and are no longer in Git.
+  2. *The lessons are kept with the ticket list, and a ticket is given its own.* Built on
+     2026-12-11, see "Audits, documentation and lessons". The three real projects were
+     given their first lessons by role that day, drawn by one agent each from every
+     rejection the server holds of the project, next to the ones they had.
      How a ticket's lessons are chosen, agreed on 2026-12-11, in two parts. First the
      lessons move and are dealt by role, all of them: a lesson learnt from rejected
      behaviour tests goes to testers, one from rejected work to coders; with the 6 to 13

@@ -97,22 +97,27 @@ def epic_closed(epic: str, project: Path, tickets: Tickets) -> None:
         _learn(epic, project, tickets)
 
 
-def _due(project: Path, tickets: Tickets) -> list[str]:
+def _due(tickets: Tickets) -> list[str]:
     """The lessons the project keeps that are old enough to weigh; none while a ticket
     weighs them, as four epics were once closed together."""
     ends = (process.DONE, process.CANCELLED)
     if any(lessons.WEIGH in one.spec and one.step not in ends for one in tickets.all()):
         return []
-    kept = project / lessons.FILE
-    finished = sorted(one.id for one in tickets.all() if one.epic and one.step == process.DONE)
-    return lessons.due(kept.read_text() if kept.is_file() else "", finished)
+    reached = tickets.reached()
+    finished = [
+        (reached.get(one.id, 0), one.id)
+        for one in tickets.all()
+        if one.epic and one.step == process.DONE
+    ]
+    kept = [(lesson, since) for lesson, since, _ in tickets.lessons()]
+    return lessons.due(kept, [(number, at) for at, number in sorted(finished)])
 
 
 def _learn(epic: str, project: Path, tickets: Tickets) -> None:
     """Write the ticket that draws an epic's lessons and weighs those old enough, unless
     nothing in it went wrong and no lesson is due."""
     title = lessons.title(epic)
-    due = _due(project, tickets)
+    due = _due(tickets)
     troubled = [
         ticket.id
         for ticket in tickets.all()
@@ -122,8 +127,14 @@ def _learn(epic: str, project: Path, tickets: Tickets) -> None:
         print(f"{title}: nothing was rejected, blocked or asked")
         return
     first = process.WEIGH if due else process.LEARN
-    number = tickets.add(title, lessons.wanted(epic, troubled, due), first.name, "", [])
-    print(f"#{number} written; what it learns will join {lessons.FILE}")
+    ends = (process.DONE, process.CANCELLED)  # four epics closed together added to the same
+    ahead = [
+        one.id
+        for one in tickets.all()
+        if process.of(one.step) is process.LESSONS and one.step not in ends
+    ]
+    number = tickets.add(title, lessons.wanted(epic, troubled, due), first.name, "", ahead)
+    print(f"#{number} written; what it learns is kept with the tickets: dk lessons")
 
 
 _PARTS = {"audit": process.AUDIT, "document": process.DOCUMENT}  # the work of a night's part

@@ -213,7 +213,7 @@ class Director:
         work = Unaided(
             self.config, self.tickets, self.workspace, self.stop, self.closed, self._merging
         )
-        own = {"checks": work.check, "suite": work.suite, "merge": work.merge}
+        own = {"checks": work.check, "suite": work.suite, "merge": work.merge, "store": work.keep}
         if step.kind in own:  # the program's own work, for which no agent is taken
             return own[step.kind](ticket, logs)
         return self._assign(step, ticket, position, agent)

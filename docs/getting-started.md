@@ -403,19 +403,23 @@ asked of you, and the epic does not wait for it.
 
 - A ticket `Lessons of EPIC` is written when the epic's tickets include some where work
   was rejected, or an agent was blocked or had to ask. With none, no ticket is written.
-- The auditor reads those tickets and adds three lessons at most to `docs/lessons.md`, or
-  none. Each is one line saying what to do or not to do, which kind of rejection it is to
-  prevent (`Prevents: …`), and the tickets it comes from.
+- The auditor reads those tickets and adds three lessons at most to those the project
+  keeps, or none. Each is one line of 40 words at most saying whose it is (`[tester]`,
+  `[coder]` or both), what to do or not to do, which kind of rejection it is to prevent
+  (`Prevents: …`), and the tickets it comes from.
 - A verifier checks that each lesson happened on the tickets it names, is concrete, and
   neither repeats nor contradicts `AGENTS.md`. What it rejects goes back to the auditor.
-- Testers and coders are told to read the file before every ticket; verifiers are not.
+- Lessons are kept with the ticket list, not in a file of the project. A tester or a
+  coder finds those of its role in its task, five at most: the nearest to the ticket.
+  Verifiers are given none.
 - A lesson is weighed once 20 tickets were merged after it: before the auditor writes, a
   verifier counts the rejections of the lesson's kind on the tickets before and after it.
   One that did not fall to half is named in the ticket, and the auditor takes it out or
   writes it again. The ticket is written for this alone when nothing went wrong in the epic.
 
-The file may hold 300 words: a new lesson in a full file takes the place of an old one.
-It is yours to edit: delete a line you find wrong.
+`dk lessons` shows the lessons kept, each with its place and the day it was kept;
+`dk lessons --remove N` takes out one you find wrong. A project that kept them in
+`docs/lessons.md` no longer has that file read: remove it.
 
 Claude agents started by DevKit keep no notes of their own between jobs; the lessons are
 what the project remembers. Your own Claude sessions are not affected.

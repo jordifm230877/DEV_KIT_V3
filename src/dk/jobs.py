@@ -14,6 +14,7 @@ from pathlib import Path
 from dk import agents, audits, briefs, documents, lessons, shown, spent
 from dk.config import PRINCIPAL as PRINCIPAL
 from dk.config import Agent, Config
+from dk.learning import Learning
 from dk.process import (
     DONE,
     PROCESS,
@@ -173,9 +174,7 @@ class Jobs:
             self._saved(ticket)
         return trouble or Passed()
 
-    def _lessons(self, ticket: Ticket) -> str:
-        """What points an agent at the project's lessons, where it keeps any."""
-        return lessons.READ if self.workspace.text(ticket.id, lessons.FILE) else ""
+    learning = property(lambda self: Learning(self.tickets, self.workspace))
 
     def weigh(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:
         """Have the lessons old enough weighed; those found not to help are added to the ticket."""
@@ -187,27 +186,28 @@ class Jobs:
         return Passed() if isinstance(found, Failed) else found
 
     def learn(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:
-        """Have the lessons of a closed epic drawn; of what the auditor leaves, only their
-        file is kept, and no longer than it may be. Finding none is a job done."""
+        """Have the lessons of a closed epic drawn, from those kept; of what the auditor
+        leaves, only their file is kept. Finding none is a job done."""
         if lessons.idle(ticket.spec):
             return Skipped()
+        self.learning.begin(ticket)
         about = briefs.about(ticket.id, ticket.title, ticket.spec, position.note)
         brief = lessons.brief(about, self.command, briefs.ALWAYS)
         trouble = self._work(agent, brief, ticket, (lessons.FILE,))
-        long = lessons.over(self.workspace.text(ticket.id, lessons.FILE))
-        if trouble or long:
+        added, gone = self.learning.drawn(ticket)
+        if trouble or (long := lessons.wrong(added)):
             return trouble or Failed(long)
-        if not self._saved(ticket):
+        if not added and not gone:
             self.tickets.record(ticket.id, f"{agent.name} found no lesson to keep")
         return Passed()
 
     def confirm(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:
         """Have the lessons checked against what happened, if any were written."""
-        if not self._saved(ticket):
+        added, gone = self.learning.drawn(ticket)
+        if not added and not gone:
             return Skipped()
         about = briefs.about(ticket.id, ticket.title, ticket.spec)
-        base = self.workspace.base(ticket.id)
-        brief = lessons.check(about, base, self.command, briefs.ALWAYS)
+        brief = lessons.check(about, added, gone, self.command, briefs.ALWAYS)
         return self._judge(agent, brief, ticket, "lessons")
 
     def _known(self) -> list[str]:
@@ -234,7 +234,7 @@ class Jobs:
     def specify(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:
         note = self._fresh(ticket, position.note)
         about = (ticket.id, ticket.title, ticket.spec, note, sorted(ticket.protected))
-        brief = briefs.tester(*about, self._lessons(ticket))
+        brief = briefs.tester(*about, self.learning.given(ticket, agent.role))
         outcome = self._produce(agent, brief, ticket, note=note)
         if not isinstance(outcome, Passed):
             return outcome
@@ -251,7 +251,7 @@ class Jobs:
         note = self._fresh(ticket, position.note)
         brief = briefs.coder(
             *(ticket.id, ticket.title, ticket.spec, note, sorted(tests)),
-            *(self.config.quality_rules, self.command, self._lessons(ticket)),
+            *(self.config.quality_rules, self.command, self.learning.given(ticket, agent.role)),
             self._documented(documents.CODED),
         )
         outcome = self._produce(agent, brief, ticket, note=note)

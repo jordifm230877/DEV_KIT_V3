@@ -14,6 +14,7 @@ COMPOSERS = {
     "unaided",
     "epics",
     "keeping",
+    "learning",
     "writing",
     "preflight",
     "upkeep",

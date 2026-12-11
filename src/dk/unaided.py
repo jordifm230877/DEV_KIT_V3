@@ -13,6 +13,7 @@ from pathlib import Path
 
 from dk import briefs, checks, config, pulls
 from dk.config import Config, ConfigError
+from dk.learning import Learning
 from dk.process import (
     CANCELLED,
     PROCESS,
@@ -168,6 +169,12 @@ class Unaided:
             return Waiting("", _LOOK)
         pulls.merge(where, branch)
         return self._landed(ticket)
+
+    def keep(self, ticket: Ticket, logs: Path) -> Outcome:
+        """Keep with the ticket list the lessons an auditor drew; its copy goes."""
+        Learning(self.tickets, self.workspace).keep(ticket)
+        self.workspace.discard(ticket.id)
+        return Passed()
 
     def _landed(self, ticket: Ticket) -> Outcome:
         """The pull request is merged: this computer brings it, and the branch goes."""

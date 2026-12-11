@@ -1,5 +1,6 @@
 """When an epic closes, the auditor draws the lessons of what was rejected, blocked or asked
-in it, the verifier checks them, and they join one short file every coder and verifier reads."""
+in it and the verifier checks them. They are kept where the ticket list is, and those who write
+tests or code are given the ones of their role with each ticket."""
 
 from __future__ import annotations
 
@@ -7,7 +8,7 @@ from conftest import Project
 from test_close_suite import suite
 
 HELLO = "pathlib.Path('greeting.txt').write_text('hello\\n')\nprint('RESULT: done')"
-LESSON = "- Bow before greeting. (#1)\n"
+LESSON = "- [coder] Bow before greeting. Prevents: a greeting without a bow. (#1)\n"
 # A verifier that sends the product back once, and keeps what it is told about lessons.
 REJECTS_ONCE = """
 tools = pathlib.Path(sys.argv[0]).parent
@@ -41,9 +42,18 @@ def told(project: Project, name: str) -> str:
     return (project.root.parent / "tools" / f"{name}.txt").read_text()
 
 
+def kept(project: Project) -> list[str]:
+    """The lessons the project keeps, as `dk lessons` shows them without their place and day."""
+    return ["- " + line.split(". ", 1)[1].rsplit("  ", 1)[0] for line in lessons_shown(project)]
+
+
+def lessons_shown(project: Project) -> list[str]:
+    return [line for line in project.dk("lessons").splitlines() if line[:1].isdigit()]
+
+
 def rejected_once(project: Project, **others: str) -> None:
     """An epic with one ticket, merged after the verifier sent it back once."""
-    project.configure(coder=HELLO, **{"verifier": REJECTS_ONCE, **others})
+    project.configure(**{"coder": HELLO, "verifier": REJECTS_ONCE, **others})
     project.dk("add", "Greet", "--spec", "Say hello.", "--epic", "Manners")
     project.dk("run")
 
@@ -55,9 +65,11 @@ def test_closing_an_epic_has_the_lessons_of_what_went_wrong_in_it_kept(project: 
     project.dk("run")
 
     assert "Manners closed" in said and "#2 written" in said
-    assert project.merged("docs/lessons.md") == LESSON
+    assert kept(project) == [LESSON.strip()]
+    assert project.merged("docs/lessons.md") is None, "no file of them joins the project"
     assert project.merged("README.md") == "demo\n", "only the lessons are kept"
     assert "#2 done  Lessons of Manners" in project.dk("status")
+    assert "kept 1 lessons, took out 0" in project.dk("show", "2")
     assert "rejected the work: it does not bow" in told(project, "looked")
 
 
@@ -69,7 +81,7 @@ def test_the_auditor_is_told_where_to_look_and_how_few_lessons_to_write(project:
 
     brief = told(project, "learner")
     assert "epic Manners" in brief and "#1" in brief
-    for part in ("docs/lessons.md", "at most three", "or none", "AGENTS.md", "300 words"):
+    for part in ("docs/lessons.md", "at most three", "or none", "AGENTS.md", "40 words", "[coder]"):
         assert part in brief
     assert "RESULT: done" in brief and len(brief.split()) < 300
 
@@ -81,7 +93,7 @@ def test_the_verifier_checks_each_lesson_against_what_happened(project: Project)
     project.dk("run")
 
     brief = told(project, "checker")
-    assert "git diff" in brief and "docs/lessons.md" in brief
+    assert f"Added:\n{LESSON}" in brief and "git diff" not in brief
     for part in ("show N", "happened there", "concretely", "AGENTS.md", "more than three"):
         assert part in brief
     assert "RESULT: rejected" in brief and len(brief.split()) < 300
@@ -99,31 +111,94 @@ def test_lessons_the_verifier_rejects_go_back_to_the_auditor(project: Project) -
     project.dk("run")
 
     assert "rejected the lessons: too vague" in told(project, "learner")
-    assert project.merged("docs/lessons.md") == LESSON
+    assert kept(project) == [LESSON.strip()]
 
 
-def test_a_lessons_file_grown_over_its_limit_is_not_kept(project: Project) -> None:
-    """It is read before every ticket: one file of notes had reached 13,500 words."""
-    long = LEARNS.replace(repr(LESSON), repr("- " + "word " * 300 + "\n"))
-    rejected_once(project, auditor=long)
+LONG = "- [coder] " + "word " * 37 + "(#1)\n"  # 40 words: the role and the tickets count
+
+
+def test_a_lesson_longer_than_it_may_be_is_not_kept(project: Project) -> None:
+    """Every agent of its role may be given it with a ticket: a file of notes that nothing
+    held short had reached 13,500 words."""
+    rejected_once(project, auditor=LEARNS.replace(repr(LESSON), repr(LONG.replace("(", "word ("))))
     project.dk("close", "Manners")
 
     project.dk("run")
 
-    assert project.merged("docs/lessons.md") is None
+    assert kept(project) == []
     shown = project.dk("show", "2")
-    assert "docs/lessons.md has 301 words" in shown and "300" in shown
+    assert "has 41 words and may have 40" in shown
     assert "checker.txt" not in [file.name for file in (project.root.parent / "tools").iterdir()]
 
 
-def test_a_lessons_file_just_within_its_limit_is_kept(project: Project) -> None:
-    full = "- " + "word " * 299 + "\n"
-    rejected_once(project, auditor=LEARNS.replace(repr(LESSON), repr(full)))
+def test_a_lesson_just_as_long_as_it_may_be_is_kept(project: Project) -> None:
+    rejected_once(project, auditor=LEARNS.replace(repr(LESSON), repr(LONG)))
     project.dk("close", "Manners")
 
     project.dk("run")
 
-    assert project.merged("docs/lessons.md") == full
+    assert kept(project) == [LONG.strip()]
+
+
+def test_a_lesson_that_does_not_say_whose_it_is_is_not_kept(project: Project) -> None:
+    unowned = LESSON.replace("[coder] ", "")
+    rejected_once(project, auditor=LEARNS.replace(repr(LESSON), repr(unowned)))
+    project.dk("close", "Manners")
+
+    project.dk("run")
+
+    assert kept(project) == []
+    assert "[tester], [coder] or [tester, coder]" in project.dk("show", "2")
+
+
+def test_the_auditor_starts_from_the_lessons_kept_and_what_it_takes_out_goes(
+    project: Project,
+) -> None:
+    old = "- [tester] Curtsy. Prevents: a stiff greeting. (#1)"
+    sees = "pathlib.Path(sys.argv[0]).with_name('given.txt').write_text("
+    sees += "pathlib.Path('docs/lessons.md').read_text())\n"
+    rejected_once(project, auditor=sees + LEARNS)
+    project.tickets().learn(old)
+    project.dk("close", "Manners")
+
+    project.dk("run")
+
+    assert told(project, "given") == old + "\n"
+    assert f"Taken out:\n{old}\n" in told(project, "checker")
+    assert kept(project) == [LESSON.strip()]
+    assert f"took out: {old}" in project.dk("show", "2"), "nothing else remembers it"
+
+
+def test_a_file_of_lessons_left_in_the_project_is_not_read(project: Project) -> None:
+    """Three real projects kept their lessons in `docs/lessons.md` when the list took them."""
+    (project.root / "docs").mkdir()
+    (project.root / "docs" / "lessons.md").write_text("- [coder] Stale. Prevents: x. (#9)\n")
+    project.git("add", "docs")
+    project.git("commit", "-qm", "lessons")
+    keeps = "pathlib.Path(sys.argv[0]).with_suffix('.txt').write_text(prompt)\n"
+    rejected_once(project, coder=keeps + HELLO, auditor="print('RESULT: done')")
+    project.dk("close", "Manners")
+
+    project.dk("run")
+
+    assert kept(project) == [] and "Stale" not in told(project, "coder")
+    assert "found no lesson to keep" in project.dk("show", "2")
+    assert not (project.root.parent / "tools" / "checker.txt").exists(), "nothing to check"
+
+
+def test_the_user_takes_a_lesson_out_by_its_place(project: Project) -> None:
+    project.configure(coder=HELLO)
+    for name in ("Bow", "Curtsy", "Wave"):
+        project.tickets().learn(f"- [coder] {name}. Prevents: x. (#1)")
+
+    said = project.dk("lessons", "--remove", "2")
+
+    assert "Curtsy" in said
+    assert [line[:16] for line in lessons_shown(project)] == [
+        "1. [coder] Bow. ",
+        "2. [coder] Wave.",
+    ]
+    assert "there is no lesson 3" in project.refused("lessons", "--remove", "3")
 
 
 def test_an_auditor_that_finds_no_lesson_ends_it_there(project: Project) -> None:
@@ -185,50 +260,62 @@ def test_lessons_are_drawn_once_the_whole_test_suite_has_passed(project: Project
 
     status = project.dk("status")
     assert "Manners  closed" in status and "#3 done  Lessons of Manners" in status
-    assert project.merged("docs/lessons.md")
+    assert kept(project)
 
 
-def test_coders_are_told_to_read_the_lessons_there_are_and_verifiers_are_not(
-    project: Project,
-) -> None:
-    keeps = "pathlib.Path(sys.argv[0]).with_suffix('.txt').write_text(prompt)\n"
-    writes = keeps + "pathlib.Path('said.txt').write_text(prompt)\nprint('RESULT: done')"
-    project.configure(coder=writes, verifier=keeps + "print('RESULT: approved')")
+KEEPS = "pathlib.Path(sys.argv[0]).with_suffix('.txt').write_text(prompt)\n"
+MINE = "- [coder] Bow before greeting. Prevents: a greeting without a bow. (#1)"
+BOTH = "- [tester, coder] Name the guest. Prevents: a greeting to nobody. (#1)"
+THEIRS = "- [tester] Say what the guest sees. Prevents: a scenario nobody can check. (#1)"
+
+
+def test_a_coder_is_given_the_lessons_of_coders_and_a_verifier_none(project: Project) -> None:
+    writes = KEEPS + "pathlib.Path('said.txt').write_text(prompt)\nprint('RESULT: done')"
+    project.configure(coder=writes, verifier=KEEPS + "print('RESULT: approved')")
     project.dk("add", "Greet", "--spec", "Say hello.")
     project.dk("run")
     before = told(project, "coder") + told(project, "verifier")
-    (project.root / "docs").mkdir()
-    (project.root / "docs" / "lessons.md").write_text(LESSON)
-    project.git("add", "docs")
-    project.git("commit", "-qm", "lessons")
+    for lesson in (MINE, BOTH, THEIRS):
+        project.tickets().learn(lesson)
     project.dk("add", "Bow", "--spec", "Bow.")
 
     project.dk("run")
 
-    assert "lessons.md" not in before, "no words are spent on a file that is not there"
-    assert "Read docs/lessons.md first" in told(project, "coder")
-    assert "lessons.md" not in told(project, "verifier"), "a lesson is not one more demand"
+    assert "taught" not in before, "no words are spent on lessons there are not"
+    brief = told(project, "coder")
+    assert "What earlier work on this project taught:\n" in brief
+    assert "- Bow before greeting. Prevents: a greeting without a bow. (#1)\n" in brief
+    assert "- Name the guest." in brief and "Say what the guest sees" not in brief
+    assert "taught" not in told(project, "verifier"), "a lesson is not one more demand"
 
 
-def test_a_tester_is_told_to_read_the_lessons_too(project: Project) -> None:
+def test_a_tester_is_given_the_lessons_of_testers(project: Project) -> None:
     """Two lessons of a real project were about its behaviour tests, and their rejections
     grew from 2 to 12 and from 3 to 23: the tester who writes them was never told."""
-    keeps = "pathlib.Path(sys.argv[0]).with_suffix('.txt').write_text(prompt)\n"
     writes = "pathlib.Path('features').mkdir()\npathlib.Path('features/a.feature').write_text('')\n"
-    project.configure(coder=HELLO, tester=keeps + writes + "print('RESULT: done')")
-    project.dk("add", "Greet", "--spec", "Say hello.")
-    project.dk("run")
-    before = told(project, "tester")
-    (project.root / "docs").mkdir()
-    (project.root / "docs" / "lessons.md").write_text(LESSON)
-    project.git("add", "docs")
-    project.git("commit", "-qm", "lessons")
+    project.configure(coder=HELLO, tester=KEEPS + writes + "print('RESULT: done')")
+    for lesson in (MINE, BOTH, THEIRS):
+        project.tickets().learn(lesson)
     project.dk("add", "Bow", "--spec", "Bow.")
 
     project.dk("run")
 
-    assert "lessons.md" not in before, "no words are spent on a file that is not there"
-    assert "Read docs/lessons.md first" in told(project, "tester")
+    brief = told(project, "tester")
+    assert "- Say what the guest sees." in brief and "- Name the guest." in brief
+    assert "Bow before greeting" not in brief
+
+
+def test_of_many_lessons_a_ticket_is_given_the_five_nearest_to_it(project: Project) -> None:
+    project.configure(coder=KEEPS + HELLO)
+    far = ["anchor", "ballast", "compass", "deck", "ensign"]
+    for word in (*far, "curtsy"):
+        project.tickets().learn(f"- [coder] Mind the {word}. Prevents: a lost {word}. (#1)")
+    project.dk("add", "Curtsy", "--spec", "Have the guest curtsy.")
+
+    project.dk("run")
+
+    brief = told(project, "coder")
+    assert brief.count("- Mind the ") == 5 and "- Mind the curtsy." in brief
 
 
 # A coder and a verifier for several tickets: each product is sent back once.
@@ -239,10 +326,9 @@ import re
 tools = pathlib.Path(sys.argv[0]).parent
 seen = tools / ('seen-' + re.search(r'Ticket #(\\d+)', prompt)[1])
 if 'lessons' in prompt.splitlines()[0]:
-    diff = re.search(r'git diff .+', prompt)[0].split()
-    added = subprocess.run(diff, capture_output=True, text=True).stdout
+    added = re.search(r'Added:\\n((?:- .+\\n)*)', prompt)[1]
     with (tools / 'added.txt').open('a') as told:
-        told.write(str(sum(line.startswith('+- ') for line in added.splitlines())))
+        told.write(str(len(added.splitlines())))
     print('RESULT: approved')
 elif seen.exists():
     print('RESULT: approved')
@@ -257,7 +343,7 @@ file = pathlib.Path('docs/lessons.md')
 file.parent.mkdir(exist_ok=True)
 old = file.read_text() if file.exists() else ''
 kept = [line for line in old.splitlines() if line[:1] == '-']
-mine = '- Lesson of ' + re.search(r'epic (\\w+)', prompt)[1] + '. (#1)'
+mine = '- [coder] Lesson of ' + re.search(r'epic (\\w+)', prompt)[1] + '. (#1)'
 file.write_text('\\n'.join(dict.fromkeys([*kept, mine])) + '\\n')
 print('RESULT: done')
 """
@@ -265,9 +351,8 @@ print('RESULT: done')
 
 def test_lessons_of_two_epics_closed_together_are_both_kept(project: Project) -> None:
     """On a real project four epics had their lessons drawn at once. Each added to the one
-    file, so the later ones collided; the auditor resolved it, the program then forgot that
-    the project's changes had been taken in, and the same collision came back every time."""
-    project.configure(coder=WRITES, verifier="import subprocess" + REJECTS_EACH_ONCE, auditor=ADDS)
+    file, so the later ones collided. Now each waits for the one before it."""
+    project.configure(coder=WRITES, verifier=REJECTS_EACH_ONCE, auditor=ADDS)
     project.dk("add", "Greet", "--spec", "Say hello.", "--epic", "Manners")
     project.dk("add", "Wave", "--spec", "Wave.", "--epic", "Gestures")
     project.dk("run")
@@ -278,7 +363,7 @@ def test_lessons_of_two_epics_closed_together_are_both_kept(project: Project) ->
 
     status = project.dk("status")
     assert "done  Lessons of Manners" in status and "done  Lessons of Gestures" in status
-    kept = project.merged("docs/lessons.md") or ""
-    assert sorted(kept.splitlines()) == ["- Lesson of Gestures. (#1)", "- Lesson of Manners. (#1)"]
+    both = ["- [coder] Lesson of Gestures. (#1)", "- [coder] Lesson of Manners. (#1)"]
+    assert sorted(kept(project)) == both
     added = told(project, "added")
     assert set(added) == {"1"}, "the verifier is shown the lessons of its own epic alone"

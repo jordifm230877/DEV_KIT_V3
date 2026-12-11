@@ -140,3 +140,18 @@ def show(tickets: Tickets, workspace: Workspace, number: int) -> None:
     if process.waiting(process.PROCESS, position):
         for name in sorted(ticket.protected):
             print(f"\n--- {name}", (workspace.prepare(number) / name).read_text(), sep="\n")
+
+
+def lessons(tickets: Tickets, remove: int | None) -> None:
+    """Show the lessons the project keeps, each with its day; or take out the one at a place."""
+    kept = tickets.lessons()
+    if remove is not None:
+        if not 0 < remove <= len(kept):
+            raise LookupError(f"there is no lesson {remove}: dk lessons shows them")
+        tickets.unlearn(kept[remove - 1][0])
+        print(f"taken out: {kept[remove - 1][0]}")
+        return
+    for place, (lesson, _, made) in enumerate(kept, 1):
+        print(f"{place}. {lesson.removeprefix('- ')}  {made}")
+    if not kept:
+        print("this project keeps no lessons yet: they are drawn when an epic is closed")

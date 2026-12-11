@@ -109,6 +109,8 @@ def parser(audits: list[str], programs: list[str]) -> argparse.ArgumentParser:
     epic.add_argument("name")
     epic.add_argument("--spec", default="", help="its goal, what it includes and what it excludes")
     commands.add_parser("close", help="mark an epic as complete").add_argument("epic")
+    kept = commands.add_parser("lessons", help="show the lessons the project keeps")
+    kept.add_argument("--remove", type=int, metavar="N", help="take out the one at this place")
     commands.add_parser("reopen", help="open a closed epic again").add_argument("epic")
     edit = commands.add_parser("edit", help="rewrite a ticket nobody has worked on yet")
     edit.add_argument("ticket", type=int)

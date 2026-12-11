@@ -10,12 +10,12 @@ import fcntl
 import getpass
 import json
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
 
 from dk import central, config, sending, starter
-from dk.tickets import Folder, Tickets, copy
+from dk.tickets import Ask, Folder, Tickets
 from dk.workspace import Workspace
 
 BUSY = "work is already going on in this project (`dk run`, `dk talk` or `dk night`)"
@@ -108,6 +108,31 @@ def _kept(project: Path, address: str, number: str) -> None:
         settings.write(f"\n[server]\n{said}\n")
 
 
+def _copy(
+    here: Ask, there: Ask, begun: Callable[[int], bool], text: Callable[[int, str], str]
+) -> int:
+    """Write all that the keeper of a list in its folder holds into a server's, which may
+    hold part of it already: every ticket under its number, with its history and what its
+    read-only files say (`text`), and the epics. A ticket `begun` on this computer stays
+    with it. Returns how many tickets there are."""
+    rows = here("all")
+    for number, title, spec, step, tries, note, stop, files, epic, *rest in rows:
+        follows, _, _, left, behaviour, _, _ = rest
+        whole = (number, title, spec, step, tries, note, bool(stop), files, epic, follows, left)
+        there("import", *whole, bool(behaviour), begun(number))
+        there("relate", number, json.dumps(here("history", number)))
+        there("tests", number, json.dumps({name: text(number, name) for name in json.loads(files)}))
+    for (epic,) in here("closed"):
+        there("close", epic)
+    for (epic,) in here("trusted"):
+        there("trust", epic)
+    for name, description in here("described"):
+        there("describe", name, description)
+    for lesson, _, _ in here("lessons"):  # each as learnt now: the history has new places
+        there("learn", lesson)
+    return len(rows)
+
+
 def transfer(project: Path, home: Path, address: str) -> None:
     """Move the list the project keeps in its folder to a server, and have the project go
     on from there. Cut off, it is done again: the server is told the same project, whose
@@ -122,7 +147,7 @@ def transfer(project: Path, home: Path, address: str) -> None:
         number = known.get(address) or central.register(address, project.name)
         begun.write_text(json.dumps({address: number}))
         there = central.Project(address, number)
-        moved = copy(Folder(home / "tickets.db"), there, copies.begun, copies.text)
+        moved = _copy(Folder(home / "tickets.db"), there, copies.begun, copies.text)
         sending.documents(there, project)
         _kept(project, address, number)
         begun.unlink()

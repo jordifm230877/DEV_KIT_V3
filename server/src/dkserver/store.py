@@ -51,6 +51,10 @@ CREATE TABLE IF NOT EXISTS epic (
     project UUID NOT NULL REFERENCES project, name TEXT NOT NULL,
     description TEXT NOT NULL, PRIMARY KEY (project, name)
 );
+CREATE TABLE IF NOT EXISTS lesson (
+    id BIGSERIAL, project UUID NOT NULL REFERENCES project, text TEXT NOT NULL,
+    since BIGINT NOT NULL, made TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (project, text)
+);
 CREATE TABLE IF NOT EXISTS document (
     project UUID NOT NULL REFERENCES project, path TEXT NOT NULL, text TEXT NOT NULL,
     PRIMARY KEY (project, path)
@@ -118,6 +122,13 @@ ASKED = {
     " VALUES (%(p)s, %(1)s, %(2)s, %(by)s)",
     "history": "SELECT to_char(at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'), what"
     " FROM history WHERE project = %(p)s AND ticket = %(1)s ORDER BY id",
+    # A lesson is kept with the place the history had reached, to tell the tickets after it.
+    "learn": "INSERT INTO lesson (project, text, since) SELECT %(p)s, %(1)s,"
+    " coalesce(max(id), 0) FROM history WHERE project = %(p)s ON CONFLICT DO NOTHING",
+    "unlearn": "DELETE FROM lesson WHERE project = %(p)s AND text = %(1)s",
+    "lessons": "SELECT text, since, to_char(made AT TIME ZONE 'UTC', 'YYYY-MM-DD')"
+    " FROM lesson WHERE project = %(p)s ORDER BY id",
+    "reached": "SELECT ticket, max(id) FROM history WHERE project = %(p)s GROUP BY ticket",
     # A list moved here from a project's folder: each ticket under the number it had, and its
     # history with the times it had. Sent again, they take the place of what was sent before.
     "import": "WITH counted AS (UPDATE project SET tickets = GREATEST(tickets, %(1)s)"
