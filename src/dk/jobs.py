@@ -174,7 +174,7 @@ class Jobs:
             self._saved(ticket)
         return trouble or Passed()
 
-    learning = property(lambda self: Learning(self.tickets, self.workspace))
+    learning = property(lambda self: Learning(self.tickets, self.workspace, self.config.lessons))
 
     def weigh(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:
         """Have the lessons old enough weighed; those found not to help are added to the ticket."""

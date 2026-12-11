@@ -64,7 +64,7 @@ time.
 | `audits` | The kinds of audit and what an auditor is told | — |
 | `documents` | What a documenter is asked for and told, and the folders it may write | — |
 | `lessons` | The form of a lesson and how long it may be; whose a lesson is; which are old enough to weigh; what the verifier who weighs them, the auditor who writes them, the verifier who checks them and those given them are told | — |
-| `choosing` | Which of many lessons a ticket is given: the nearest to what it asks | Know what a lesson is |
+| `choosing` | Which of many lessons a ticket is given: the nearest to what it asks, as a small model on the network says (Ollama) or by shared words | Know what a lesson is |
 | `learning` | The lessons kept with the ticket list: which a ticket is given, what an auditor finds in its copy and what is kept of what it leaves; a composer | Start anything |
 | `workspace` | A separate copy of the code per ticket; merging; bringing the project from its remote and sending it there | Decide when to merge |
 | `pulls` | Opens, looks at and merges a ticket's pull request on GitHub, through `gh` | Know what a ticket is |
@@ -483,8 +483,13 @@ What the product does now, by subject. How each decision was reached is in Git.
   and not in Git: each a line, `- [coder] What to do. Prevents: the kind of rejection.
   (#N, #M)`, of 40 words at most. It begins with whose it is, `[tester]`, `[coder]` or
   `[tester, coder]`, and ends with the tickets it comes from. A tester or a coder is given
-  those of its role in its task, five at most: with more, the five that share with the
-  ticket the largest part of their words. Nothing limits how many a project keeps: those
+  those of its role in its task, five at most. With more, a small model on the user's
+  network chooses the five, where `devkit.toml` names one (`[lessons]`, `model` and `at`,
+  the address of its Ollama): it is shown the ticket and the numbered lessons and
+  answers with numbers. What it leaves short, names twice or names beyond the lessons
+  there are is filled with those that share with the ticket the largest part of their
+  words, and so are all five where it does not answer within 30 seconds or no model is
+  named: a ticket never waits for it. Up to five nothing is asked. Nothing limits how many a project keeps: those
   that do not help are taken out when weighed. `dk lessons` shows them, and
   `dk lessons --remove N` takes one out. A project that had them in `docs/lessons.md`, as
   three did, has that file read no more: the user removes it.
@@ -584,14 +589,11 @@ What the product does now, by subject. How each decision was reached is in Git.
      2026-12-11, see "Audits, documentation and lessons". The three real projects were
      given their first lessons by role that day, drawn by one agent each from every
      rejection the server holds of the project, next to the ones they had.
-     How a ticket's lessons are chosen, agreed on 2026-12-11, in two parts. First the
-     lessons move and are dealt by role, all of them: a lesson learnt from rejected
-     behaviour tests goes to testers, one from rejected work to coders; with the 6 to 13
-     lessons a project has, nothing more is needed. Then, once a role has more than about
-     ten, a small model on the user's network chooses three: `nimble:9b-q4_K_M` on Ollama
-     at `http://192.168.1.12:11434`, a fixed address used as it is, the one computer with
+     The model that chooses is `nimble:9b-q4_K_M` on Ollama at
+     `http://192.168.1.12:11434`, a fixed address used as it is, the one computer with
      a card that runs it, open to the local network with no password, which the user
-     accepts. Where it does not answer, what `dk` does instead is not decided.
+     accepts. Five lessons rather than the three of the trial below, and none chosen up
+     to five, so that one lesson more does not take several away.
      Tried on 2026-12-11 on the three real projects: given a ticket a lesson was later
      learnt on, and the lessons to choose from, is that lesson among the three chosen?
 

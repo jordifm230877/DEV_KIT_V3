@@ -412,6 +412,17 @@ asked of you, and the epic does not wait for it.
 - Lessons are kept with the ticket list, not in a file of the project. A tester or a
   coder finds those of its role in its task, five at most: the nearest to the ticket.
   Verifiers are given none.
+- With more than five for a role, a small model on your network can choose them, if
+  `devkit.toml` names one that an Ollama serves:
+
+  ```toml
+  [lessons]
+  model = "nimble:9b-q4_K_M"
+  at = "http://192.168.1.12:11434"
+  ```
+
+  Without it, or when it does not answer, the five are those that share most of their
+  words with the ticket.
 - A lesson is weighed once 20 tickets were merged after it: before the auditor writes, a
   verifier counts the rejections of the lesson's kind on the tickets before and after it.
   One that did not fall to half is named in the ticket, and the auditor takes it out or

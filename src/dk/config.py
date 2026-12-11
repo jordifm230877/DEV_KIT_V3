@@ -50,6 +50,7 @@ class Config:
     files: tuple[str, ...] = ()  # those the settings were read from, from the project's root
     merge: str = DIRECT  # how finished work joins the project: merged here, or `PULL`
     roles: frozenset[str] = frozenset()  # those of the project's team, whatever this computer's
+    lessons: tuple[str, str] = ("", "")  # the model that chooses them, where its Ollama answers
 
     @property
     def only_talks(self) -> bool:
@@ -184,6 +185,10 @@ def load(project: Path) -> Config:
         suite = _commands(listed.pop("epic", {}) if _table(listed, "epic") else {}, {}, parts)
         audit = raw.pop("audit", {})
         raw.pop("server", None)  # read by `server`, before anything else is
+        chooser = raw.pop("lessons", {"model": "", "at": ""})
+        if not isinstance(chooser, dict) or set(chooser) != {"model", "at"}:
+            raise TypeError("[lessons] takes `model` and `at`, where its Ollama answers")
+        raw["lessons"] = (str(chooser["model"]), str(chooser["at"]).rstrip("/"))
         raw |= {"audit_tools": tuple(audit.get("tools", ())), "components": parts}
         raw["audit_whole_at_night"] = audit.get("whole_project_at_night", False)
         if raw.get("merge", DIRECT) not in (DIRECT, PULL):

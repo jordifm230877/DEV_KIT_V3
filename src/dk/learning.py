@@ -17,6 +17,7 @@ from dk.workspace import Workspace
 class Learning:
     tickets: Tickets
     workspace: Workspace
+    model: tuple[str, str] = ("", "")  # the one that chooses lessons, where its Ollama answers
 
     def _kept(self) -> list[str]:
         return [lesson for lesson, _, _ in self.tickets.lessons()]
@@ -25,7 +26,7 @@ class Learning:
         """What the project's earlier work taught those of a role, for this ticket."""
         mine = lessons.of(role, self._kept())
         asked = f"{ticket.title}\n{ticket.spec}"
-        return lessons.told(choosing.nearest(asked, mine, lessons.MOST))
+        return lessons.told(choosing.nearest(asked, mine, lessons.MOST, self.model))
 
     def _written(self, ticket: Ticket) -> bool:
         """Whether an auditor has left anything in the ticket's copy."""
