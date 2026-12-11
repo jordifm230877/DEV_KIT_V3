@@ -109,7 +109,8 @@ function headed(name) {
 }
 
 const PAGES = [[/^ticket\/\d+$/, ticket], [/^doc\/.+$/, documentPage], [/^docs$/, documents],
-  [/^audits$/, audits], [/^work\/[^/]+\/[^/]+$/, work]];
+  [/^audits$/, audits], [/^work\/[^/]+\/[^/]+$/, work],
+  [/^job\/\d+$/, done]];
 
 // What the address asks for, and how to draw the answer. It also says which project the
 // page is in from now on.

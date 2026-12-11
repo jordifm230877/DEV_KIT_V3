@@ -207,6 +207,19 @@ the user's projects have moved; then the one in the folder goes.
   its team, then every few seconds the Markdown files under `docs/` and the last 200 lines
   of each agent's work that changed. The page lists the agents of the computers working now.
   The whole of an agent's work stays on its computer (`dk follow`).
+- **What each agent did is kept.** When a job ends, `dk` sends the server all the agent
+  wrote in it, once, with the ticket, the step, the failed attempts before it, the agent,
+  how long it took, how it answered and what it spent; the server adds the computer and the
+  time. It is for audits and for studying across tickets what went well or wrong, further
+  than the reason of a rejection goes. A job, not the file of an agent, which grows without
+  end and mixes tickets. Of work longer than 800 000 characters the end is kept, with a
+  first line that says how much was left out: the end is where it failed, a request
+  carries ten megabytes and a character can take twelve bytes of it. The longest of 2 412
+  real jobs had 132 368. Nothing is thrown away yet: how much it takes is looked at first.
+  The page of a ticket lists its jobs and leads to each. A server older than `dk` does not
+  know the question and refuses every job, so the server is brought up to date first. A
+  project that keeps its list in its folder sends nothing. Not kept: the output of the
+  checks, which stays under `.devkit/logs/ticket-N/`; its failure is in the ticket's history.
 - **Documents** are drawn by a small Markdown reader of the page's own
   (`pages/markdown.js`), not a library from the web; nothing a document says is run, and a
   link is followed only to the web or to another document. Audit reports are listed apart,
@@ -519,14 +532,6 @@ What the product does now, by subject. How each decision was reached is in Git.
 
 ## Open decisions
 
-- **Open: what the agents did, kept by the server.** Not built. Each attempt of a ticket
-  leaves a file under `.devkit/logs/ticket-N/` on the computer that made it, and the server
-  is given only the last lines of an agent's work, for the page. The user wants the
-  attempts kept by the server: for audits, and so that what went wrong can be studied
-  across tickets, further than the lessons of an epic go now. To be settled when it is
-  built: an attempt is sent once, when it ends, and not the files per agent, which grow
-  without end and mix tickets; one attempt can pass the ten megabytes the nginx in front takes;
-  for how long they are kept.
 - **Open: lessons that are measured, and many of them.** Not built; agreed with the user on
   2026-12-06 as the direction, in this order.
   1. *A lesson is checked after it is written.* Each lesson says which kind of rejection it
@@ -543,8 +548,8 @@ What the product does now, by subject. How each decision was reached is in Git.
      its tickets touched, which do not depend on how anything was worded. The two pull
      apart: the more lessons and the narrower, the fewer tickets each one meets, and the
      harder it is to measure; one that never comes up is taken out.
-  3. *The attempts kept by the server*, above: for audits, and for when studying what
-     went wrong needs more than the reason of a rejection.
+  3. *What each agent did, kept by the server*: built, see "What each agent did is kept".
+     Nothing reads it yet but the page.
 - **Open: a tutorial.** Talked over on 2026-12-09 and left for later: one per project,
   under `docs/tutorial/`, written only when the user asks and then kept true by running
   it whole from nothing at night. Whether a throwaway copy of a Java project can be run

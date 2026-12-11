@@ -7,6 +7,7 @@ step ended. It never decides where the ticket goes next.
 from __future__ import annotations
 
 import threading
+import time
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -78,16 +79,18 @@ class Jobs:
         self.tickets.record(ticket.id, f"{agent.name} started")
         self.tickets.assign(ticket.id, agent.name)
         count, show = spent.counter(agent.program), shown.reader(agent.program)
-        used = [(0, 0)]
+        used, said, began = [(0, 0)], [""], time.monotonic()
+        reply = agents.Reply("unclear")
 
         def plain(line: str) -> str:
             if (now := count(line)) != used[-1]:  # the board shows it as it grows
                 used.append(now)
                 self.tickets.spend(ticket.id, now)
-            return show(line)
+            said.append(show(line))
+            return said[-1]
 
         try:
-            return agents.ask(
+            reply = agents.ask(
                 *(argv, brief, copy, self.log(agent)),
                 (agent.minutes or self.config.agent_minutes) * 60,
                 title=f"#{ticket.id} {ticket.title} ({ticket.step})",
@@ -95,11 +98,14 @@ class Jobs:
                 stop=self.stop,
                 name=agent.name,
             )
+            return reply
         finally:
             if self.workspace.unlock(ticket.id):  # Pi ends outright the Git it started
                 self.tickets.record(ticket.id, f"removed the Git lock {agent.name} left")
             if any(used[-1]):
                 self.tickets.record(ticket.id, f"{agent.name} used {spent.said(used[-1])}")
+            facts = (time.monotonic() - began, reply.kind, reply.text, used[-1], "".join(said))
+            self.tickets.did(ticket, agent.name, *facts)
             self.tickets.assign(ticket.id, "")
 
     def _resumed(

@@ -67,6 +67,13 @@ CREATE TABLE IF NOT EXISTS work (
     project UUID NOT NULL REFERENCES project, computer TEXT NOT NULL, agent TEXT NOT NULL,
     lines TEXT NOT NULL, PRIMARY KEY (project, computer, agent)
 );
+CREATE TABLE IF NOT EXISTS job (
+    id BIGSERIAL PRIMARY KEY, project UUID NOT NULL REFERENCES project,
+    ticket INTEGER NOT NULL, step TEXT NOT NULL, attempt INTEGER NOT NULL, agent TEXT NOT NULL,
+    computer TEXT NOT NULL, ended TIMESTAMPTZ NOT NULL DEFAULT now(), took INTEGER NOT NULL,
+    answer TEXT NOT NULL, said TEXT NOT NULL, spent TEXT NOT NULL, work TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS job_of ON job (project, ticket, id);
 """
 
 _ALL = (
@@ -143,6 +150,14 @@ ASKED = {
     "work": "INSERT INTO work (project, computer, agent, lines)"
     " VALUES (%(p)s, %(by)s, %(1)s, %(2)s)"
     " ON CONFLICT (project, computer, agent) DO UPDATE SET lines = EXCLUDED.lines",
+    # What an agent did in one job, kept whole and never thrown away; and what is read of it.
+    "did": "INSERT INTO job (project, ticket, step, attempt, agent, computer, took, answer,"
+    " said, spent, work) VALUES (%(p)s, %(1)s, %(2)s, %(3)s, %(4)s, %(by)s, %(5)s, %(6)s,"
+    " %(7)s, %(8)s, %(9)s)",
+    "jobs": "SELECT id, step, attempt, agent, computer,"
+    " to_char(ended AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'), took, answer, said, spent"
+    f" FROM job {_ONE.replace('id =', 'ticket =')} %(1)s ORDER BY id",
+    "job": f"SELECT ticket, step, agent, computer, work FROM job {_ONE} %(1)s",
     "worked": "SELECT lines FROM work WHERE project = %(p)s AND computer = %(1)s AND agent = %(2)s",
 }
 

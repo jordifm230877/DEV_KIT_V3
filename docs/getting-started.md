@@ -593,6 +593,11 @@ seconds the Markdown files under `docs/` that changed, as they are in its folder
 last 200 lines of each agent's work; all of an agent's work stays in `.devkit/logs/`. A
 computer that is cut off without ending stays listed as working until it works again.
 
+When a job ends, the computer also sends all the agent wrote in it. The page of a ticket
+lists them under *What the agents did*: who, at which step, how it answered, how long it
+took and what it spent; each leads to the whole of it. Nothing of this is thrown away.
+Bring the server up to date before `dk`: an older server refuses the jobs it is sent.
+
 **Merging by pull request.** With several people on a project, have each ticket merged by a
 pull request on GitHub: `merge = "pull-request"` in `devkit.toml`. This works for a project
 that keeps its own tickets too. It needs `gh`, GitHub's program, signed in (`gh auth login`)

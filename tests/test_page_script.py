@@ -116,6 +116,7 @@ TICKET = {
     "approval": False,
     "tests": [],
     "history": ["2026-11-27 10:00:00  written"],
+    "jobs": [],
 }
 EPIC = {
     "name": "Manners",
@@ -640,3 +641,52 @@ def test_an_agent_on_a_computer_with_an_odd_name_can_still_be_followed() -> None
     shown = page("#/p/p1", board(EPIC, agents=agents))["app"]
 
     assert 'href="#/p/p1/work/my%20laptop/coder-1"' in shown
+
+
+JOB = {
+    "id": 12,
+    "step": "code",
+    "attempt": 0,
+    "agent": "coder-1",
+    "computer": "my laptop",
+    "ended": "2026-11-27 10:06:00",
+    "took": 125,
+    "answer": "done",
+    "said": "",
+    "spent": [0, 0],
+}
+
+
+def test_a_ticket_lists_what_each_agent_did_and_leads_to_all_of_it() -> None:
+    review = {**JOB, "id": 13, "step": "review", "agent": "verifier-1", "answer": "rejected"}
+    review |= {"said": "no <b>tests</b>", "spent": [1500, 30], "took": 0}
+
+    shown = ticket(jobs=[JOB, review])["app"]
+
+    assert (
+        '<h2>What the agents did</h2><ul class="history card">'
+        "<li><time>2026-11-27 10:06:00</time>"
+        '<span><a href="#/p/p1/job/12">coder-1 at code</a> on my laptop: done, 125 s</span></li>'
+        "<li><time>2026-11-27 10:06:00</time>"
+        '<span><a href="#/p/p1/job/13">verifier-1 at review</a> on my laptop: '
+        "rejected: no &lt;b&gt;tests&lt;/b&gt;, 0 s, 1500 tokens in, 30 out</span></li></ul>"
+    ) in shown
+
+
+def test_a_ticket_no_agent_worked_on_says_nothing_of_jobs() -> None:
+    assert "What the agents did" not in ticket()["app"]
+
+
+def test_all_an_agent_wrote_in_a_job_is_shown_as_it_was_written() -> None:
+    work = "$ cargo test\n<b>2 passed</b>\nRESULT: done\n"
+    kept = {"project": "Greeter", "ticket": 7, "step": "code", "agent": "coder-1", "work": work}
+    answers = {"api/p/p1/job/12": {**kept, "computer": "my laptop"}}
+
+    shown = page("#/p/p1/job/12", answers)
+
+    assert shown["where"] == "coder-1 at code on my laptop" and "Greeter" in shown["links"]
+    assert shown["app"] == (
+        '<div class="meta"><span>a job of <a href="#/p/p1/ticket/7">#7</a></span></div>'
+        '<pre class="tail card">$ cargo test\n&lt;b&gt;2 passed&lt;/b&gt;\nRESULT: done\n</pre>'
+    )
+    assert page("#/p/p1/job/13", {})["app"] == '<div class="empty card">no such</div>'

@@ -74,7 +74,12 @@ _ASKED = {
     "described": "SELECT name, description FROM epic",
     "record": "INSERT INTO history (ticket, what) VALUES (?, ?)",
     "history": "SELECT at, what FROM history WHERE ticket = ? ORDER BY id",
+    # Kept by a server; here all that an agent did stays in the file of its work.
+    "did": f"SELECT 1 WHERE {' AND '.join(['? IS NOT NULL'] * 9)}",
 }
+# The characters of a job's work that are sent, its last: a request carries ten megabytes,
+# and a character can take twelve bytes of it. The longest of 2 412 real jobs had 132 368.
+MOST = 800_000
 Ask = Callable[..., list[Any]]  # a question by its name and what it needs; the rows it gives
 
 
@@ -261,6 +266,23 @@ class Tickets:
 
     def record(self, ticket: int, what: str) -> None:
         self._ask("record", ticket, what)
+
+    def did(
+        self,
+        ticket: Ticket,
+        agent: str,
+        took: float,
+        answer: str,
+        said: str,
+        spent: object,
+        work: str,
+    ) -> None:
+        """Keep what an agent did in a job on the ticket: how long it took, how it ended,
+        what the job spent and all it wrote. PostgreSQL refuses a zero byte."""
+        left = len(work) - MOST
+        cut = f"[the first {left} characters of this work were left out]\n" if left > 0 else ""
+        facts = (ticket.id, ticket.step, ticket.attempts, agent, round(took), answer, said)
+        self._ask("did", *facts, json.dumps(spent), f"{cut}{work[-MOST:]}".replace("\0", ""))
 
     def history(self, ticket: int) -> list[str]:
         """What happened to the ticket, each line with its time on this computer's clock."""

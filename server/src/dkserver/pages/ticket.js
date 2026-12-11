@@ -104,6 +104,14 @@ function facts(data) {
     data.waits.length > 0 && h("span", {}, "waits for ", listed(data.waits)));
 }
 
+// One job an agent did on the ticket: how it ended, and the way to all it wrote.
+function job(one) {
+  const spent = one.spent.some(Boolean) ? `, ${one.spent[0]} tokens in, ${one.spent[1]} out` : "";
+  return h("li", {}, h("time", {}, one.ended), h("span", {},
+    h("a", { href: inside(`/job/${one.id}`) }, `${one.agent} at ${one.step}`),
+    ` on ${one.computer}: ${one.answer}${one.said ? `: ${one.said}` : ""}, ${one.took} s${spent}`));
+}
+
 function ticket(data) {
   where.textContent = data.epic || "Without an epic";
   return [
@@ -120,5 +128,7 @@ function ticket(data) {
     h("h2", {}, "What happened"),
     h("ul", { class: "history card" }, data.history.map((line) =>
       h("li", {}, h("time", {}, line.slice(0, 19)), h("span", {}, line.slice(21))))),
+    data.jobs.length > 0 && [h("h2", {}, "What the agents did"),
+      h("ul", { class: "history card" }, data.jobs.map(job))],
   ];
 }

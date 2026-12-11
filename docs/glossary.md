@@ -1,6 +1,7 @@
 # Glossary
 
 - **Agent** — a program driven by a language model that is given one job at a time.
+- **Job** — one run of an agent on a ticket's step, from its brief to its answer. A server keeps all the agent wrote in each.
 - **Agent program** — what an agent runs: Pi, Claude Code or Codex (`program`), or any command given as `command`.
 - **Role** — what an agent is for: coder, verifier, test-writer (`tester`), auditor, documenter, Principal.
 - **Principal** — the agent the user talks with; it explores, writes tickets and reports, and does no work on tickets itself.

@@ -88,6 +88,19 @@ def test_the_board_says_what_a_job_has_spent_so_far(
     assert site("/api/board")["agents"] == [], "nobody once it has ended"
 
 
+@on_a_server
+def test_what_a_job_spent_is_kept_with_what_the_agent_did(
+    project: Project, programs: Programs, site: Site
+) -> None:
+    programs.does("pi", PI + DONE)
+    team(project, "pi", "coder")
+    project.dk("add", "Greet", "--spec", "Say hello.", "--no-behaviour-tests")
+
+    project.dk("run")
+
+    assert [job["spent"] for job in site("/api/ticket/1")["jobs"]] == [[1500, 30]]
+
+
 def test_the_view_in_the_terminal_says_what_a_job_has_spent_so_far(
     project: Project, programs: Programs
 ) -> None:

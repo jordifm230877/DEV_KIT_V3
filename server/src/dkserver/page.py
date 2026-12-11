@@ -18,6 +18,7 @@ from dkserver.store import Store
 
 _REPORT = re.compile(report("(.+)", r"(\d{4}-\d\d-\d\d)"))  # an audit's report: its day, its kind
 _ONE_AT_A_TIME = threading.Lock()  # what an order says is caught as it is printed
+_JOB = ("id", "step", "attempt", "agent", "computer", "ended", "took", "answer", "said", "spent")
 _OVER = (process.DONE, process.CANCELLED)
 
 
@@ -117,11 +118,24 @@ def _ticket(ask: Ask, tickets: Tickets, number: int) -> dict[str, object]:
         "history": tickets.history(ticket.id),
         "approval": process.waiting(process.PROCESS, position),
         "tests": [{"name": name, "text": texts.get(name, "")} for name in sorted(ticket.protected)],
+        "jobs": [
+            dict(zip(_JOB, (*job[:-1], json.loads(job[-1])), strict=True))
+            for job in ask("jobs", number)
+        ],
     }
 
 
+def _job(ask: Ask, number: int) -> dict[str, object]:
+    """All that an agent wrote in one job, and whose job it was."""
+    found = ask("job", number)
+    if not found:
+        raise LookupError(f"there is no job {number}")
+    return dict(zip(("ticket", "step", "agent", "computer", "work"), found[0], strict=True))
+
+
 def _shown(ask: Ask, what: str) -> dict[str, object]:
-    """What the page asks for of one project: `board`, `ticket/N`, or what was written."""
+    """What the page asks for of one project: `board`, `ticket/N`, `job/N` for all an agent
+    wrote in one, or what was written."""
     tickets = Tickets(ask)
     about, _, number = what.partition("/")
     if what == "board":
@@ -130,6 +144,8 @@ def _shown(ask: Ask, what: str) -> dict[str, object]:
         return {"agents": [*_team(ask("teams"), listed)], "epics": [*epics]}
     if about == "ticket" and number.isdigit():
         return _ticket(ask, tickets, int(number))
+    if about == "job" and number.isdigit():
+        return _job(ask, int(number))
     return _written(ask, what)
 
 

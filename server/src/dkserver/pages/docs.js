@@ -49,3 +49,10 @@ function work(data) {
   return [data.lines ? h("pre", { class: "tail card" }, data.lines)
     : empty("It has written nothing yet.")];
 }
+
+// All an agent wrote in one job, as it was written.
+function done(data) {
+  where.textContent = `${data.agent} at ${data.step} on ${data.computer}`;
+  return [h("div", { class: "meta" }, h("span", {}, "a job of ", link(data.ticket))),
+    h("pre", { class: "tail card" }, data.work)];
+}
