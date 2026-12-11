@@ -7,6 +7,8 @@ from __future__ import annotations
 from conftest import Project
 from test_close_suite import suite
 
+from dk import lessons
+
 HELLO = "pathlib.Path('greeting.txt').write_text('hello\\n')\nprint('RESULT: done')"
 LESSON = "- [coder] Bow before greeting. Prevents: a greeting without a bow. (#1)\n"
 # A verifier that sends the product back once, and keeps what it is told about lessons.
@@ -303,6 +305,42 @@ def test_a_tester_is_given_the_lessons_of_testers(project: Project) -> None:
     brief = told(project, "tester")
     assert "- Say what the guest sees." in brief and "- Name the guest." in brief
     assert "Bow before greeting" not in brief
+
+
+def test_the_lessons_a_ticket_was_given_are_shown(project: Project) -> None:
+    """Of many lessons a ticket is given five, so that it came after a lesson no longer says
+    that anybody working on it was told."""
+    writes = "pathlib.Path('features').mkdir()\npathlib.Path('features/a.feature').write_text('')\n"
+    project.configure(
+        coder=WRITES, verifier=REJECTS_EACH_ONCE, tester=writes + "print('RESULT: done')"
+    )
+    project.dk("add", "Greet", "--spec", "Say hello.", "--no-behaviour-tests")
+    project.dk("run")
+    for lesson in (MINE, BOTH, THEIRS):
+        project.tickets().learn(lesson)
+    project.dk("add", "Bow", "--spec", "Bow.", "--no-behaviour-tests")
+    project.dk("add", "Wave", "--spec", "Wave.")
+
+    project.dk("run")
+
+    assert project.dk("lessons", "--given", "1") == "#1 was given no lessons\n"
+    coder = [f"{lesson[2:]}\n" for lesson in (MINE, BOTH)]
+    assert project.dk("lessons", "--given", "2") == "".join(coder), "each once, however often"
+    tester = [f"{lesson[2:]}\n" for lesson in (BOTH, THEIRS)]
+    assert project.dk("lessons", "--given", "3") == "".join(tester), "its code is not begun"
+    assert "there is no ticket #9" in project.refused("lessons", "--given", "9")
+
+
+def test_a_lesson_is_weighed_on_the_last_ten_tickets_given_it_and_twenty_before() -> None:
+    finished = [(number, number) for number in range(1, 61)]
+    given = {(number, "a") for number in range(41, 61, 2)} | {(3, "a"), (30, "a"), (44, "b")}
+
+    assert lessons.due([("a", 30)], finished, given - {(59, "a")}) == []
+    (due,) = lessons.due([("a", 30)], finished, given | {(39, "a")})
+    assert due == (
+        "a\n  before, 20 tickets: " + " ".join(map(str, range(11, 31))) + "\n"
+        "  after, 10 tickets: 41 43 45 47 49 51 53 55 57 59"
+    )
 
 
 def test_of_many_lessons_a_ticket_is_given_the_five_nearest_to_it(project: Project) -> None:

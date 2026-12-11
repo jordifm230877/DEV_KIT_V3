@@ -23,9 +23,12 @@ else:
 UNHELPFUL = "rejected: Bow before greeting: 1 before, 2 after"
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture
 def two_tickets_are_enough(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(lessons, "ENOUGH", 2)
+
+
+pytestmark = pytest.mark.usefixtures("two_tickets_are_enough")
 
 
 def built(project: Project, tickets: int, verdict: str = "approved", **others: str) -> None:
@@ -102,6 +105,22 @@ def test_a_lesson_too_few_tickets_came_after_is_not_weighed(project: Project) ->
 
     assert "nothing was rejected, blocked or asked" in said
     assert "#3" not in project.dk("status")
+
+
+def test_a_ticket_not_given_a_lesson_is_not_one_that_came_after_it(project: Project) -> None:
+    """Of many lessons a ticket is given five: counted on tickets whose agents never saw
+    it, a lesson would be found to help or not by what it had no part in."""
+    project.configure(coder=WRITES, verifier=WEIGHS, auditor=LEARNS)
+    project.dk("add", "Greet 0", "--spec", "Say hello.", "--epic", "Manners")
+    project.dk("run")
+    project.tickets().learn(OLD.strip().replace("[coder]", "[tester]"))  # nobody tests here
+    for number in (1, 2):
+        project.dk("add", f"Greet {number}", "--spec", "Say hello.", "--epic", "Manners")
+    project.dk("run")
+
+    said = project.dk("close", "Manners")
+
+    assert "nothing was rejected, blocked or asked" in said
 
 
 def test_a_young_lesson_is_left_alone_while_those_of_the_epic_are_drawn(project: Project) -> None:

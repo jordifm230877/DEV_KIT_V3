@@ -423,13 +423,14 @@ asked of you, and the epic does not wait for it.
 
   Without it, or when it does not answer, the five are those that share most of their
   words with the ticket.
-- A lesson is weighed once 20 tickets were merged after it: before the auditor writes, a
-  verifier counts the rejections of the lesson's kind on the tickets before and after it.
+- A lesson is weighed once 10 merged tickets were given it: before the auditor writes, a
+  verifier counts the rejections of the lesson's kind on those tickets and on the 20 before it.
   One that did not fall to half is named in the ticket, and the auditor takes it out or
   writes it again. The ticket is written for this alone when nothing went wrong in the epic.
 
 `dk lessons` shows the lessons kept, each with its place and the day it was kept;
-`dk lessons --remove N` takes out one you find wrong. A project that kept them in
+`dk lessons --remove N` takes out one you find wrong, and `dk lessons --given N` shows
+those the tester and the coder of ticket N were given. A project that kept them in
 `docs/lessons.md` no longer has that file read: remove it.
 
 Claude agents started by DevKit keep no notes of their own between jobs; the lessons are

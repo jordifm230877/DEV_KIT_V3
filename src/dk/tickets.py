@@ -170,6 +170,14 @@ class Tickets:
         """Where the project's history was when each ticket last had something happen."""
         return {int(ticket): int(place) for ticket, place in self._ask("reached")}
 
+    def give(self, ticket: int, lesson: str) -> None:
+        """Remember that somebody working on the ticket was told a lesson."""
+        self._ask("give", ticket, lesson)
+
+    def given(self) -> list[tuple[int, str]]:
+        """Each ticket with a lesson somebody working on it was told, in that order."""
+        return [(int(ticket), str(lesson)) for ticket, lesson in self._ask("given")]
+
     def record(self, ticket: int, what: str) -> None:
         self._ask("record", ticket, what)
 

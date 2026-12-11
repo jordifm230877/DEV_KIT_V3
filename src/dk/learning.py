@@ -24,9 +24,13 @@ class Learning:
 
     def given(self, ticket: Ticket, role: str) -> str:
         """What the project's earlier work taught those of a role, for this ticket."""
-        mine = lessons.of(role, self._kept())
+        mine = [lesson for lesson in self._kept() if lessons.of(role, [lesson])]
+        worded = lessons.of(role, mine)
         asked = f"{ticket.title}\n{ticket.spec}"
-        return lessons.told(choosing.nearest(asked, mine, lessons.MOST, self.model))
+        chosen = choosing.nearest(asked, worded, lessons.MOST, self.model)
+        for lesson in chosen:  # a lesson is weighed on the tickets that were given it
+            self.tickets.give(ticket.id, mine[worded.index(lesson)])
+        return lessons.told(chosen)
 
     def _written(self, ticket: Ticket) -> bool:
         """Whether an auditor has left anything in the ticket's copy."""

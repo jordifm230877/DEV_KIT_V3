@@ -142,8 +142,14 @@ def show(tickets: Tickets, workspace: Workspace, number: int) -> None:
             print(f"\n--- {name}", (workspace.prepare(number) / name).read_text(), sep="\n")
 
 
-def lessons(tickets: Tickets, remove: int | None) -> None:
-    """Show the lessons the project keeps, each with its day; or take out the one at a place."""
+def lessons(tickets: Tickets, remove: int | None, given: int | None = None) -> None:
+    """Show the lessons the project keeps, each with its day; or take out the one at a
+    place; or show those that the agents working on a ticket were given."""
+    if given is not None:
+        number = tickets.get(given).id
+        told = [lesson[2:] for ticket, lesson in tickets.given() if ticket == number]
+        print(*(told or [f"#{number} was given no lessons"]), sep="\n")
+        return
     kept = tickets.lessons()
     if remove is not None:
         if not 0 < remove <= len(kept):

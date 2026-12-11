@@ -4,14 +4,15 @@ check and are given them are told. Words only; it starts nothing."""
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 
 FILE = "docs/lessons.md"  # where the auditor finds the lessons kept, and leaves its own
 WORDS = 40  # a lesson's: those of its role may be given it with every ticket
 MOST = 5  # the lessons a ticket is given
 # How the history of a ticket says that its work was sent back, or that an agent stopped.
 TROUBLE = re.compile(r"rejected the |: (blocked|question): ")
-ENOUGH = 20  # finished tickets after a lesson before it is weighed, and those counted each side
+ENOUGH = 10  # finished tickets given a lesson before it is weighed, and those counted after it
+BEFORE = 20  # the finished tickets before a lesson that are counted
 QUIET = "Nothing in it was rejected, blocked or asked."
 WEIGH = "Old enough to weigh, with the finished tickets before and after each:"
 WEIGHED = "lessons weighed"  # what a verifier rejects when some did not help
@@ -71,7 +72,8 @@ You weigh the lessons a project keeps: whether each helped since it was written.
 a copy of the project that is thrown away: write nothing outside it.
 
 {about}
-Those who write tests and code are given the lessons of their role with a ticket. Each is to prevent
+Those who write tests and code are given lessons of their role with a ticket; the tickets
+after a lesson are those it was given with. Each is to prevent
 one kind of rejection: the one it names after `Prevents:`, or what its words say where it
 names none.
 See what reviewers rejected on tickets, with the numbers given under a lesson:
@@ -91,14 +93,20 @@ def title(epic: str) -> str:
     return f"Lessons of {epic}"
 
 
-def due(kept: Sequence[tuple[str, int]], finished: Sequence[tuple[int, int]]) -> list[str]:
-    """The lessons enough tickets came after, each with the tickets to count rejections on.
-    `kept` are the lessons with where the project's history was when each was learnt;
-    `finished` its merged tickets with where it was when each ended, in that order."""
+def due(
+    kept: Sequence[tuple[str, int]],
+    finished: Sequence[tuple[int, int]],
+    given: Collection[tuple[int, str]],
+) -> list[str]:
+    """The lessons enough tickets were given since, each with the tickets to count
+    rejections on. `kept` are the lessons with where the project's history was when each
+    was learnt; `finished` its merged tickets with where it was when each ended, in that
+    order; `given` each ticket with a lesson somebody working on it was told."""
     found = []
     for line, since in kept:
-        before = [number for number, at in finished if at <= since][-ENOUGH:]
-        after = [number for number, at in finished if at > since][-ENOUGH:]
+        before = [number for number, at in finished if at <= since][-BEFORE:]
+        told = [number for number, at in finished if at > since and (number, line) in given]
+        after = told[-ENOUGH:]
         if before and len(after) >= ENOUGH:
             found.append(f"{line}\n  {_span('before', before)}\n  {_span('after', after)}")
     return found

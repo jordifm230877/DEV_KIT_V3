@@ -29,6 +29,9 @@ CREATE TABLE IF NOT EXISTS lesson (
     id INTEGER PRIMARY KEY, text TEXT NOT NULL UNIQUE, since INTEGER NOT NULL,
     made TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+CREATE TABLE IF NOT EXISTS given (
+    ticket INTEGER NOT NULL, text TEXT NOT NULL, PRIMARY KEY (ticket, text)
+);
 """
 _LATER = (
     "worker TEXT NOT NULL DEFAULT ''",
@@ -76,6 +79,8 @@ _ASKED = {
     "unlearn": "DELETE FROM lesson WHERE text = ?",
     "lessons": "SELECT text, since, made FROM lesson ORDER BY id",
     "reached": "SELECT ticket, max(id) FROM history GROUP BY ticket",
+    "give": "INSERT OR IGNORE INTO given (ticket, text) VALUES (?, ?)",
+    "given": "SELECT ticket, text FROM given ORDER BY rowid",
     # Kept by a server; here all that an agent did stays in the file of its work.
     "did": f"SELECT 1 WHERE {' AND '.join(['? IS NOT NULL'] * 9)}",
 }

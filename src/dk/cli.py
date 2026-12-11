@@ -265,7 +265,7 @@ def _execute(args: argparse.Namespace) -> None:
         "epic": lambda: epics.describe(tickets, args.name, args.spec),
         "close": lambda: _close(args.epic, project, tickets),
         "reopen": lambda: epics.reopen(tickets, args.epic),
-        "lessons": lambda: views.lessons(tickets, args.remove),
+        "lessons": lambda: views.lessons(tickets, args.remove, args.given),
         "edit": lambda: _edit(args, project, tickets),
         "trust": lambda: epics.trust(tickets, args.epic, not args.withdraw),
         "approve": lambda: orders.decide(

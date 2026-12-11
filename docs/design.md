@@ -510,18 +510,26 @@ What the product does now, by subject. How each decision was reached is in Git.
   Known and left: a lesson the user takes out while such a ticket is at work comes back
   with it.
 - A lesson says which kind of rejection it is to prevent (`Prevents: …`), and is weighed
-  once 20 tickets were merged after it was kept: the ticket of an epic's
+  once 10 merged tickets were given it: the ticket of an epic's
   lessons then begins with `weigh`, and is written for that alone when nothing went wrong
-  in the epic. A verifier, who did not write the lessons, is given each with the last 20
-  merged tickets and the 20 before it was kept, reads what was rejected on them
+  in the epic. A verifier, who did not write the lessons, is given each with the last 10
+  merged tickets that were given it and the 20 merged before it was kept, reads what was rejected on them
   (`dk show N`) and counts the rejections of the lesson's kind. One did not help when
   those after, per ticket, are more than half of those before even with one of them left
   out: a lesson that went from 3 to 2 was named on one doubtful case. What the verifier names is
   added to the ticket; the auditor takes each out, or writes it again, and as a new
-  lesson it is weighed afresh 20 tickets on. The
+  lesson it is weighed afresh 10 tickets on. The
   auditor is asked nothing when nothing went wrong and every lesson helped. A lesson that
-  names no kind is weighed by what its words say. 20 and the half were agreed with the
+  names no kind is weighed by what its words say. The half was agreed with the
   user on 2026-12-11, to be changed when results are seen.
+- Which lessons the tester and the coder of a ticket were given is kept with the ticket
+  list, each once, and `dk lessons --given N` shows them. A lesson is weighed on those
+  tickets only: since a ticket is given five of many, the tickets merged after a lesson
+  were mostly never told it, and it would have been found to help or not by what it had
+  no part in. They are not put in the ticket's history, where a lesson that speaks of a
+  rejection would be counted as one. 10 in place of 20 was agreed with the user on
+  2026-12-12: a lesson of fourteen reaches about one ticket in three, and one that does
+  not help would have stayed for sixty.
   While a ticket weighs the lessons, the close of another epic has them weighed no second
   time: four epics were once closed together. A ticket is after a lesson when the last
   thing that happened to it did so after the lesson was kept: a lesson is kept with the
@@ -584,8 +592,9 @@ What the product does now, by subject. How each decision was reached is in Git.
      documentation and lessons". The weighing was tried by hand on 2026-12-11 with a real
      project's verifier and its 13 lessons, writing nothing to its list: three named, ten
      found to help. The whole ticket has run with a stand-in only. Seen there and left:
-     the tickets after are the same 20 for every lesson, often one epic, so what is
-     counted is as much the kind of epic as the lesson.
+     the tickets after were the same 20 for every lesson, often one epic, so what was
+     counted was as much the kind of epic as the lesson. Since 2026-12-12 they are the
+     tickets given the lesson.
   2. *The lessons are kept with the ticket list, and a ticket is given its own.* Built on
      2026-12-11, see "Audits, documentation and lessons". The three real projects were
      given their first lessons by role that day, drawn by one agent each from every

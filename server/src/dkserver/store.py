@@ -55,6 +55,10 @@ CREATE TABLE IF NOT EXISTS lesson (
     id BIGSERIAL, project UUID NOT NULL REFERENCES project, text TEXT NOT NULL,
     since BIGINT NOT NULL, made TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (project, text)
 );
+CREATE TABLE IF NOT EXISTS given (
+    id BIGSERIAL, project UUID NOT NULL REFERENCES project, ticket INTEGER NOT NULL,
+    text TEXT NOT NULL, PRIMARY KEY (project, ticket, text)
+);
 CREATE TABLE IF NOT EXISTS document (
     project UUID NOT NULL REFERENCES project, path TEXT NOT NULL, text TEXT NOT NULL,
     PRIMARY KEY (project, path)
@@ -129,6 +133,9 @@ ASKED = {
     "lessons": "SELECT text, since, to_char(made AT TIME ZONE 'UTC', 'YYYY-MM-DD')"
     " FROM lesson WHERE project = %(p)s ORDER BY id",
     "reached": "SELECT ticket, max(id) FROM history WHERE project = %(p)s GROUP BY ticket",
+    "give": "INSERT INTO given (project, ticket, text) VALUES (%(p)s, %(1)s, %(2)s)"
+    " ON CONFLICT DO NOTHING",
+    "given": "SELECT ticket, text FROM given WHERE project = %(p)s ORDER BY id",
     # A list moved here from a project's folder: each ticket under the number it had, and its
     # history with the times it had. Sent again, they take the place of what was sent before.
     "import": "WITH counted AS (UPDATE project SET tickets = GREATEST(tickets, %(1)s)"
