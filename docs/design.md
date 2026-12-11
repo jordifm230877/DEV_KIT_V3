@@ -63,7 +63,7 @@ time.
 | `briefs` | The short instructions each role receives | — |
 | `audits` | The kinds of audit and what an auditor is told | — |
 | `documents` | What a documenter is asked for and told, and the folders it may write | — |
-| `lessons` | The file of lessons a project keeps and its limit; what the auditor who writes them, the verifier who checks them and those who read them are told | — |
+| `lessons` | The file of lessons a project keeps and its limit; which lessons are old enough to weigh; what the verifier who weighs them, the auditor who writes them, the verifier who checks them and those who read them are told | — |
 | `workspace` | A separate copy of the code per ticket; merging; bringing the project from its remote and sending it there | Decide when to merge |
 | `pulls` | Opens, looks at and merges a ticket's pull request on GitHub, through `gh` | Know what a ticket is |
 | `checks` | Runs the project's check commands | Interpret results |
@@ -481,6 +481,23 @@ What the product does now, by subject. How each decision was reached is in Git.
   `docs/lessons.md`, one line each with the tickets it comes from; a verifier checks that
   each happened, is concrete, holds for later tickets and does not clash with `AGENTS.md`.
   The file may hold 300 words, since every coder reads it first.
+- A lesson says which kind of rejection it is to prevent (`Prevents: …`), and is weighed
+  once 20 tickets were merged after the last ticket it names: the ticket of an epic's
+  lessons then begins with `weigh`, and is written for that alone when nothing went wrong
+  in the epic. A verifier, who did not write the lessons, is given each with the last 20
+  merged tickets and the 20 up to its own, reads what was rejected on them
+  (`dk show N`) and counts the rejections of the lesson's kind. One did not help when
+  those after, per ticket, are more than half of those before. What the verifier names is
+  added to the ticket; the auditor takes each out, or writes it again with the later
+  tickets where it happened again, so that it is weighed afresh 20 tickets on. The
+  auditor is asked nothing when nothing went wrong and every lesson helped. A lesson that
+  names no kind is weighed by what its words say. 20 and the half were agreed with the
+  user on 2026-12-11, to be changed when results are seen.
+  While a ticket weighs the lessons, the close of another epic has them weighed no second
+  time: four epics were once closed together. Known to mislead: tickets are counted as
+  after a lesson by their number, so those written before the lesson and built before it
+  was kept count as after, which makes a lesson look worse; it ends when the server keeps
+  each lesson with the day it was written.
 
 ### The night shift
 
@@ -532,15 +549,10 @@ What the product does now, by subject. How each decision was reached is in Git.
 
 ## Open decisions
 
-- **Open: lessons that are measured, and many of them.** Not built; agreed with the user on
+- **Open: lessons that are measured, and many of them.** Agreed with the user on
   2026-12-06 as the direction, in this order.
-  1. *A lesson is checked after it is written.* Each lesson says which kind of rejection it
-     is to prevent; rejections are counted before and after, and a lesson that did not help
-     is taken out or written again. This is what was once done by hand, for the lessons a
-     verifier is no longer told to read (see Reviews). It needs no more than the reasons of
-     the rejections, which the ticket history already holds. Few reviews mislead: a lesson
-     is not judged until enough came after it, and only on a clear difference. The one who
-     judges a lesson is not the one who wrote it.
+  1. *A lesson is checked after it is written*: built on 2026-12-11, see "Audits,
+     documentation and lessons". Proved with a stand-in only, not with a real model.
   2. *The server keeps the lessons, and a ticket is given its own.* The file of 300 words
      is that small because every coder reads all of it. Kept by the server there can be
      many, and `dk` puts in a coder's task the few nearest to its ticket; the agent is not
@@ -548,8 +560,15 @@ What the product does now, by subject. How each decision was reached is in Git.
      its tickets touched, which do not depend on how anything was worded. The two pull
      apart: the more lessons and the narrower, the fewer tickets each one meets, and the
      harder it is to measure; one that never comes up is taken out.
+     `docs/lessons.md` then goes (agreed on 2026-12-11): the lessons are kept where the
+     ticket list is, on the server or in the project's folder, and are no longer in Git.
   3. *What each agent did, kept by the server*: built, see "What each agent did is kept".
      Nothing reads it yet but the page.
+  4. *Advice*: a lesson drawn from what went well rather than from a rejection. Agreed on
+     2026-12-11: it has the form of a lesson, is kept with them, and says what it is to
+     improve (a kind of rejection, or the attempts a ticket takes), so that it is weighed
+     as a lesson is; one that cannot say is not kept. After the lessons, once the server
+     holds some weeks of what agents did, which is where the reason of a success is.
 - **Open: a tutorial.** Talked over on 2026-12-09 and left for later: one per project,
   under `docs/tutorial/`, written only when the user asks and then kept true by running
   it whole from nothing at night. Whether a throwaway copy of a Java project can be run

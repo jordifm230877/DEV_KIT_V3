@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from dk import audits, config, documents, jobs, lessons, process
+from dk import audits, config, documents, lessons, process
 from dk.tickets import Ticket, Tickets
 from dk.workspace import Workspace
 
@@ -50,7 +50,7 @@ def audit(kind: str, note: str, project: Path, tickets: Tickets, component: str 
     only = audits.only(component, named[component]) if component else ""
     spec = "\n".join(filter(None, (audits.AUDITS[kind], only, note)))
     number = tickets.add(title, spec, process.AUDIT[0].name, "", [])
-    print(f"#{number} written; its report will be {jobs.report(title)}")
+    print(f"#{number} written; its report will be {audits.report(title)}")
 
 
 def _audit_title(kind: str, component: str = "") -> str:
@@ -93,22 +93,36 @@ def epic_closed(epic: str, project: Path, tickets: Tickets) -> None:
             if ticket.epic == epic and ticket.step == process.DONE
         ]
         _document(documents.closed(epic, built), tickets)
-    if _staffed(project, process.LESSONS):
-        _learn(epic, tickets)
+    if process.LEARN.role in config.load(project).roles:
+        _learn(epic, project, tickets)
 
 
-def _learn(epic: str, tickets: Tickets) -> None:
-    """Write the ticket that draws an epic's lessons, unless nothing in it went wrong."""
+def _due(project: Path, tickets: Tickets) -> list[str]:
+    """The lessons the project keeps that are old enough to weigh; none while a ticket
+    weighs them, as four epics were once closed together."""
+    ends = (process.DONE, process.CANCELLED)
+    if any(lessons.WEIGH in one.spec and one.step not in ends for one in tickets.all()):
+        return []
+    kept = project / lessons.FILE
+    finished = sorted(one.id for one in tickets.all() if one.epic and one.step == process.DONE)
+    return lessons.due(kept.read_text() if kept.is_file() else "", finished)
+
+
+def _learn(epic: str, project: Path, tickets: Tickets) -> None:
+    """Write the ticket that draws an epic's lessons and weighs those old enough, unless
+    nothing in it went wrong and no lesson is due."""
     title = lessons.title(epic)
+    due = _due(project, tickets)
     troubled = [
         ticket.id
         for ticket in tickets.all()
         if ticket.epic == epic and any(map(lessons.TROUBLE.search, tickets.history(ticket.id)))
     ]
-    if not troubled:
+    if not troubled and not due:
         print(f"{title}: nothing was rejected, blocked or asked")
         return
-    number = tickets.add(title, lessons.wanted(epic, troubled), process.LESSONS[0].name, "", [])
+    first = process.WEIGH if due else process.LEARN
+    number = tickets.add(title, lessons.wanted(epic, troubled, due), first.name, "", [])
     print(f"#{number} written; what it learns will join {lessons.FILE}")
 
 
@@ -157,7 +171,7 @@ def _nightly_audits(project: Path, tickets: Tickets, workspace: Workspace) -> No
         if unfinished:
             print(f"{title}: #{unfinished[0]} is still unfinished")
         elif not workspace.changed_since(
-            jobs.report(title, jobs.EVERY_DAY), within=parts.get(part, ())
+            audits.report(title, audits.EVERY_DAY), within=parts.get(part, ())
         ):
             print(f"{title}: nothing changed since its last report")
         else:

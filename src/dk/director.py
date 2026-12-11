@@ -236,6 +236,7 @@ class Director:
         jobs |= {
             "document": work.document,
             "correct": work.correct,
+            "weigh": work.weigh,
             "learn": work.learn,
             "confirm": work.confirm,
         }

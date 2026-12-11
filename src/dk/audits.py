@@ -2,6 +2,17 @@
 
 from __future__ import annotations
 
+from datetime import date
+
+EVERY_DAY = "????-??-??"  # as the day of a report: the pattern of those of every day
+
+
+def report(title: str, day: object = None) -> str:
+    """Where in the project the report of an audit with this title is written, today's
+    unless `day` says another."""
+    return f"docs/audits/{day or date.today()}-{title.lower().replace(' ', '-')}.md"
+
+
 _AUDITOR = """\
 You audit a project, in a throwaway copy: build, run and measure freely. Only your
 report is kept.

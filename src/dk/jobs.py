@@ -9,7 +9,6 @@ from __future__ import annotations
 import threading
 import time
 from dataclasses import dataclass
-from datetime import date
 from pathlib import Path
 
 from dk import agents, audits, briefs, documents, lessons, shown, spent
@@ -41,15 +40,6 @@ def _unclear(agent: Agent, reply: agents.Reply) -> Lost:
         return Lost(f"{agent.name} was {reply.text}, {limit}; what it had done is kept")
     last = f"; it last said: {reply.text}" if reply.text else ""
     return Lost(f"{agent.name} ended without a clear answer{last}")
-
-
-EVERY_DAY = "????-??-??"  # as the day of a report: the pattern of those of every day
-
-
-def report(title: str, day: object = None) -> str:
-    """Where in the project the report of an audit with this title is written, today's
-    unless `day` says another."""
-    return f"docs/audits/{day or date.today()}-{title.lower().replace(' ', '-')}.md"
 
 
 def label(agent: Agent) -> str:
@@ -187,9 +177,20 @@ class Jobs:
         """What points an agent at the project's lessons, where it keeps any."""
         return lessons.READ if self.workspace.text(ticket.id, lessons.FILE) else ""
 
+    def weigh(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:
+        """Have the lessons old enough weighed; those found not to help are added to the ticket."""
+        about = briefs.about(ticket.id, ticket.title, ticket.spec)
+        brief = lessons.weigh(about, self.command, briefs.ALWAYS)
+        found = self._judge(agent, brief, ticket, lessons.WEIGHED)
+        if isinstance(found, Failed):
+            self.tickets.amend(ticket.id, found.reason)
+        return Passed() if isinstance(found, Failed) else found
+
     def learn(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:
         """Have the lessons of a closed epic drawn; of what the auditor leaves, only their
         file is kept, and no longer than it may be. Finding none is a job done."""
+        if lessons.idle(ticket.spec):
+            return Skipped()
         about = briefs.about(ticket.id, ticket.title, ticket.spec, position.note)
         brief = lessons.brief(about, self.command, briefs.ALWAYS)
         trouble = self._work(agent, brief, ticket, (lessons.FILE,))
@@ -219,13 +220,15 @@ class Jobs:
 
     def audit(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:
         """Have the project looked over; of what the auditor leaves, only its report is kept."""
-        where = report(ticket.title)
+        where = audits.report(ticket.title)
         about = briefs.about(ticket.id, ticket.title, ticket.spec, position.note) + briefs.LONG
         tools = self.config.audit_tools
         brief = audits.brief(about, where, tools, self.command, self._known(), briefs.ALWAYS)
         outcome = self._produce(agent, brief, ticket, where)
         if isinstance(outcome, Passed):  # the earlier reports are in Git for who wants them
-            self.workspace.supersede(ticket.id, report(ticket.title, EVERY_DAY), where)
+            self.workspace.supersede(
+                ticket.id, audits.report(ticket.title, audits.EVERY_DAY), where
+            )
         return outcome
 
     def specify(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:

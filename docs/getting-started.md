@@ -404,10 +404,15 @@ asked of you, and the epic does not wait for it.
 - A ticket `Lessons of EPIC` is written when the epic's tickets include some where work
   was rejected, or an agent was blocked or had to ask. With none, no ticket is written.
 - The auditor reads those tickets and adds three lessons at most to `docs/lessons.md`, or
-  none. Each is one line saying what to do or not to do, with the tickets it comes from.
+  none. Each is one line saying what to do or not to do, which kind of rejection it is to
+  prevent (`Prevents: …`), and the tickets it comes from.
 - A verifier checks that each lesson happened on the tickets it names, is concrete, and
   neither repeats nor contradicts `AGENTS.md`. What it rejects goes back to the auditor.
 - Coders are told to read the file before every ticket; verifiers are not.
+- A lesson is weighed once 20 tickets were merged after it: before the auditor writes, a
+  verifier counts the rejections of the lesson's kind on the tickets before and after it.
+  One that did not fall to half is named in the ticket, and the auditor takes it out or
+  writes it again. The ticket is written for this alone when nothing went wrong in the epic.
 
 The file may hold 300 words: a new lesson in a full file takes the place of an old one.
 It is yours to edit: delete a line you find wrong.

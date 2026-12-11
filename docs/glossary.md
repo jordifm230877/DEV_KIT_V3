@@ -44,7 +44,9 @@
 - **Documenter** — the role of the agent that keeps the project's documentation in step with its code.
 - **Documentation run** — one job of the documenter (`dk document`, closing an epic, or the night shift); only what it leaves in `docs/technical/` and `docs/howto/`, and what it corrects in `README.md` and `AGENTS.md`, is kept. One asked for by the user or the night shift goes through all the documentation; the one that follows the close of an epic documents that epic.
 - **Going over** — the second step of a documentation run (`correct`): the documenter rewrites what it just wrote where a machine's habits show, without changing what it says.
-- **Lesson** — one line of `docs/lessons.md`: what to do or not to do in this project, with the tickets it was learnt on; drawn by the auditor when an epic closes, checked by a verifier, read by coders before every ticket.
+- **Lesson** — one line of `docs/lessons.md`: what to do or not to do in this project, the kind of rejection it is to prevent, and the tickets it was learnt on; drawn by the auditor when an epic closes, checked by a verifier, read by coders before every ticket.
+- **Weighing** — the step `weigh`: a verifier counts the rejections a lesson was to prevent on the tickets before and after it, once 20 were merged after; one that did not help is taken out or written again.
+- **Advice** — a lesson drawn from what went well rather than from a rejection. Not built.
 - **Night shift** — `dk night`: the audits that have something new to look at, a documentation run when one is due, then the unfinished tickets.
 - **Part of the night shift** — `audit`, `document` or `tickets`: `dk night PART` does that work alone, and each part may start by itself at times of its own.
 - **Work on the whole project** — an audit, a documentation run or the lessons of an epic; one computer does it at a time.

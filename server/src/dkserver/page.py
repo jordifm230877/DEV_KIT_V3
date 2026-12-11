@@ -11,7 +11,8 @@ from collections.abc import Collection, Iterator
 from typing import Any
 
 from dk import orders, process, spent
-from dk.jobs import PRINCIPAL, report
+from dk.audits import report
+from dk.jobs import PRINCIPAL
 from dk.tickets import Ask, Ticket, Tickets
 from dk.views import kind
 from dkserver.store import Store

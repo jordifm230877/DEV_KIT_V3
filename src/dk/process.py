@@ -50,8 +50,12 @@ DOCUMENT: tuple[Step, ...] = (
     Step("publish", "merge"),
 )
 # So is drawing the lessons of a closed epic: an auditor writes them, a verifier checks them.
+# Before, where lessons are old enough, a verifier weighs whether each has helped.
+WEIGH = Step("weigh", "review", "verifier")
+LEARN = Step("learn", "work", "auditor", required=True)
 LESSONS: tuple[Step, ...] = (
-    Step("learn", "work", "auditor", required=True),
+    WEIGH,
+    LEARN,
     Step("confirm", "review", "verifier"),
     Step("keep", "merge"),
 )
