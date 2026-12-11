@@ -233,8 +233,8 @@ class Jobs:
 
     def specify(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:
         note = self._fresh(ticket, position.note)
-        earlier = sorted(ticket.protected)
-        brief = briefs.tester(ticket.id, ticket.title, ticket.spec, note, earlier)
+        about = (ticket.id, ticket.title, ticket.spec, note, sorted(ticket.protected))
+        brief = briefs.tester(*about, self._lessons(ticket))
         outcome = self._produce(agent, brief, ticket, note=note)
         if not isinstance(outcome, Passed):
             return outcome

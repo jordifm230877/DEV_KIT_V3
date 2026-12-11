@@ -52,7 +52,9 @@ def test_a_lesson_enough_tickets_came_after_is_weighed_by_a_verifier(project: Pr
     brief = told(project, "weigher")
     assert OLD.strip() in brief
     assert "before: 1 tickets, #1 to #1; after: 2 tickets, #2 to #3" in brief
-    for part in ("show $n", "grep 'rejected the '", "Prevents:", "half", "Change no file"):
+    for part in ("show $n", "grep 'rejected the '", "Prevents:", "half", "one of them left out"):
+        assert part in brief
+    for part in ("thrown away", "write nothing outside it"):
         assert part in brief
     assert "RESULT: approved" in brief and "RESULT: rejected" in brief
     assert len(brief.split()) < 300

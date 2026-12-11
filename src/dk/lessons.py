@@ -62,16 +62,18 @@ RESULT: rejected: <which lessons must go or change, and why>
 _LESSON = re.compile(r"^- .*\(#\d+(, #\d+)*\)\s*$")
 _WEIGHER = """\
 You weigh the lessons a project keeps: whether each helped since it was written. You are in
-a copy of the project. Change no file: it would be thrown away.
+a copy of the project that is thrown away: write nothing outside it.
 
 {about}
-Coders read the lessons before every ticket. Each is to prevent one kind of rejection:
-the one it names after `Prevents:`, or what its words say where it names none.
+Those who write tests and code read the lessons before every ticket. Each is to prevent
+one kind of rejection: the one it names after `Prevents:`, or what its words say where it
+names none.
 See what reviewers rejected on the tickets from #A to #B:
 `for n in $(seq A B); do {command} show $n | grep 'rejected the '; done`
 For each lesson above count the rejections of its kind on its tickets before, and on its
 tickets after. It did not help if those after, for each ticket, are more than half of those
-before. Count what was rejected for the reason the lesson gives, not what looks like it.
+before even with one of them left out: one doubtful case decides nothing.
+Count what was rejected for the reason the lesson gives, not what looks like it.
 
 End your reply with exactly one of these lines:
 RESULT: approved

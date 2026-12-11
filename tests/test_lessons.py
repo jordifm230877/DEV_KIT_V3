@@ -188,7 +188,9 @@ def test_lessons_are_drawn_once_the_whole_test_suite_has_passed(project: Project
     assert project.merged("docs/lessons.md")
 
 
-def test_coders_alone_are_told_to_read_the_lessons_there_are(project: Project) -> None:
+def test_coders_are_told_to_read_the_lessons_there_are_and_verifiers_are_not(
+    project: Project,
+) -> None:
     keeps = "pathlib.Path(sys.argv[0]).with_suffix('.txt').write_text(prompt)\n"
     writes = keeps + "pathlib.Path('said.txt').write_text(prompt)\nprint('RESULT: done')"
     project.configure(coder=writes, verifier=keeps + "print('RESULT: approved')")
@@ -206,6 +208,27 @@ def test_coders_alone_are_told_to_read_the_lessons_there_are(project: Project) -
     assert "lessons.md" not in before, "no words are spent on a file that is not there"
     assert "Read docs/lessons.md first" in told(project, "coder")
     assert "lessons.md" not in told(project, "verifier"), "a lesson is not one more demand"
+
+
+def test_a_tester_is_told_to_read_the_lessons_too(project: Project) -> None:
+    """Two lessons of a real project were about its behaviour tests, and their rejections
+    grew from 2 to 12 and from 3 to 23: the tester who writes them was never told."""
+    keeps = "pathlib.Path(sys.argv[0]).with_suffix('.txt').write_text(prompt)\n"
+    writes = "pathlib.Path('features').mkdir()\npathlib.Path('features/a.feature').write_text('')\n"
+    project.configure(coder=HELLO, tester=keeps + writes + "print('RESULT: done')")
+    project.dk("add", "Greet", "--spec", "Say hello.")
+    project.dk("run")
+    before = told(project, "tester")
+    (project.root / "docs").mkdir()
+    (project.root / "docs" / "lessons.md").write_text(LESSON)
+    project.git("add", "docs")
+    project.git("commit", "-qm", "lessons")
+    project.dk("add", "Bow", "--spec", "Bow.")
+
+    project.dk("run")
+
+    assert "lessons.md" not in before, "no words are spent on a file that is not there"
+    assert "Read docs/lessons.md first" in told(project, "tester")
 
 
 # A coder and a verifier for several tickets: each product is sent back once.

@@ -408,7 +408,7 @@ asked of you, and the epic does not wait for it.
   prevent (`Prevents: …`), and the tickets it comes from.
 - A verifier checks that each lesson happened on the tickets it names, is concrete, and
   neither repeats nor contradicts `AGENTS.md`. What it rejects goes back to the auditor.
-- Coders are told to read the file before every ticket; verifiers are not.
+- Testers and coders are told to read the file before every ticket; verifiers are not.
 - A lesson is weighed once 20 tickets were merged after it: before the auditor writes, a
   verifier counts the rejections of the lesson's kind on the tickets before and after it.
   One that did not fall to half is named in the ticket, and the auditor takes it out or

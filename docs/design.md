@@ -412,7 +412,9 @@ What the product does now, by subject. How each decision was reached is in Git.
 - A verifier runs no test the checks ran, on the code or on a changed copy: verifiers that
   did took a project's only test container for half an hour per review.
 - A verifier is not told to read the lessons: read by the one who judges, a lesson became
-  one more thing to ask for.
+  one more thing to ask for. A tester is, as a coder is: on a real project two lessons
+  about behaviour tests saw their rejections grow from 2 to 12 and from 3 to 23, the
+  tester never having been told of them.
 - Where there is a documenter, a verifier rejects nothing over `docs/technical/` and
   `docs/howto/`, which are the documenter's.
 - There a coder is told to correct in those folders what its change makes wrong and to
@@ -487,7 +489,8 @@ What the product does now, by subject. How each decision was reached is in Git.
   in the epic. A verifier, who did not write the lessons, is given each with the last 20
   merged tickets and the 20 up to its own, reads what was rejected on them
   (`dk show N`) and counts the rejections of the lesson's kind. One did not help when
-  those after, per ticket, are more than half of those before. What the verifier names is
+  those after, per ticket, are more than half of those before even with one of them left
+  out: a lesson that went from 3 to 2 was named on one doubtful case. What the verifier names is
   added to the ticket; the auditor takes each out, or writes it again with the later
   tickets where it happened again, so that it is weighed afresh 20 tickets on. The
   auditor is asked nothing when nothing went wrong and every lesson helped. A lesson that
@@ -552,7 +555,11 @@ What the product does now, by subject. How each decision was reached is in Git.
 - **Open: lessons that are measured, and many of them.** Agreed with the user on
   2026-12-06 as the direction, in this order.
   1. *A lesson is checked after it is written*: built on 2026-12-11, see "Audits,
-     documentation and lessons". Proved with a stand-in only, not with a real model.
+     documentation and lessons". The weighing was tried by hand on 2026-12-11 with a real
+     project's verifier and its 13 lessons, writing nothing to its list: three named, ten
+     found to help. The whole ticket has run with a stand-in only. Seen there and left:
+     the tickets after are the same 20 for every lesson, often one epic, so what is
+     counted is as much the kind of epic as the lesson.
   2. *The server keeps the lessons, and a ticket is given its own.* The file of 300 words
      is that small because every coder reads all of it. Kept by the server there can be
      many, and `dk` puts in a coder's task the few nearest to its ticket; the agent is not

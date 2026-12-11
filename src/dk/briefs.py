@@ -61,7 +61,7 @@ If one of them is wrong, do not change it: answer blocked and say why.
 _TESTER = """\
 You write behaviour tests. The current directory is your copy of the project.
 
-{ticket}{note}
+{ticket}{note}{lessons}
 Describe the behaviour this ticket asks for as Gherkin scenarios, in .feature files
 where this project keeps them: its AGENTS.md says where, or else under features/.
 Read the project's scenarios first: write none for what one already checks,
@@ -187,10 +187,13 @@ def _notes(note: str) -> str:
     return _NOTE.format(note=note) if note else ""
 
 
-def tester(ticket: int, title: str, spec: str, note: str, earlier: list[str]) -> str:
+def tester(
+    ticket: int, title: str, spec: str, note: str, earlier: list[str], lessons: str = ""
+) -> str:
     mine = _MINE.format(files=", ".join(earlier)) if earlier else ""
+    about = _ticket(ticket, title, spec)
     return _TESTER.format(
-        ticket=_ticket(ticket, title, spec), note=_notes(note), mine=mine, always=ALWAYS
+        ticket=about, note=_notes(note), lessons=lessons, mine=mine, always=ALWAYS
     )
 
 
