@@ -569,6 +569,30 @@ What the product does now, by subject. How each decision was reached is in Git.
      harder it is to measure; one that never comes up is taken out.
      `docs/lessons.md` then goes (agreed on 2026-12-11): the lessons are kept where the
      ticket list is, on the server or in the project's folder, and are no longer in Git.
+     How a ticket's lessons are chosen, agreed on 2026-12-11, in two parts. First the
+     lessons move and are dealt by role, all of them: a lesson learnt from rejected
+     behaviour tests goes to testers, one from rejected work to coders; with the 6 to 13
+     lessons a project has, nothing more is needed. Then, once a role has more than about
+     ten, a small model on the user's network chooses three: `nimble:9b-q4_K_M` on Ollama
+     at `http://192.168.1.12:11434`, a fixed address used as it is, the one computer with
+     a card that runs it, open to the local network with no password, which the user
+     accepts. Where it does not answer, what `dk` does instead is not decided.
+     Tried on 2026-12-11 on the three real projects: given a ticket a lesson was later
+     learnt on, and the lessons to choose from, is that lesson among the three chosen?
+
+     | Lessons to choose from | Questions | Model | Shared words | Chance |
+     |---|---|---|---|---|
+     | Of the role, 4 to 7 | 57 | 79% | 72% | 56% |
+     | Of the project, 6 to 13 | 109 | 66% | 53% | 38% |
+     | Of three projects together, 26 | 109 | 42% | 26% | 12% |
+
+     It is the first chosen 40%, 36% and 22% of the times, twice as often as by shared
+     words. A question takes under two seconds. The answer is held to numbers of lessons
+     there are, one said twice counts once, and too few are filled by shared words:
+     left free, 14 answers of 275 came short and one repeated a lesson. The figures are
+     low by what is counted: another lesson that would have helped is a miss, and many
+     mistakes cannot be told from what a ticket asks. Three projects together are easier
+     than one with 26 lessons would be.
   3. *What each agent did, kept by the server*: built, see "What each agent did is kept".
      Nothing reads it yet but the page.
   4. *Advice*: a lesson drawn from what went well rather than from a rejection. Agreed on
