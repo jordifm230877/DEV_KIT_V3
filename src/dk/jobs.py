@@ -11,7 +11,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from dk import agents, audits, briefs, documents, lessons, shown, spent
+from dk import agents, audits, briefs, checks, documents, lessons, shown, spent
 from dk.config import PRINCIPAL as PRINCIPAL
 from dk.config import Agent, Config
 from dk.learning import Learning
@@ -222,8 +222,8 @@ class Jobs:
         """Have the project looked over; of what the auditor leaves, only its report is kept."""
         where = audits.report(ticket.title)
         about = briefs.about(ticket.id, ticket.title, ticket.spec, position.note) + briefs.LONG
-        tools = self.config.audit_tools
-        brief = audits.brief(about, where, tools, self.command, self._known(), briefs.ALWAYS)
+        tools, timed = self.config.audit_tools, checks.times(self.tickets.said(checks.TOOK))
+        brief = audits.brief(about, where, tools, self.command, self._known(), briefs.ALWAYS, timed)
         outcome = self._produce(agent, brief, ticket, where)
         if isinstance(outcome, Passed):  # the earlier reports are in Git for who wants them
             self.workspace.supersede(

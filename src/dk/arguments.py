@@ -71,6 +71,9 @@ def parser(audits: list[str], programs: list[str]) -> argparse.ArgumentParser:
                 "part", nargs="?", default="", choices=NIGHT, help="only this part of it; else all"
             )
             command.add_argument(
+                "kinds", nargs="*", choices=audits, help="of `audit`: only these kinds of audit"
+            )
+            command.add_argument(
                 "--at", default="", help='start it by itself, as a crontab line: "30 2 * * 6"'
             )
             command.add_argument("--off", action="store_true", help="no longer start it by itself")

@@ -40,7 +40,7 @@
 - **Protected** — a behaviour-test file the user approved; the program puts it back if a coder changes it.
 - **Without behaviour tests** — a ticket written, accepted or sent on with `--no-behaviour-tests` because it changes nothing a user of the product can see; it goes to the coder with no test-writer.
 - **Auditor** — the role of the agent that carries out audits and draws lessons.
-- **Audit** — a look over the whole project, or one component, for security, performance or how well its tests protect it; it leaves a report in `docs/audits/` and changes nothing else.
+- **Audit** — a look over the whole project, or one component, for security, performance, how well its tests protect it, how its code could be smaller (`code`) or how its tests could take less time (`suite`); it leaves a report in `docs/audits/` and changes nothing else.
 - **Documenter** — the role of the agent that keeps the project's documentation in step with its code.
 - **Documentation run** — one job of the documenter (`dk document`, closing an epic, or the night shift); only what it leaves in `docs/technical/` and `docs/howto/`, and what it corrects in `README.md` and `AGENTS.md`, is kept. One asked for by the user or the night shift goes through all the documentation; the one that follows the close of an epic documents that epic.
 - **Going over** — the second step of a documentation run (`correct`): the documenter rewrites what it just wrote where a machine's habits show, without changing what it says.
@@ -48,7 +48,7 @@
 - **Weighing** — the step `weigh`: a verifier counts the rejections a lesson was to prevent on the tickets before it and on those given it, once 10 of these were merged; one that did not help is taken out or written again.
 - **Advice** — a lesson drawn from what went well rather than from a rejection. Not built.
 - **Night shift** — `dk night`: the audits that have something new to look at, a documentation run when one is due, then the unfinished tickets.
-- **Part of the night shift** — `audit`, `document` or `tickets`: `dk night PART` does that work alone, and each part may start by itself at times of its own.
+- **Part of the night shift** — `audit`, `document` or `tickets`: `dk night PART` does that work alone, and each part may start by itself at times of its own. `dk night audit KIND...` is the audits of those kinds alone, with times of their own.
 - **Work on the whole project** — an audit, a documentation run or the lessons of an epic; one computer does it at a time.
 - **Board** — the view that redraws itself (`dk status --watch`, the `status` tab, a project on the page): what each agent is doing and the unfinished tickets.
 - **Tab** — a Herdr tab that shows one agent's work as it happens; nothing typed there reaches the agent.

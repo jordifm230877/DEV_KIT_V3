@@ -143,6 +143,22 @@ def test_each_part_of_the_night_shift_has_times_of_its_own(
     ]
 
 
+def test_kinds_of_audit_have_times_of_their_own(project: Project, timers: Timers) -> None:
+    project.configure(coder=HELLO, auditor="print('RESULT: done')")
+
+    project.dk("night", "audit", "security", "--at", "30 2 * * *")
+    said = project.dk("night", "audit", "code", "suite", "--at", "0 3 * * 6")
+
+    assert "(audit code suite)" in said and "`dk night audit code suite --off`" in said
+    assert '"night" "audit" "code" "suite"' in timers.unit("service", "audit-code-suite")
+    assert project.dk("night", "--list").splitlines() == [
+        "audit code suite 0 3 * * 6",
+        "audit security 30 2 * * *",
+    ]
+    project.dk("night", "audit", "code", "suite", "--off")
+    assert project.dk("night", "--list").splitlines() == ["audit security 30 2 * * *"]
+
+
 def test_one_part_can_be_taken_away_and_the_others_stay(project: Project, timers: Timers) -> None:
     project.configure(coder=HELLO, auditor="print('RESULT: done')")
     project.dk("night", "audit", "--at", "30 2 * * 6")

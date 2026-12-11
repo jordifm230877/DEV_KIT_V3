@@ -340,6 +340,9 @@ What the product does now, by subject. How each decision was reached is in Git.
   a ticket whose work changed a file within them. A file within nobody's paths has every
   check run, as a check left out lets a fault through. The history says which ran and which
   were left out.
+- The history of a ticket says how long each check that passed took (`checks took: unit
+  192 s`), and so does the close of an epic for its whole suite: a real suite came to take
+  over an hour and nothing kept said which check, or since when.
 - A ticket's work is checked by its own copy of `devkit.toml`, since that is what joins the
   project with it; a ticket that changes a settings file has that said in its history.
 - `devkit.toml` may `include` other settings files. What two files both set is refused,
@@ -426,7 +429,7 @@ What the product does now, by subject. How each decision was reached is in Git.
 
 ### Audits, documentation and lessons
 
-- An audit (`dk audit security|performance|tests [COMPONENT]`) is carried like a ticket with
+- An audit (`dk audit security|performance|tests|code|suite [COMPONENT]`) is carried like a ticket with
   its own steps, `audit` then `report`: an `auditor` builds, runs and measures in a
   throwaway copy, and only its report is kept, in `docs/audits/`. It fixes nothing. The
   user chose this over a security or performance reviewer on every ticket.
@@ -434,7 +437,20 @@ What the product does now, by subject. How each decision was reached is in Git.
   project audited every night kept 39 reports, close to half of all it had to read. The
   page therefore shows the last report of each audit, not how they changed.
 - The audit of the tests breaks the code on purpose and tries the unusual and the wrong
-  (empty, huge or malformed input, limits, failures halfway, cancelling, time-outs).
+  (empty, huge or malformed input, limits, failures halfway, cancelling, time-outs). It
+  asks for the cheapest test that would notice, as the audit of the suite looks the other
+  way: every night it asked for more tests, and the suites of the three real projects grew
+  slow, one to over an hour.
+- The audit of the code (`code`) looks for what would make it smaller for the same
+  behaviour: code nothing uses or written twice, what an earlier design left, functions
+  that do too much. A change of design needs a recent change it made hard; taste is not a
+  finding.
+- The audit of the suite (`suite`) looks for where the time of the tests goes and is told
+  what the checks took on the tickets, so that it need not run a slow suite to know. It
+  looks first at what is set up again for every test, at behaviour tests a unit test would
+  replace, at tests alike, and at what could run only when an epic closes or only when its
+  paths changed. A test is proposed for removal only with proof: the code it guards
+  broken, and the other test that then fails named.
 - The project lists the tools an audit should have (`[audit] tools`), since a list inside
   DevKit would go stale; the auditor recommends tools at the end of its report, and
   `dk check` names those listed and not installed.
@@ -542,6 +558,8 @@ What the product does now, by subject. How each decision was reached is in Git.
   tickets. It has three parts, `audit`, `document` and `tickets`: `dk night PART` writes
   and carries out the work of that part alone, so that a night of audits does not set the
   coders to work. The lessons of an epic and the close of one go with `tickets`.
+  `dk night audit KIND...` writes the audits of those kinds alone, and has times of its
+  own: with five kinds, each proposing two tickets, not all are wanted every night.
 - `--at "30 2 * * 6"` has the system start the night shift, or the part named, at the
   times a crontab line gives (systemd timers, or launchd on macOS); `--off` ends that and
   `--list` says what is set. The times are those of one computer and are kept only in the

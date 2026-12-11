@@ -7,7 +7,7 @@ ticket list. It starts nothing.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from dk import audits, config, documents, lessons, process
@@ -158,18 +158,26 @@ def nights_own(part: str) -> Callable[[Ticket], bool]:
     return lambda ticket: not part or process.of(ticket.step) not in apart
 
 
-def night(project: Path, tickets: Tickets, workspace: Workspace, part: str = "") -> None:
-    """Write what the night shift, or the one `part` of it, has to do: the audits, then a
-    documentation run where one is due."""
+def night(
+    project: Path,
+    tickets: Tickets,
+    workspace: Workspace,
+    part: str = "",
+    kinds: Sequence[str] = (),
+) -> None:
+    """Write what the night shift, or the one `part` of it, has to do: the audits, of
+    these `kinds` or of all, then a documentation run where one is due."""
     night_staffed(project, part)
     if part in ("", "audit"):
-        _nightly_audits(project, tickets, workspace)
+        _nightly_audits(project, tickets, workspace, kinds or tuple(audits.AUDITS))
     if part in ("", "document"):
         _nightly_documentation(project, tickets, workspace)
 
 
-def _nightly_audits(project: Path, tickets: Tickets, workspace: Workspace) -> None:
-    """An audit of every kind, except one still unfinished or one whose last report the
+def _nightly_audits(
+    project: Path, tickets: Tickets, workspace: Workspace, kinds: Sequence[str]
+) -> None:
+    """An audit of each of these kinds, except one still unfinished or one whose last report the
     project has not changed since.
 
     Where the project names components, each is audited apart, and the whole only if the
@@ -177,7 +185,7 @@ def _nightly_audits(project: Path, tickets: Tickets, workspace: Workspace) -> No
     settings = config.load(project)
     parts = settings.components
     whole = [""] if settings.audit_whole_at_night or not parts else []
-    for kind, part in ((kind, part) for kind in audits.AUDITS for part in (*parts, *whole)):
+    for kind, part in ((kind, part) for kind in kinds for part in (*parts, *whole)):
         title = _audit_title(kind, part)
         unfinished = _unfinished(tickets, title)
         if unfinished:

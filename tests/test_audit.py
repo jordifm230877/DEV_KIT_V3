@@ -3,6 +3,7 @@ nothing, and leaves a report for the user to decide on."""
 
 from __future__ import annotations
 
+import re
 from datetime import date
 
 from conftest import Project
@@ -64,6 +65,56 @@ def test_a_performance_auditor_is_told_to_measure(project: Project) -> None:
     assert "Measure" in told and "slow" in told
     assert "secrets" not in told
     assert report("performance") in told
+
+
+def test_a_tests_auditor_asks_for_the_cheapest_test_that_would_notice(project: Project) -> None:
+    told = brief(project, "tests")
+
+    assert "cheapest test" in told and "unit test before a behaviour test" in told
+
+
+def test_a_code_auditor_looks_for_what_would_make_the_code_smaller(project: Project) -> None:
+    told = brief(project, "code")
+
+    for part in ("fewer classes, functions and lines", "nothing uses", "written twice"):
+        assert part in told
+    assert "matter of taste" in told and "how much each proposal would take out" in told
+    assert report("code") in told and len(told.split()) < 330
+
+
+def test_a_suite_auditor_is_told_what_the_checks_took_and_proves_what_it_removes(
+    project: Project,
+) -> None:
+    seen = "pathlib.Path(sys.argv[0]).with_name('brief.txt').write_text(prompt)\n"
+    each = "pathlib.Path(prompt.split('Ticket #')[1][0] + '.txt').write_text('hello\\n')\n"
+    project.configure(coder=each + "print('RESULT: done')", auditor=seen + AUDITS)
+    for title in ("Greet", "Bow"):
+        project.dk("add", title, "--spec", "Say hello.", "--no-behaviour-tests")
+    project.dk("run")
+
+    project.dk("audit", "suite")
+    project.dk("run")
+
+    told = (project.root.parent / "tools" / "brief.txt").read_text()
+    assert re.search(r"\nunit: usually \d+ s, at most \d+ s, of 2 timed\n", told)
+    for part in ("could be shared", "a unit test would cover", "close of an epic", "`paths`"):
+        assert part in told
+    assert "only with proof" in told and "name the other test" in told
+    assert report("suite") in told and len(told.split()) < 380
+
+
+def test_only_who_audits_the_time_of_the_tests_is_told_what_the_checks_took(
+    project: Project,
+) -> None:
+    project.configure(coder=HELLO)
+    project.dk("add", "Greet", "--spec", "Say hello.", "--no-behaviour-tests")
+    project.dk("run")
+
+    assert "usually" not in brief(project, "security")
+
+
+def test_a_suite_auditor_of_a_project_with_no_check_timed_is_told_none(project: Project) -> None:
+    assert "What the checks took" not in brief(project, "suite")
 
 
 def test_an_audit_needs_an_auditor(project: Project) -> None:
@@ -178,7 +229,7 @@ def test_an_audit_of_the_tests_breaks_the_code_to_see_whether_they_notice(projec
         assert case in told, "what no ticket asks anyone to try"
     assert "Name each such case that has no test" in told
     assert "secrets" not in told and report("tests") in told
-    assert len(told.split()) < 300
+    assert len(told.split()) < 330
 
 
 def test_an_auditor_proposes_tickets_for_what_matters_most(project: Project) -> None:

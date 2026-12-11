@@ -21,7 +21,7 @@ report.parent.mkdir(parents=True, exist_ok=True)
 report.write_text(f'# Findings\\n{seen}\\n')
 print('RESULT: done')
 """
-KINDS = ("security", "performance", "tests")
+KINDS = ("security", "performance", "tests", "code", "suite")
 
 
 def report(kind: str) -> str:
@@ -35,7 +35,7 @@ def test_a_night_shift_carries_out_every_kind_of_audit(project: Project) -> None
 
     for kind in KINDS:
         assert project.merged(report(kind)) == "# Findings\n[]\n"
-    assert project.dk("status").count("done") == 3
+    assert project.dk("status").count("done") == len(KINDS)
 
 
 def test_a_project_that_did_not_change_is_not_audited_again(project: Project) -> None:
@@ -44,8 +44,8 @@ def test_a_project_that_did_not_change_is_not_audited_again(project: Project) ->
 
     said = project.dk("night")
 
-    assert said.count("nothing changed since its last report") == 3
-    assert len(project.dk("status").splitlines()) == 3
+    assert said.count("nothing changed since its last report") == len(KINDS)
+    assert len(project.dk("status").splitlines()) == len(KINDS)
 
 
 def test_a_project_that_changed_is_audited_again(project: Project) -> None:
@@ -58,7 +58,7 @@ def test_a_project_that_changed_is_audited_again(project: Project) -> None:
     project.dk("night")
 
     assert project.merged(report("tests")) == "# Findings\n['new.txt']\n"
-    assert len(project.dk("status").splitlines()) == 6
+    assert len(project.dk("status").splitlines()) == 2 * len(KINDS)
 
 
 def test_an_audit_that_waits_for_the_user_is_not_written_twice(project: Project) -> None:
@@ -68,7 +68,7 @@ def test_an_audit_that_waits_for_the_user_is_not_written_twice(project: Project)
     said = project.dk("night")
 
     assert "Security audit: #1 is still unfinished" in said
-    assert len(project.dk("status").splitlines()) == 3
+    assert len(project.dk("status").splitlines()) == len(KINDS)
 
 
 def test_a_night_shift_also_goes_on_with_unfinished_tickets(project: Project) -> None:
@@ -99,7 +99,9 @@ def test_beside_work_already_going_on_a_night_shift_only_writes_its_audits(
         refused = project.refused("run") + project.refused("talk")
 
     assert "already going on" in said and refused.count("already going on") == 2
-    assert project.dk("status").count("audit  ") == 3, "written, left for the work going on"
+    assert project.dk("status").count("audit  ") == len(KINDS), (
+        "written, left for the work going on"
+    )
     project.dk("run")
     assert project.merged(report("security")) is not None, "free again afterwards"
 
@@ -120,6 +122,23 @@ def test_a_night_of_audits_carries_out_the_audits_and_nothing_else(project: Proj
     assert project.merged(report("security")) is not None
     assert project.merged("greeting.txt") is None, "the coder's ticket waits for its own time"
     assert "Documentation" not in project.dk("status")
+
+
+def test_a_night_of_audits_can_be_of_some_kinds_alone(project: Project) -> None:
+    project.configure(coder=HELLO, auditor=AUDITS)
+
+    project.dk("night", "audit", "code", "suite")
+
+    assert project.merged(report("code")) and project.merged(report("suite"))
+    assert project.merged(report("security")) is None
+    assert len(project.dk("status").splitlines()) == 2
+
+
+def test_only_a_night_of_audits_takes_kinds_of_audit(project: Project) -> None:
+    project.configure(coder=HELLO, auditor=AUDITS)
+
+    assert "only after `dk night audit`" in project.refused("night", "tickets", "code")
+    assert project.dk("status") == ""
 
 
 def test_a_night_of_documentation_documents_and_nothing_else(project: Project) -> None:
@@ -206,4 +225,4 @@ def test_a_part_leaves_what_it_wrote_to_the_same_part_already_at_work(project: P
         said = project.dk("night", "audit")
 
     assert "already going on" in said
-    assert project.dk("status").count("audit  ") == 3, "written, left for the one at work"
+    assert project.dk("status").count("audit  ") == len(KINDS), "written, left for the one at work"

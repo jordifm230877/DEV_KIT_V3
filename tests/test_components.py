@@ -87,7 +87,7 @@ def test_at_night_each_component_is_audited_and_not_the_whole(project: Project) 
     project.dk("night")
 
     status = project.dk("status")
-    assert status.count("done") == 6 and status.count(" of auth") == 3
+    assert status.count("done") == 10 and status.count(" of auth") == 5
     assert project.merged(report("tests", "login")) is not None
     assert project.merged(f"docs/audits/{date.today()}-tests-audit.md") is None
 
@@ -100,9 +100,9 @@ def test_at_night_only_the_components_that_changed_are_audited_again(project: Pr
 
     said = project.dk("night")
 
-    assert said.count("of auth: nothing changed since its last report") == 3
+    assert said.count("of auth: nothing changed since its last report") == 5
     status = project.dk("status")
-    assert len(status.splitlines()) == 9 and status.count(" of login") == 6
+    assert len(status.splitlines()) == 15 and status.count(" of login") == 10
 
 
 def test_a_project_may_have_the_whole_audited_at_night_as_well(project: Project) -> None:
@@ -111,9 +111,9 @@ def test_a_project_may_have_the_whole_audited_at_night_as_well(project: Project)
 
     project.dk("night")
 
-    assert project.dk("status").count("done") == 9
+    assert project.dk("status").count("done") == 15
     assert project.merged(f"docs/audits/{date.today()}-tests-audit.md") is not None
     included(project, "elsewhere/new.txt", "more\n")
     said = project.dk("night")
-    assert said.count("nothing changed since its last report") == 6
-    assert len(project.dk("status").splitlines()) == 12
+    assert said.count("nothing changed since its last report") == 10
+    assert len(project.dk("status").splitlines()) == 20

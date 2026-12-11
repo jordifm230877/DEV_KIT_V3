@@ -361,6 +361,15 @@ project, which is where what the components share and how they talk to each othe
 When you ask the Principal to close an epic, it suggests an audit if what the epic changed
 gives a reason.
 
+Two more audits look at what the work leaves behind as it grows:
+
+- `dk audit code` looks for what would make the code smaller for the same behaviour: code
+  nothing uses or written twice, what an earlier design left, functions that do too much.
+- `dk audit suite` looks for where the time of the tests goes and how they could be
+  quicker while protecting as much. It is told how long each check took on the tickets
+  (`dk show N` says it too: `checks took: unit 192 s`). It proposes removing a test only
+  with proof that another test notices the same fault.
+
 Known vulnerabilities in dependencies and container images are better caught on every
 ticket by a scanner under `[checks]` than by an audit now and then.
 
@@ -484,6 +493,7 @@ and `jan` are taken too).
 
 ```bash
 dk night audit --at "30 2 * * 6"       # audits, Saturdays at 02:30; starts nothing now
+dk night audit code suite --at "0 4 * * 0"   # only these kinds of audit, Sundays at 04:00
 dk night document --at "0 3 * * 1,4"   # documentation, Mondays and Thursdays at 03:00
 dk night tickets --at "30 2 * * *"     # tickets, every day at 02:30
 dk night --at "30 2 * * *"             # or all of it at once, every day
