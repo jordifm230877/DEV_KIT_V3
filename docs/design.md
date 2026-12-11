@@ -44,7 +44,8 @@ time.
 | Piece | Does | Does not |
 |---|---|---|
 | `config` | Reads `devkit.toml`: agents, checks, limits | — |
-| `tickets` | The ticket list: where each ticket is and what happened; asks whoever keeps it, by name, and keeps it itself in the project's folder (SQLite) | Decide anything |
+| `tickets` | The ticket list: where each ticket is and what happened; asks whoever keeps it, by name | Decide anything |
+| `folder` | The ticket list kept in the project's folder (SQLite): the statement that answers each question | Decide anything |
 | `central` | Asks the server that keeps the lists of several projects: its address, this computer's key, how a question travels | Know what a ticket is |
 | `keeping` | Says where a project's list is kept, from its settings; begins it on a server or moves it there (`dk transfer`); holds the project's work for one program of this computer at a time; a composer | Decide anything |
 | `process` | The cycle as a list of steps, the shorter ones of an audit, a documentation run, the lessons of an epic and its close, and the rule for moving along them | Touch files or programs |

@@ -15,7 +15,8 @@ from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
 
 from dk import central, config, sending, starter
-from dk.tickets import Ask, Folder, Tickets
+from dk.folder import Folder
+from dk.tickets import Ask, Tickets
 from dk.workspace import Workspace
 
 BUSY = "work is already going on in this project (`dk run`, `dk talk` or `dk night`)"
