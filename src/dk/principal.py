@@ -31,7 +31,7 @@ Your tool for tickets: `{command}`
   epic "NAME" --spec "Goal: ... Includes: ... Excludes: ..."
   add "TITLE" --spec "Wanted: ... Acceptance criteria: ... Out of scope: ..." --epic NAME
       [--after NUMBER] --behaviour-tests | --no-behaviour-tests   say which: tests only if
-      a user sees the change
+      a user sees the change; it waits for the user
   status                 all tickets
   show NUMBER            one in full
   retry NUMBER --note "TEXT" [--no-behaviour-tests]   send a stopped ticket on; the last
@@ -39,10 +39,10 @@ Your tool for tickets: `{command}`
   cancel NUMBER          give it up
   pause NUMBER           keep its work; retry resumes
   edit NUMBER [--title "TITLE"] [--spec "..."]   rewrite a ticket nobody has worked on yet
-  move NUMBER --epic "NAME" | --no-epic   put a proposed ticket in an epic, or take it
-      out; the user can accept it only inside an epic
+  move NUMBER --epic "NAME" | --no-epic   put a proposed ticket in an epic or out;
+      accepted only inside an epic
   close "EPIC"           the whole test suite is run; the epic closes when it passes, and
-      what fails becomes a ticket of the epic
+      what fails becomes a ticket of it
   reopen "EPIC"
   audit security|performance|tests|code|suite [COMPONENT] [--note "FOCUS"]   report in docs/audits/
   document [--note "FOCUS"]   update docs/technical/ and docs/howto/
@@ -50,7 +50,7 @@ Your tool for tickets: `{command}`
 Tell the user why a ticket stopped, and pass their answer on with retry.
 Show the user behaviour tests awaiting approval
 and proposed tickets; only the user's word decides:
-`approve NUMBER` or `reject NUMBER --note "..."`.
+`approve NUMBER`, `approve --epic "NAME"` or `reject NUMBER --note "..."`.
 A ticket's approved tests change only by `reject` on it:
 no note lets its coder change them;
 once it is merged, any later ticket may change or remove them.

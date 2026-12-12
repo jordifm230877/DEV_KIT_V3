@@ -29,7 +29,7 @@
 - **Stop review** — the Principal's look at a ticket that has just stopped: it sends it on once with an answer that is safe to give, or explains the stop to the user. Shown in the `team_forum` tab.
 - **Paused** — a ticket the user left for later with `dk pause`: stopped where it was, its work kept, until `dk retry` sends it on.
 - **Cancelled** — a ticket given up with `dk cancel`; nobody works on it again and its unmerged work is thrown away.
-- **Proposed** — a ticket an agent suggested (`dk propose`); nothing happens to it until the user accepts it (`dk approve`) or turns it down (`dk reject`), and it is accepted only inside an epic (`dk move`).
+- **Proposed** — a ticket an agent suggested (`dk propose`) or wrote (`dk add`); nothing happens to it until the user accepts it (`dk approve`) or turns it down (`dk reject`), and it is accepted only inside an epic (`dk move`).
 - **Copy** — a ticket's own working copy of the project (a Git worktree on branch `ticket/<n>`).
 - **Clash** — a ticket's work collides with work merged while it was in progress; the coder gets the files to resolve.
 - **Checks** — the project's own commands that must succeed, run by the program and never trusted from an agent: `[checks]` on every ticket's work, `[checks.behaviour]` with the ticket's own behaviour tests.

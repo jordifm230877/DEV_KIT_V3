@@ -251,6 +251,11 @@ What the product does now, by subject. How each decision was reached is in Git.
   typing by hand, writes as they like.
 - Every ticket belongs to an epic: `dk add` refuses one that names none, since the whole
   test suite runs when an epic is closed and would never meet it.
+- A ticket an agent writes with `dk add` waits at `proposed` as a proposal does, with what
+  it follows and whether it takes behaviour tests as written, until the user accepts it:
+  one by one, or `dk approve --epic NAME` for every ticket that waits in the epic. Written
+  in a conversation, the tickets of an epic were taken up at once, before the user had read
+  them. One the user writes starts unasked, and so does one the program writes.
 - Exploring is not a ticket: the Principal studies and asks in the conversation, and tickets
   are only for changes that can be checked.
 - `dk add --after N`: the ticket starts only once those it follows are merged or cancelled,

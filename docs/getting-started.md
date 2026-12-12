@@ -228,7 +228,8 @@ Tell the Principal what you want. While it is not yet clear what to build, it ex
 with you: it reads code, tries things out, asks, and writes each study in a file of its own
 under `docs/discovery/`, and what is decided now in `docs/decisions.md`, which stays short.
 No ticket is written in that phase. When you say it is clear enough, it proposes epics and
-tickets, writes them once you agree, and the work starts behind the conversation. An epic
+tickets and writes them once you agree; each waits until you accept it (section 7), and
+then the work starts behind the conversation. An epic
 says its goal, what it includes and what it excludes; a ticket what is wanted, its
 acceptance criteria and what is out of scope.
 
@@ -459,6 +460,16 @@ dk approve 14                          # it becomes a ticket like any other; add
 dk reject 14 --note "why not"          # it is given up
 ```
 
+The tickets the Principal writes for you wait the same way, so that you read them before
+anyone works on them: `dk show N` each, `dk edit N` or tell the Principal what to change,
+then `dk approve N`, or all that wait in an epic at once:
+
+```bash
+dk approve --epic "Accounts"
+```
+
+A ticket you write yourself with `dk add` starts without this.
+
 A proposal is accepted only inside an epic. One an auditor makes belongs to none, so you
 or the Principal move it first; no other agent can, and only a proposal is moved.
 Only you can decide: ask the Principal to explain a proposal or to look into it first, but
@@ -536,7 +547,7 @@ dk retry 1 [--note "..."] [--no-behaviour-tests]   # section 5
 dk edit 1 [--title "..."] [--spec "..."]
 dk pause 1
 dk cancel 1
-dk approve 1 [--no-behaviour-tests]    # sections 6, 7
+dk approve 1 [--no-behaviour-tests]    # sections 6, 7; --epic "Accounts": all that wait in it
 dk reject 1 --note "what to change"
 dk propose "Title" --spec "..." [--epic "Accounts"]
 dk move 1 --epic "Accounts" | --no-epic

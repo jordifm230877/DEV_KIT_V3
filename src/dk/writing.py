@@ -32,8 +32,11 @@ def _open(tickets: Tickets, epic: str) -> None:
 
 
 def add(args: argparse.Namespace, tickets: Tickets) -> None:
-    spec = forms.formed(args.spec, forms.TICKET, agent())
-    if os.environ.get(agents.WHO) and not (args.behaviour_tests or args.no_behaviour_tests):
+    """Write a ticket. One an agent writes waits as a proposal does, for the user to read
+    and accept it: written in a conversation, tickets were taken up before the user saw them."""
+    who = agent()
+    spec = forms.formed(args.spec, forms.TICKET, who)
+    if who and not (args.behaviour_tests or args.no_behaviour_tests):
         raise LookupError(
             "say whether a user of the product sees the change: "
             "--behaviour-tests or --no-behaviour-tests"
@@ -45,10 +48,13 @@ def add(args: argparse.Namespace, tickets: Tickets) -> None:
         )
     _open(tickets, args.epic)
     tests, first = not args.no_behaviour_tests, process.PROCESS[0].name
-    number = tickets.add(args.title, spec, first, args.epic, args.after, tests)
+    step = process.PROPOSED if who else first
+    number = tickets.add(args.title, spec, step, args.epic, args.after, tests)
     if args.no_behaviour_tests:
         tickets.record(number, "no behaviour tests: decided when the ticket was written")
-    print(f"#{number} written")
+    if who:
+        tickets.record(number, f"written by {who}")
+    print(f"#{number} written" + ("; it waits for the user to accept it" if who else ""))
 
 
 def propose(args: argparse.Namespace, tickets: Tickets) -> None:

@@ -95,6 +95,16 @@ def _answer(tickets: Tickets, number: int, accepted: bool, reason: str, tests: b
     print(f"#{number} accepted; it will start at {first.step} on the next run")
 
 
+def approve(tickets: Tickets, number: int | None, epic: str, tests: bool, told: bool) -> None:
+    """The user's yes to one ticket, or with none named to every ticket of an epic that
+    waits to be accepted."""
+    waiting = [t.id for t in tickets.all() if t.epic == epic and t.step == process.PROPOSED]
+    if number is None and not waiting:
+        raise LookupError(f"no ticket of epic '{epic}' waits to be accepted")
+    for one in waiting if number is None else [number]:
+        decide(tickets, one, True, "", tests, told)
+
+
 def decide(
     tickets: Tickets,
     number: int,

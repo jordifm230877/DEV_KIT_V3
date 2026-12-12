@@ -19,6 +19,8 @@ def dk(*args):
         dk("epic", "Work", "--spec", "Goal: g. Includes: i. Excludes: e.")
         args = (*args, "--epic", "Work")
     done = subprocess.run([*DK, *args], capture_output=True, text=True)
+    if args[0] == "add" and not done.returncode:  # it waits; the user, who is there, says yes
+        subprocess.run([*DK, "approve", re.search(r"#(\\d+)", done.stdout).group(1)])
     return done.returncode, done.stdout
 
 def spec(wanted):

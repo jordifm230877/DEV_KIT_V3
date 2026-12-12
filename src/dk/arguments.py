@@ -124,7 +124,9 @@ def parser(audits: list[str], programs: list[str]) -> argparse.ArgumentParser:
     trust.add_argument("epic", nargs="?", default="", help="none: say which are trusted")
     trust.add_argument("--withdraw", action="store_true", help="they wait for you again")
     approve = commands.add_parser("approve", help="accept what waits for you")
-    approve.add_argument("ticket", type=int)
+    which = approve.add_mutually_exclusive_group(required=True)
+    which.add_argument("ticket", type=int, nargs="?")
+    which.add_argument("--epic", default="", help="every ticket of it that waits to be accepted")
     approve.add_argument(
         "--no-behaviour-tests", action="store_true", help="for a proposed ticket you accept"
     )
