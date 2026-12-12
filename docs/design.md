@@ -451,8 +451,8 @@ What the product does now, by subject. How each decision was reached is in Git.
   behaviour: code nothing uses or written twice, what an earlier design left, functions
   that do too much. A change of design needs a recent change it made hard; taste is not a
   finding.
-- The audit of the suite (`suite`) looks for where the time of the tests goes and is told
-  what the checks took on the tickets, so that it need not run a slow suite to know. It
+- The audit of the suite (`suite`) gets check durations and the location of local check
+  logs for the runner's optional [test timings](getting-started.md#7-audits). It
   looks first at what is set up again for every test, at behaviour tests a unit test would
   replace, at tests alike, and at what could run only when an epic closes or only when its
   paths changed. A test is proposed for removal only with proof: the code it guards

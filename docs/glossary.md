@@ -33,6 +33,7 @@
 - **Copy** — a ticket's own working copy of the project (a Git worktree on branch `ticket/<n>`).
 - **Clash** — a ticket's work collides with work merged while it was in progress; the coder gets the files to resolve.
 - **Checks** — the project's own commands that must succeed, run by the program and never trusted from an agent: `[checks]` on every ticket's work, `[checks.behaviour]` with the ticket's own behaviour tests.
+- **Test timing** — a row a runner can print in a check log to show a test's elapsed time, combined worker time, case count and result to the suite auditor.
 - **Component** — a part of a project tested and audited apart, named under `[components]` with the paths it holds. A check may be for one (`component = "NAME"` or `paths`), and so may an audit (`dk audit KIND NAME`).
 - **Whole test suite** — the commands under `[checks.epic]`, run only when an epic is closed. What fails becomes a ticket of that epic, and the suite is run again once it is merged.
 - **Behaviour test** — a Gherkin scenario written before the code and approved by the user.

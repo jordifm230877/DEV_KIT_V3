@@ -371,6 +371,20 @@ Two more audits look at what the work leaves behind as it grows:
   (`dk show N` says it too: `checks took: unit 192 s`). It proposes removing a test only
   with proof that another test notices the same fault.
 
+For more detail, a runner can print a tab-separated table to standard output.
+The suite auditor looks for lines starting with `test timing` in this computer's
+`check-*.log` files under `.devkit/logs/`. No runner configuration is required in DevKit.
+
+```text
+test timing	elapsed_s	worker_s	cases	result	name
+test timing	1.250	3.400	8	passed	search
+```
+
+`elapsed_s` measures seconds from the first worker starting to the last finishing.
+`worker_s` adds the individual worker durations, including overlapping time.
+`cases` counts the assigned cases, or `-` when unknown. Compare like selections.
+The command exit status still decides whether the check passes.
+
 Known vulnerabilities in dependencies and container images are better caught on every
 ticket by a scanner under `[checks]` than by an audit now and then.
 

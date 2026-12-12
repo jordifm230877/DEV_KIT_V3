@@ -222,13 +222,13 @@ class Jobs:
         """Have the project looked over; of what the auditor leaves, only its report is kept."""
         where = audits.report(ticket.title)
         about = briefs.about(ticket.id, ticket.title, ticket.spec, position.note) + briefs.LONG
-        tools, timed = self.config.audit_tools, checks.times(self.tickets.said(checks.TOOK))
-        brief = audits.brief(about, where, tools, self.command, self._known(), briefs.ALWAYS, timed)
+        job = about, where, self.config.audit_tools, self.command, self._known(), briefs.ALWAYS
+        timed = checks.times(self.tickets.said(checks.TOOK))
+        brief = audits.brief(*job, timed, self.logs)
         outcome = self._produce(agent, brief, ticket, where)
         if isinstance(outcome, Passed):  # the earlier reports are in Git for who wants them
-            self.workspace.supersede(
-                ticket.id, audits.report(ticket.title, audits.EVERY_DAY), where
-            )
+            earlier = audits.report(ticket.title, audits.EVERY_DAY)
+            self.workspace.supersede(ticket.id, earlier, where)
         return outcome
 
     def specify(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:

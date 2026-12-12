@@ -110,7 +110,30 @@ def test_only_who_audits_the_time_of_the_tests_is_told_what_the_checks_took(
     project.dk("add", "Greet", "--spec", "Say hello.", "--no-behaviour-tests")
     project.dk("run")
 
-    assert "usually" not in brief(project, "security")
+    told = brief(project, "security")
+    assert "usually" not in told and "test timing" not in told
+
+
+def test_suite_auditor_can_read_runner_timings_from_the_check_logs(project: Project) -> None:
+    timing = "test timing\t1.250\t3.400\t8\tpassed\tsearch"
+    auditor = r"""
+import re
+logs = pathlib.Path(re.search(r"Check logs in `([^`]+)`", prompt)[1])
+rows = [line for log in logs.rglob("check-*.log")
+        for line in log.read_text().splitlines() if line.startswith("test timing\t")]
+assert "elapsed_s" in prompt and "worker_s" in prompt
+report = pathlib.Path(re.search(r"docs/audits/\S+\.md", prompt)[0])
+report.parent.mkdir(parents=True, exist_ok=True)
+report.write_text("\n".join(rows))
+print("RESULT: done")
+"""
+    project.configure(coder=HELLO, check=f"print({timing!r})", auditor=auditor)
+    project.dk("add", "Greet", "--spec", "Say hello.", "--no-behaviour-tests")
+    project.dk("run")
+    project.dk("audit", "suite")
+    project.dk("run")
+
+    assert project.merged(report("suite")) == timing
 
 
 def test_a_suite_auditor_of_a_project_with_no_check_timed_is_told_none(project: Project) -> None:

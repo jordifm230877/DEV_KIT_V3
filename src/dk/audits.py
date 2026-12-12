@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
+from pathlib import Path
 
 EVERY_DAY = "????-??-??"  # as the day of a report: the pattern of those of every day
 
@@ -83,17 +84,25 @@ def brief(
     command: str,
     known: list[str],
     always: str,
-    timed: str = "",
+    timed: str,
+    logs: Path,
 ) -> str:
     """`about` is the ticket as agents are told it, `known` the titles of tickets already
     asked for or turned down, `always` the answers every agent may give, `timed` how long
     the project's checks took, told only to who audits that."""
     expected = f"The project expects these tools: {', '.join(tools)}.\n" if tools else ""
     known_text = f"Propose none of these again: {'; '.join(known)}.\n" if known else ""
-    told = timed and AUDITS[SUITE] in about
+    timings = ""
+    if AUDITS[SUITE] in about:
+        if timed:
+            timings = f"What the checks took on the tickets, by name:\n{timed}\n"
+        timings += (
+            f"Check logs in `{logs}` (**/check-*.log) for 'test timing' rows. "
+            "Compare elapsed_s and summed worker_s.\n"
+        )
     return _AUDITOR.format(
         about=about,
-        timed=f"What the checks took on the tickets, by name:\n{timed}\n" if told else "",
+        timed=timings,
         tools=expected,
         report=report,
         command=command,
