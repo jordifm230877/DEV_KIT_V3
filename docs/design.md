@@ -391,8 +391,9 @@ What the product does now, by subject. How each decision was reached is in Git.
   `quality_rules = false` leaves them out. The verifier rejects work they flag; a project
   that wants the program to enforce them adds the tools to `[checks]`.
 - Briefs are kept short by their tests: under 150 to 300 words for those who take a job,
-  900 for the documenter and 400 for its going over, 450 for the Principal's look at a stopped ticket and 500 for its
-  conversation. A rule learned in a trial is to replace a weaker one or become the program's
+  900 for the documenter and 400 for its going over, 450 for the Principal's look at a stopped ticket and 600 for its
+  conversation, raised from 500 by the user on 2026-12-12 as the Principal has the team's
+  strongest model. A rule learned in a trial is to replace a weaker one or become the program's
   work, not add a sentence; raising a limit is the user's decision.
 
 ### The Principal

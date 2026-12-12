@@ -103,7 +103,7 @@ def test_the_principal_is_told_its_role_and_not_how_the_process_works(project: P
     assert "`docs/discovery/FILE.md:LINE`" in brief and "as settled in discovery" in brief
     # It did not know that a ticket could be rewritten: the list was full at 450 words.
     assert "edit NUMBER" in brief and "nobody has worked on" in brief
-    assert len(brief.split()) < 500
+    assert len(brief.split()) < 600
 
 
 def test_the_principal_explores_itself_and_keeps_tickets_for_changes(project: Project) -> None:

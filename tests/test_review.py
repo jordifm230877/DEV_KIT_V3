@@ -97,5 +97,5 @@ def test_the_principal_is_told_its_tickets_wait_for_the_user(project: Project) -
     project.dk("talk")
 
     brief = (project.root / "brief.txt").read_text()
-    assert "it waits for the user" in brief and 'approve --epic "NAME"' in brief
-    assert len(brief.split()) < 500
+    assert "waits until the user accepts it" in brief and 'approve --epic "NAME"' in brief
+    assert len(brief.split()) < 600
