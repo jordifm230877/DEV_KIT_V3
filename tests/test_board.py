@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import fcntl
 import re
 import subprocess
 import sys
@@ -9,6 +10,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+import pytest
 from conftest import Herdr, Project
 
 HELLO = "pathlib.Path('greeting.txt').write_text('hello\\n')\nprint('RESULT: done')"
@@ -72,6 +74,65 @@ def test_nobody_is_shown_working_once_the_work_has_ended(project: Project) -> No
     seen = watch(project)
 
     assert "free" in next(line for line in seen.splitlines() if "coder-1" in line)
+
+
+@pytest.mark.parametrize("start", [("run",), ("talk",), ("night", "tickets")])
+def test_starting_work_clears_an_interrupted_job_without_resuming_it(
+    project: Project, start: tuple[str, ...]
+) -> None:
+    project.configure(coder=HELLO, principal="pass", auditor="pass")
+    project.dk("audit", "suite")
+    tickets = project.tickets()
+    assert tickets.claim(1)
+    tickets.assign(1, "auditor-1")
+    tickets.spend(1, (12345, 67))
+    project.dk("pause", "1")
+    before = tickets.get(1)
+
+    project.dk(*start)
+    project.dk(*start)
+
+    after = tickets.get(1)
+    assert after.stopped and after.step == "audit" and after.note == before.note
+    assert after.attempts == before.attempts
+    assert not after.worker and not after.since and after.spent == (0, 0)
+    assert "free" in next(line for line in watch(project).splitlines() if "auditor-1" in line)
+    history = project.dk("show", "1")
+    assert history.count("auditor-1 interrupted") == 1
+    assert before.since and before.since in history and "12345 tokens in, 67 out" in history
+    assert "auditor-1 started" not in history
+
+
+def test_a_second_program_cannot_clear_a_live_job(project: Project) -> None:
+    project.configure(coder=HELLO)
+    project.dk("add", "Greet", "--spec", "Say hello.")
+    tickets = project.tickets()
+    assert tickets.claim(1)
+    tickets.assign(1, "coder-1")
+    with (project.root / ".devkit" / "running").open("a") as active:
+        fcntl.flock(active, fcntl.LOCK_EX)
+        project.dk("pause", "1")
+        assert "already going on" in project.refused("run")
+        assert "already going on" in project.dk("night", "tickets")
+        assert "#1 Greet" in watch(project).split("Tickets")[0]
+    assert tickets.get(1).worker == "coder-1"
+
+
+def test_a_restart_finishes_recovery_if_only_the_history_was_written(project: Project) -> None:
+    project.configure(coder=HELLO)
+    project.dk("add", "Greet", "--spec", "Say hello.")
+    tickets = project.tickets()
+    assert tickets.claim(1)
+    tickets.move(1, "check", 2, "", False)
+    tickets.assign(1, "check unit")
+    project.dk("pause", "1")
+    tickets.record(1, f"check unit interrupted (started {tickets.get(1).since})")
+    history = project.dk("show", "1")
+
+    project.dk("run")
+
+    assert not tickets.get(1).worker and tickets.get(1).attempts == 2
+    assert project.dk("show", "1") == history
 
 
 def test_the_view_lists_unfinished_tickets_and_only_counts_the_rest(project: Project) -> None:

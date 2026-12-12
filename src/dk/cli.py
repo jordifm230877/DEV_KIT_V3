@@ -119,7 +119,7 @@ def _talk(project: Path, home: Path, tickets: Tickets, no_tabs: bool) -> None:
     herdr = os.environ.get("HERDR_BIN_PATH", "herdr")
     mine = "" if no_tabs else os.environ.get("HERDR_TAB_ID", "")
     watching = _watching(project, director, no_tabs)
-    with keeping.working(project, home), watching, screen.named(herdr, mine, "Principal"):
+    with keeping.working(home, tickets), watching, screen.named(herdr, mine, "Principal"):
         behind.start()
         try:
             # What is set for the agent's program does not reach every command it runs: Codex
@@ -155,7 +155,7 @@ def _works(director: Director) -> None:
 def _run(args: argparse.Namespace, project: Path, home: Path, tickets: Tickets) -> None:
     director = _director(project, home, tickets, print)
     _works(director)
-    with keeping.working(project, home), _watching(project, director, args.no_tabs):
+    with keeping.working(home, tickets), _watching(project, director, args.no_tabs):
         director.run()
 
 
@@ -186,7 +186,7 @@ def _night(args: argparse.Namespace, project: Path, home: Path, tickets: Tickets
         return _nightly(args, project)
     director = replace(_director(project, home, tickets, print), only=upkeep.nights_own(args.part))
     _works(director)
-    with keeping.working(project, home, refuse=False, part=args.part) as taken:
+    with keeping.working(home, tickets, refuse=False, part=args.part) as taken:
         upkeep.night(project, tickets, director.workspace, args.part, args.kinds)
         if taken:
             print(f"{taken}; it will carry these out")

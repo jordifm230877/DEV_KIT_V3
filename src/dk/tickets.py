@@ -111,7 +111,8 @@ class Tickets:
     def assign(self, ticket: int, worker: str) -> None:
         """Say which agent is doing a job on the ticket right now; nobody, with "". Either
         way, nothing has been spent on it yet."""
-        self._ask("assign", worker, f"{datetime.now():%Y-%m-%d %H:%M}", ticket)
+        since = f"{datetime.now():%Y-%m-%d %H:%M}" if worker else ""
+        self._ask("assign", worker, since, ticket)
 
     def claim(self, ticket: int) -> bool:
         """Take the ticket for this computer before working on it. Returns whether it is

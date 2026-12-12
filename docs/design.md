@@ -605,6 +605,10 @@ What the product does now, by subject. How each decision was reached is in Git.
 - On one computer only one program works a project at a time (`dk run`, `dk talk`,
   `dk night`), held by a lock on `.devkit/running`: a night shift could otherwise take the
   tickets of a conversation left open.
+- A reboot left a paused audit showing a busy agent. After taking the lock, the next
+  program records interrupted jobs and their last reported usage, then clears their
+  assignments on this computer. The ticket keeps its computer, step, attempts and pause.
+  Pausing alone leaves the current job running.
 - The ticket list in a folder is kept in SQLite's write-ahead mode, as the board gave up
   waiting for writers with `database is locked`.
 

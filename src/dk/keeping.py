@@ -35,8 +35,25 @@ def workspace(project: Path, home: Path) -> Workspace:
     return Workspace(project, home / "work", bool(remote))
 
 
+def _interrupted(listed: Tickets) -> None:
+    """With the lock held, any job still listed here lost its program, as on a reboot."""
+    for ticket in listed.all():
+        if not ticket.worker or ticket.elsewhere:
+            continue
+        note = f"{ticket.worker} interrupted (started {ticket.since})"
+        if any(ticket.spent):
+            sent, written = ticket.spent
+            note += f". Last reported usage was {sent} tokens in, {written} out."
+        history = listed.history(ticket.id)
+        if not history or not history[-1].endswith(note):  # recovery itself may have stopped here
+            listed.record(ticket.id, note)
+        listed.assign(ticket.id, "")
+
+
 @contextmanager
-def working(project: Path, home: Path, refuse: bool = True, part: str = "") -> Iterator[str]:
+def working(
+    home: Path, listed: Tickets | None = None, refuse: bool = True, part: str = ""
+) -> Iterator[str]:
     """Hold the project's work for this program among those of this computer. Gives ""
     when it has it; otherwise why not, or refuses with that.
 
@@ -57,6 +74,8 @@ def working(project: Path, home: Path, refuse: bool = True, part: str = "") -> I
         running.write(part)
         running.flush()
         try:
+            if listed is not None:
+                _interrupted(listed)
             yield ""
         finally:
             running.truncate(0)  # or the next to find work going on would wait for this part
@@ -141,7 +160,7 @@ def transfer(project: Path, home: Path, address: str) -> None:
     if config.server(project):
         raise LookupError("devkit.toml already says which server keeps its tickets")
     copies = Workspace(project, home / "work", True)
-    with working(project, home):
+    with working(home):
         copies.bring()  # also says so when its code has no remote to travel through
         begun = home / "transfer"
         known = json.loads(begun.read_text()) if begun.exists() else {}
