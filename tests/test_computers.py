@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 from conftest import GIT, Project, Site, new_key
+from test_board import watch
 from test_page import LOOKS
 
 from dk import central
@@ -303,6 +304,35 @@ def test_the_page_lists_an_agent_on_the_ticket_its_own_computer_has(
 
     seen = json.loads((project.root.parent / "tools" / "board.json").read_text())
     assert [(one["computer"], one["ticket"]) for one in seen["agents"]] == [("tests", 1)]
+
+
+def test_same_named_coders_have_separate_rows_and_only_local_jobs_are_cleared(
+    project: Project, laptop: Laptop
+) -> None:
+    project.dk("add", "First", "--spec", "Write the first.")
+    project.dk("add", "Second", "--spec", "Write the second.")
+    desk = project.tickets()
+    assert desk.claim(1)
+    desk.assign(1, "coder-1")
+    project.dk("pause", "1")
+    with laptop.here() as there:
+        remote_tickets = there.tickets()
+        assert remote_tickets.claim(2)
+        remote_tickets.assign(2, "coder-1")
+        remote_tickets.spend(2, (500, 40))
+    second = desk.get(2)
+    agents = watch(project).split("Tickets")[0].splitlines()
+    assert any("coder-1" in row and "#1 First" in row and "laptop" not in row for row in agents)
+    assert any("coder-1 on laptop" in row and "#2 Second" in row for row in agents)
+
+    project.dk("run")
+
+    agents = watch(project).split("Tickets")[0].splitlines()
+    assert any("coder-1" in row and "free" in row for row in agents)
+    assert any("coder-1 on laptop" in row and "#2 Second" in row for row in agents)
+    assert desk.get(2) == second
+    with laptop.here() as there:
+        assert there.tickets().get(1).elsewhere == "tests"
 
 
 def test_the_main_branch_is_brought_whatever_the_users_git_does_on_a_pull(

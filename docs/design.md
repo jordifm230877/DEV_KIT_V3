@@ -586,6 +586,8 @@ What the product does now, by subject. How each decision was reached is in Git.
 - `dk status --watch` (the `status` tab in Herdr) is a board that redraws itself: which
   agent is on which ticket and since when, what its job has spent, the unfinished tickets.
   The ticket list records who works on a ticket, as the board is a separate program.
+  The board identifies a worker by computer and name. A remote agent once appeared to
+  occupy the local agent's place.
 - Each agent's tab shows its work in colour (`dk follow FILE`), each job titled with its
   start time; the file stays plain text, as agents and tools read it. `tab = false` leaves
   an agent without a tab. The plain `dk status` has no colour, as the Principal reads it.

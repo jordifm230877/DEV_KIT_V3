@@ -239,9 +239,11 @@ has a tab showing what it is doing (`--no-tabs` opens none). Outside Herdr,
 `dk status --watch` in another terminal shows the same board, and so does the page of a
 project kept on a server (section 10). Next to a working agent the board says how many
 tokens its job has sent to the model and how many the model wrote so far; `dk show NUMBER`
-lists the same for each job that ended. Ask the Principal how things are going whenever you
-like. Leaving the conversation (Ctrl-D) stops the work; whatever was half done is redone
-next time.
+lists the same for each job that ended. The terminal shows jobs on other computers on
+separate lines, for example `coder-1 on laptop`. After a crash, the next `dk run`, `dk talk`
+or `dk night` on that computer clears interrupted jobs from the board. Paused tickets stay
+paused. Ask the Principal how things are going whenever you like. Leaving the conversation
+(Ctrl-D) stops the work. Whatever was half done is redone next time.
 
 When a ticket is finished, its changes are merged into your branch as one merge commit.
 

@@ -73,13 +73,21 @@ def status(tickets: list[Ticket], closed: Collection[str], trusted: Collection[s
 
 def _working(team: Sequence[config.Agent], tickets: list[Ticket]) -> Iterator[Row]:
     """A line for each agent, and one for each check the program itself is running."""
-    busy = {ticket.worker: ticket for ticket in tickets if ticket.worker}
-    names = [agent.name for agent in team if agent.role != PRINCIPAL or agent.name in busy]
-    for name in [*names, *(doing for doing in busy if doing not in names)]:
-        on = busy.get(name)
-        doing = f"#{on.id} {on.title} ({on.step})  since {on.since}" if on else "free"
-        used = spent.said(on.spent) if on else ""
-        yield "busy" if on else "free", f"  {name:<12} {doing}{used and '  ' + used}"
+    busy = {(ticket.worker, ticket.elsewhere): ticket for ticket in tickets if ticket.worker}
+    local = {
+        (agent.name, ""): None
+        for agent in team
+        if agent.role != PRINCIPAL or (agent.name, "") in busy
+    }
+    for (name, computer), on in (local | busy).items():
+        if not on:
+            yield "free", f"  {name:<12} free"
+            continue
+        if computer:
+            name = f"{name} on {computer}"
+        doing = f"#{on.id} {on.title} ({on.step})  since {on.since}"
+        used = spent.said(on.spent)
+        yield "busy", f"  {name:<12} {doing}{used and '  ' + used}"
 
 
 def board(
