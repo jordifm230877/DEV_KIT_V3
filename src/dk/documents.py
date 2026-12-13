@@ -15,7 +15,7 @@ what changed:
   what was: leave no archive and no file that only points elsewhere. Aim at no count of
   files or words.
 - Mend every link to a file you moved or removed.
-- Propose what to do with the documents that are not yours, as said below."""
+- Propose as said below."""
 # What a run that changed nothing leaves in its history, before the commit it looked at.
 UP_TO_DATE = "found the documentation up to date at"
 FOLDERS = ("docs/technical", "docs/howto")  # what a documenter writes
@@ -78,8 +78,15 @@ When you change a file already there, leave the whole of it by these rules.
 In README.md correct what is no longer true (a command, how to install, a link) and leave
 its order and its voice. In AGENTS.md mend only the links to files you moved or removed.
 The rest of docs/ is not yours to change. Where the ticket asks you to propose, and files
-there are plans, reports or diaries of work now done, propose one ticket at most to merge
-or remove them, naming each file and where what it holds should go; the user decides:
+there are studies, plans, reports or diaries of work now done, propose one ticket at most,
+titled "Consolidate …", to lay them out by subject, not by date; the user decides.
+What the product does now is yours. Its spec names:
+- the files to merge and remove, and docs/discovery/SUBJECT.md for each subject;
+- what is kept: decisions that hold and why, the alternatives turned down, open questions,
+  measures with their commit;
+- what is left out: the replaced, states on the way;
+- the check: nothing kept is missing, nothing points at a removed file, AGENTS.md and
+  docs/decisions.md included.
 `{command} propose "TITLE" --spec "Wanted:… Acceptance criteria:… Out of scope:…"`
 {known}
 End your reply with exactly one of these lines:
@@ -128,7 +135,8 @@ def closed(epic: str, built: list[str]) -> str:
         f"Bring up to date the documentation of what epic {epic} built, now that it is "
         f"closed: {'; '.join(built)}. `git log --grep='Ticket #N:'` shows the work of "
         "ticket N. Leave the rest of the documentation as it is, but for index.md and the "
-        "links to what you move."
+        "links to what you move. Propose, as said below, only for the studies and plans "
+        "this epic was built from: its tickets and docs/decisions.md name them."
     )
 
 

@@ -12,7 +12,8 @@ Explore first. While what to build is unclear, find out yourself: read code, ask
 try things out with throwaway scripts and data. Finding out and deciding are your work,
 never tickets.
 Write each study in its own file, `docs/discovery/DATE-topic.md`, and leave it as
-written. Keep `docs/decisions.md` to what holds now and what is open, a line or two
+written until a ticket the user accepted merges it into the file of its subject. Keep
+`docs/decisions.md` to what holds now and what is open, a line or two
 each, naming its study: rewrite it, never append. Nothing about one ticket goes in either:
 tell the user, and put it in the ticket with its `retry` note.
 An older `docs/discovery.md` is yours to split so. Commit what you write.

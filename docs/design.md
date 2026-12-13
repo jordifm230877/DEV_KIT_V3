@@ -406,7 +406,8 @@ What the product does now, by subject. How each decision was reached is in Git.
   follows from what the ticket, `AGENTS.md` or `docs/decisions.md` decide and is cheap to
   put right. Otherwise, and at a second stop, it is the user's. Only a Principal set up with
   `program` is asked.
-- A study goes in its own file under `docs/discovery/`, written once. `docs/decisions.md`
+- A study goes in its own file under `docs/discovery/`, written once and left so until a
+  ticket the user accepted merges it into the file of its subject. `docs/decisions.md`
   holds only what is decided and open, is rewritten rather than added to, and is read for
   every ticket. Nothing about one ticket goes in either: it goes to the user and the
   ticket's `retry` note.
@@ -495,10 +496,21 @@ What the product does now, by subject. How each decision was reached is in Git.
 - Besides its two folders a documenter may correct `README.md`, where it is no longer true
   and without changing its order or voice, and in `AGENTS.md` the links to files it moved
   or removed. Going over leaves both alone.
-- The rest of `docs/` is not the documenter's to change. Where a run that goes through
-  everything finds plans, reports or diaries of work now done, it proposes one ticket at
-  most to merge or remove them, and the user decides. It is told what was already asked
-  for or turned down, as an auditor is.
+- The rest of `docs/` is not the documenter's to change. Where a run finds studies, plans,
+  reports or diaries of work now done, it proposes one ticket at most, titled
+  "Consolidate …", and the user decides. A run that goes through everything proposes for
+  any of them; the run of a closed epic only for those the epic was built from. It is told
+  what was already asked for or turned down, as an auditor is.
+- Such a ticket lays the documents out by subject and not by date. Its spec names the
+  files to merge and remove, the one file for each subject (`docs/discovery/SUBJECT.md`),
+  what is kept (decisions that hold and why, alternatives turned down, open questions,
+  measures with their commit), what is left out, and the check: nothing kept is missing
+  and nothing points at a removed file. What the product does now stays the documenter's,
+  in `docs/technical/`. Agreed with the user on 2026-12-13: five proposals in two projects
+  were titled "Retire …", asked to remove studies the Principal was told to leave as
+  written, and sent their reasons to `docs/decisions.md`, which holds a line or two each.
+  A ticket still names the file and line of a study; in a finished ticket that pointer
+  may go stale, since the ticket writes the rule out in full and Git keeps the file.
 - A run that finds nothing to change says in its history which commit it looked at, and
   the night shift counts the project as changed only past it: with no trace, every night
   asked for another run. A computer that does not have that commit documents again.

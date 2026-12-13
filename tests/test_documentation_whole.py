@@ -97,3 +97,10 @@ def test_a_documenter_proposes_what_to_do_with_the_documents_that_are_not_its_ow
     assert f"--project {project.root} propose" in told and "the user decides" in told
     assert "plans, reports or diaries" in told and "one ticket at most" in told
     assert "Propose none of these again: Merge the boot diaries." in told
+    # Five tickets titled "Retire …" asked to remove studies the Principal was told to leave
+    # as written, and sent their reasons to a file that holds a line or two for each decision.
+    assert 'titled "Consolidate …"' in told and "docs/discovery/SUBJECT.md" in told
+    assert "by subject, not by date" in told
+    assert "the alternatives turned down" in told and "measures with their commit" in told
+    assert "nothing kept is missing" in told
+    assert "AGENTS.md and docs/decisions.md included" in told

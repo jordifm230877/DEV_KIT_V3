@@ -120,6 +120,8 @@ def test_the_principal_explores_itself_and_keeps_tickets_for_changes(project: Pr
     # One file for everything reached 13,500 words that every examiner read for every ticket.
     assert "`docs/decisions.md`" in brief and "rewrite it" in brief
     assert "`docs/discovery/DATE-topic.md`" in brief
+    # Told to leave a study as written, it stood against every ticket that merged studies.
+    assert "until a ticket the user accepted merges it into the file of its subject" in brief
     assert "docs/discovery.md` is yours to split" in brief
     # Told only where not to write it, it wrote what it found about one ticket there anyway.
     about_one = brief[brief.index("about one ticket") :]

@@ -246,5 +246,7 @@ def test_the_documenter_of_a_closed_epic_is_told_which_it_was_and_what_it_built(
     told = (project.root.parent / "tools" / "brief.txt").read_text()
     assert "what epic Greetings built" in told and "#1 Greet" in told
     assert "git log --grep='Ticket #N:'" in told, "where the work of a ticket is"
+    # It proposed on the studies of the epic without being asked, and was not told which.
+    assert "only for the studies and plans this epic was built from" in told
     assert "Wave" not in told, "the work of another epic"
     assert "#3 Bow" not in told, "a ticket nobody built"

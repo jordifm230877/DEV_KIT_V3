@@ -6,8 +6,9 @@
 - **Role** — what an agent is for: coder, verifier, test-writer (`tester`), auditor, documenter, Principal.
 - **Principal** — the agent the user talks with; it explores, writes tickets and reports, and does no work on tickets itself.
 - **Conversation** — a `dk talk` session; the director works behind it and stops when it ends.
-- **Exploring** — finding out what to build, by reading, asking and trying things out, done by the Principal in the conversation; never a ticket. Each study is written once in `docs/discovery/`.
+- **Exploring** — finding out what to build, by reading, asking and trying things out, done by the Principal in the conversation; never a ticket. Each study is written once in `docs/discovery/`, and left so until it is consolidated.
 - **Decisions** — `docs/decisions.md`: what holds now for the project and what is still open, a line or two each. The Principal rewrites it, and reads it when a ticket stops.
+- **Consolidating** — merging studies, plans, reports and diaries of work now done into one file for each subject, `docs/discovery/SUBJECT.md`, and removing the originals, which Git keeps. A documenter proposes it as a ticket titled "Consolidate …"; the user decides.
 - **Epic** — a large piece of work agreed between the user and the Principal, described by its goal, what it includes and what it excludes.
 - **Closed** — an epic marked complete with `dk close`, once the whole test suite has passed where the project has one; it shows as one line and takes no more tickets.
 - **Trusted** — an epic the user marked with `dk trust`: the behaviour tests of its tickets go on to the coder once a verifier has approved them, without waiting for the user. Only the user gives or withdraws it.
