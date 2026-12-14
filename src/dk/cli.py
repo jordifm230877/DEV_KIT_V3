@@ -192,7 +192,7 @@ def _night(args: argparse.Namespace, project: Path, home: Path, tickets: Tickets
             print(f"{taken}; it will carry these out")
             return
         with _watching(project, director, args.no_tabs):
-            director.run()
+            director.run(to_the_merge=True)
 
 
 def _closed(epic: str, project: Path, tickets: Tickets) -> None:

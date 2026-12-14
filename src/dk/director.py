@@ -72,24 +72,32 @@ class Director:
     def jobs(self) -> Jobs:
         return Jobs(self.config, self.tickets, self.workspace, self.logs, self.stop, self.command)
 
-    def run(self, keep_going: bool = False) -> None:
+    def run(self, keep_going: bool = False, to_the_merge: bool = False) -> None:
         """Take every unfinished ticket as far as it can go: as many are built at once as
         there are coders, and behaviour tests are prepared meanwhile. Each agent does one job
         at a time; merges happen one at a time.
 
-        With `keep_going`, wait for tickets to be written or sent on, until `stop` is set."""
+        With `keep_going`, wait for tickets to be written or sent on, until `stop` is set.
+        With `to_the_merge`, wait while a ticket of this run is to be looked at again."""
         for agent in self.config.agents:
             self._free.setdefault(agent.role, Queue()).put(agent)
         with ThreadPoolExecutor(len(self.config.agents) + 1) as together:
             active: dict[int, Future[None]] = {}
             while not self.stop.is_set():
                 self._take_up(together, active)
-                if not active and not keep_going:
+                if not active and not keep_going and not (to_the_merge and self._awaited()):
                     break
                 time.sleep(_LOOK_EVERY)
         for ticket in self.tickets.all():
             if ticket.step == CANCELLED:
                 self.workspace.discard(ticket.id)
+
+    def _awaited(self) -> bool:
+        """Whether a ticket this run left waiting, as for its pull request, still waits."""
+        return any(
+            ticket.id in self._later and not ticket.stopped and not _position(ticket).final
+            for ticket in self.tickets.all()
+        )
 
     def _take_up(self, together: ThreadPoolExecutor, active: dict[int, Future[None]]) -> None:
         """Start on tickets that can advance and are not being worked on; let go of those
@@ -151,7 +159,7 @@ class Director:
                 return  # work cut short or no longer wanted is thrown away, not judged
             position = advance(of(step.name), position, outcome, self.config.max_attempts)
             position = self._settle(step, ticket.id, position, outcome, now.stopped)
-            if isinstance(outcome, Waiting):
+            if isinstance(outcome, Waiting) and outcome.after:
                 self._later[ticket.id] = time.monotonic() + outcome.after
             if isinstance(outcome, Waiting) or now.stopped:
                 return

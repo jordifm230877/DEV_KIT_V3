@@ -332,6 +332,23 @@ def test_a_pull_request_that_cannot_be_merged_stops_its_ticket_with_what_github_
     assert "squash only" in project.dk("show", "1")
 
 
+def test_a_night_shift_stays_until_its_pull_request_is_merged(
+    project: Project, github: GitHub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A night's audit report waited nine hours for its pull request: the run that opened it
+    ended a second later, the conversation was on another computer, and that one started no
+    other work on the whole project meanwhile."""
+    monkeypatch.setattr("dk.unaided._LOOK", 0.1)
+    writes = "pathlib.Path('docs/howto').mkdir(parents=True, exist_ok=True)\n"
+    writes += "pathlib.Path('docs/howto/greet.md').write_text('# Greet\\n')\nprint('RESULT: done')"
+    project.configure(coder=DONE, documenter=writes, settings='merge = "pull-request"')
+
+    project.dk("night", "document")
+
+    assert "#1 done  Documentation" in project.dk("status")
+    assert github.has("show", "main:docs/howto/greet.md") == "# Greet\n"
+
+
 def test_how_a_project_merges_is_one_of_two_ways(project: Project) -> None:
     project.configure(coder=DONE, settings='merge = "rebase"')
 

@@ -190,6 +190,12 @@ the user's projects have moved; then the one in the folder goes.
   would never end. Until then the list says
   `waits for its pull request` and the tickets that follow it wait. Audit reports,
   documentation and lessons join the project the same way.
+- `dk run` ends while a pull request waits, and the next run takes it up. The night shift
+  does not: it stays until its pull requests are merged or stopped. A night's audit report
+  once waited nine hours, because the run that opened its pull request ended a second
+  later and the conversation was on another computer, which started no other work on the
+  whole project meanwhile. A pull request GitHub never lets through keeps that night
+  shift running.
 
 ### The page
 
