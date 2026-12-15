@@ -393,13 +393,16 @@ What the product does now, by subject. How each decision was reached is in Git.
   ticket's history. No reviewer is shown it, as the writer's account can talk a reviewer
   into accepting.
 - The coder's brief carries quality rules by default (failing test first, smallest change,
-  causes not symptoms, `crapper`, `dryer` and `mutator` where installed);
+  causes not symptoms, comments only for why, `crapper`, `dryer` and `mutator` where
+  installed);
   `quality_rules = false` leaves them out. The verifier rejects work they flag; a project
   that wants the program to enforce them adds the tools to `[checks]`.
 - Briefs are kept short by their tests: under 150 to 300 words for those who take a job,
   900 for the documenter and 400 for its going over, 450 for the Principal's look at a stopped ticket and 600 for its
   conversation, raised from 500 by the user on 2026-12-12 as the Principal has the team's
-  strongest model. A rule learned in a trial is to replace a weaker one or become the program's
+  strongest model. The coder's went from 200 to 220 on 2026-12-15, the user allowing it, for the
+  rule on comments: a project's shell files were a fifth comments saying what the code did.
+  A rule learned in a trial is to replace a weaker one or become the program's
   work, not add a sentence; raising a limit is the user's decision.
 
 ### The Principal

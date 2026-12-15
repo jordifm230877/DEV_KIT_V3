@@ -25,7 +25,7 @@ def test_a_coder_corrects_the_documentation_of_what_it_changes_and_starts_no_fil
 
     assert "docs/technical/ and docs/howto/" in brief
     assert "correct what your change makes wrong" in brief and "start no file" in brief
-    assert len(brief.split()) < 225, "the 200 of a coder with its rules, and this"
+    assert len(brief.split()) < 240, "the 220 of a coder with its rules, and this"
 
 
 def test_a_coder_is_told_nothing_of_documentation_where_nobody_documents(

@@ -8,7 +8,7 @@ KEEPS = (
     "pathlib.Path(sys.argv[0]).with_name('brief.txt').write_text(prompt)\n"
     "pathlib.Path('greeting.txt').write_text('hello\\n')\nprint('RESULT: done')"
 )
-RULES = ("failing test first", "crapper", "dryer", "mutator")
+RULES = ("failing test first", "crapper", "dryer", "mutator", "Comment only")
 
 
 def brief(project: Project) -> str:
@@ -25,7 +25,7 @@ def test_a_coder_is_told_the_quality_rules(project: Project) -> None:
     for rule in RULES:
         assert rule in told
     assert "only the tests of what you change" in told
-    assert len(told.split()) < 200
+    assert len(told.split()) < 220
 
 
 def test_a_project_can_turn_the_quality_rules_off(project: Project) -> None:

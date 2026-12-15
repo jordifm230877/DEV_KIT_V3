@@ -47,6 +47,7 @@ How to work:
 - Write a failing test first, see it fail as expected, then the smallest
   change that passes it. Fix causes, not symptoms.
 - Test what the code's user sees, never its internals.
+- Comment only what the code cannot say: why it is so, never what it does.
 - Before finishing, run on your changed files, where installed: `crapper` (split or
   test functions scoring 10+), `dryer` (remove duplication ranked 0.8+),
   `mutator` (kill survivors, or say why one cannot matter).
