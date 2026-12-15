@@ -49,6 +49,9 @@ _NO_CHECKS = """\
 _RULES = """\
 # Working on this project
 
+This file holds only what an agent must know before it works here:
+the rules, the commands and where things are.
+
 <!-- Say in two or three lines what this project is and who uses it. -->
 
 ## Commands

@@ -367,7 +367,8 @@ What the product does now, by subject. How each decision was reached is in Git.
   update left to resolve with what its agent made of them; otherwise the same collision came
   back at every `keep`.
 - A project begun from nothing has no checks: every run says so, and the Principal is told
-  that a project's or component's first ticket adds them to `devkit.toml` and `AGENTS.md`.
+  that a project's or component's first ticket adds them to `devkit.toml`, and to `AGENTS.md`
+  only the command that runs them and the rules an agent must follow.
 
 ### Agents
 
@@ -397,11 +398,17 @@ What the product does now, by subject. How each decision was reached is in Git.
   installed);
   `quality_rules = false` leaves them out. The verifier rejects work they flag; a project
   that wants the program to enforce them adds the tools to `[checks]`.
+- `AGENTS.md` holds what an agent must know before it works: rules, commands and where
+  things are. The file `dk init` writes says so, and every coder is told to add only a rule
+  or a command the next agent needs. A project's tickets had written there what each test
+  suite covers: 6491 words read on every attempt, two thirds of them no rule.
 - Briefs are kept short by their tests: under 150 to 300 words for those who take a job,
   900 for the documenter and 400 for its going over, 450 for the Principal's look at a stopped ticket and 600 for its
   conversation, raised from 500 by the user on 2026-12-12 as the Principal has the team's
   strongest model. The coder's went from 200 to 220 on 2026-12-15, the user allowing it, for the
-  rule on comments: a project's shell files were a fifth comments saying what the code did.
+  rule on comments: a project's shell files were a fifth comments saying what the code did;
+  and to 245 the same day for the rule on `AGENTS.md` above (175 without its quality rules,
+  265 where a documenter keeps folders).
   A rule learned in a trial is to replace a weaker one or become the program's
   work, not add a sentence; raising a limit is the user's decision.
 

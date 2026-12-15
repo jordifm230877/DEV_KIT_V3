@@ -58,3 +58,12 @@ def test_a_project_begun_from_nothing_is_still_told_who_runs_the_checks(project:
     assert "DevKit runs all of these on each ticket" in rules
     assert "run only the tests of what you change, not the whole suite" in rules
     assert "under [checks] in devkit.toml" in rules, "where the same commands must be listed"
+
+
+def test_a_new_projects_rules_say_what_the_file_is_for(project: Project) -> None:
+    """A project's AGENTS.md grew to 6491 words, most of them an account of work done."""
+    project.dk("init", "--model", "some/model")
+
+    rules = (project.root / "AGENTS.md").read_text()
+    assert "holds only what an agent must know before it works here" in rules
+    assert "the rules, the commands and where things are" in rules

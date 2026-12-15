@@ -89,7 +89,10 @@ def test_the_principal_is_told_its_role_and_not_how_the_process_works(project: P
     # Tickets that listed `cargo test` as a criterion made each reviewer run all of it again.
     assert "never an acceptance criterion" in brief
     # A project begun from nothing has no checks when `dk init` runs, and nobody added them.
-    assert "first ticket adds its checks to devkit.toml and AGENTS.md" in brief
+    assert "first ticket adds its checks to devkit.toml, and to AGENTS.md only" in brief
+    # Told to add them "to AGENTS.md", a project's tickets wrote there what each suite covers:
+    # 6491 words that every agent read on every attempt, two thirds of them no rule at all.
+    assert "never what the tests cover" in brief
     # It passed on a note allowing a coder to change approved tests; the program undid them.
     assert "no note lets its coder change them" in brief
     # It advised `reject` on a ticket for tests a merged ticket had left; there was none to send.

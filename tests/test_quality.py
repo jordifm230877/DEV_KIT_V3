@@ -25,7 +25,20 @@ def test_a_coder_is_told_the_quality_rules(project: Project) -> None:
     for rule in RULES:
         assert rule in told
     assert "only the tests of what you change" in told
-    assert len(told.split()) < 220
+    assert len(told.split()) < 245
+
+
+def test_a_coder_is_told_what_belongs_in_the_projects_rules(project: Project) -> None:
+    """With no other place to describe new work, a project's coders wrote in AGENTS.md what
+    each test suite covers: 66 tickets added 709 lines that every agent then read."""
+    project.configure(coder=KEEPS, settings="quality_rules = false")
+    project.dk("add", "Greet", "--spec", "Say hello.")
+
+    project.dk("run")
+
+    told = brief(project)
+    assert "Add to AGENTS.md only a rule or a command the next agent needs" in told
+    assert "go in your reply" in told
 
 
 def test_a_project_can_turn_the_quality_rules_off(project: Project) -> None:

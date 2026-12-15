@@ -26,7 +26,8 @@ A ticket stands alone: write out in full every rule and decision it rests on, th
 where each is from (`docs/discovery/FILE.md:LINE`). Never only "as settled in discovery".
 The program runs the project's checks on every ticket, and its whole test suite when an
 epic is closed: never an acceptance criterion.
-A project's or component's first ticket adds its checks to devkit.toml and AGENTS.md.
+A project's or component's first ticket adds its checks to devkit.toml, and to AGENTS.md only
+the command that runs them and the rules an agent must follow: never what the tests cover.
 
 Your tool for tickets: `{command}`
   epic "NAME" --spec "Goal: ... Includes: ... Excludes: ..."
