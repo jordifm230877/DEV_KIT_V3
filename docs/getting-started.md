@@ -432,7 +432,8 @@ asked of you, and the epic does not wait for it.
 - The auditor reads those tickets and adds three lessons at most to those the project
   keeps, or none. Each is one line of 40 words at most saying whose it is (`[tester]`,
   `[coder]` or both), what to do or not to do, which kind of rejection it is to prevent
-  (`Prevents: …`), and the tickets it comes from.
+  (`Prevents: …`), and the tickets it comes from, two at least: what went wrong on one
+  ticket only is not kept as a lesson.
 - A verifier checks that each lesson happened on the tickets it names, is concrete, and
   neither repeats nor contradicts `AGENTS.md`. What it rejects goes back to the auditor.
 - Lessons are kept with the ticket list, not in a file of the project. A tester or a
@@ -447,6 +448,7 @@ asked of you, and the epic does not wait for it.
   at = "http://192.168.1.12:11434"
   ```
 
+  It gives only the lessons it says apply to the ticket: fewer than five, or none.
   Without it, or when it does not answer, the five are those that share most of their
   words with the ticket.
 - A lesson is weighed once 10 merged tickets were given it: before the auditor writes, a

@@ -23,18 +23,19 @@ kept: it holds the lessons the project keeps now, one a line.
 
 {about}
 Read what happened on each ticket named above: `{command} show N`.
-Look for what went wrong more than once or cost the most work: what a verifier rejected,
-where an agent was blocked or had to ask.
+Look for what went wrong on more than one ticket: what a verifier rejected, where an agent
+was blocked or had to ask. A lesson is the rule those mistakes share, for a later ticket
+about another service, page or file: not one ticket's fix told again.
 Write at most three lessons, or none: most epics teach nothing new. Each is one line of
 {file}, of {words} words at most:
 `- [coder] What to do or not to do, concretely. Prevents: <the kind of rejection>. (#N, #M)`
 It begins with whose it is: `[tester]` writes the behaviour tests, `[coder]` the code,
 `[tester, coder]` is for both. Only they are given it, with the tickets nearest to it. It
-ends with the tickets it comes from. An agent starting such a ticket must be able to follow it.
+ends with the tickets it comes from, two at least. An agent starting such a ticket must be
+able to follow it.
 If a verifier says above that a lesson did not help, take it out, or write it again as a
 new lesson.
-Write none that AGENTS.md or the file already says, none about what will not come up
-again, none that only asks for care.
+Write none that AGENTS.md or the file already says, none that only asks for care.
 Leave the other lines as they are: one that changes is a new lesson.
 
 End your reply with exactly one of these lines:
@@ -51,11 +52,12 @@ Taken out:
 {gone}
 
 Reject unless every lesson added:
-- names the tickets it comes from, and `{command} show N` shows that it happened there;
+- names the tickets it comes from, and `{command} show N` shows that it happened on each;
 - says concretely what to do or not to do: one can tell whether an agent followed it;
 - names after `Prevents:` the kind of rejection it is to prevent;
 - is for who could have prevented it: `[tester]` writes the behaviour tests, `[coder]` the code;
-- holds for later tickets of this project, not only for the one it comes from;
+- is the rule its tickets share, and would serve a later ticket about another service,
+  page or file: reject one ticket's fix told again, or a recipe for its files or fixtures;
 - neither repeats nor contradicts AGENTS.md or another lesson in {file}.
 Reject more than three lessons added. A lesson taken out needs no reason.
 A rejection names all that must change, not the first fault found.
@@ -67,6 +69,7 @@ RESULT: rejected: <which lessons must go or change, and why>
 {always}"""
 
 _FORM = re.compile(r"^- \[(tester|coder|tester, coder)\] .+\(#\d+(, #\d+)*\)$")
+_SEVERAL = re.compile(r"\(#\d+(, #\d+)+\)$")
 _WEIGHER = """\
 You weigh the lessons a project keeps: whether each helped since it was written. You are in
 a copy of the project that is thrown away: write nothing outside it.
@@ -146,6 +149,8 @@ def wrong(added: Sequence[str]) -> str:
         if not _FORM.search(line):
             whose = "[tester], [coder] or [tester, coder]"
             return f"a lesson begins with {whose} and ends with its tickets, as (#N, #M): {line}"
+        if not _SEVERAL.search(line):
+            return f"a lesson comes from two tickets at least, and this one names one: {line}"
         if len(line.split()) > WORDS:
             return f"this lesson has {len(line.split())} words and may have {WORDS}: {line}"
     return ""

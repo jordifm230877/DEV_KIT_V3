@@ -65,7 +65,7 @@ time.
 | `audits` | The kinds of audit and what an auditor is told | — |
 | `documents` | What a documenter is asked for and told, and the folders it may write | — |
 | `lessons` | The form of a lesson and how long it may be; whose a lesson is; which are old enough to weigh; what the verifier who weighs them, the auditor who writes them, the verifier who checks them and those given them are told | — |
-| `choosing` | Which of many lessons a ticket is given: the nearest to what it asks, as a small model on the network says (Ollama) or by shared words | Know what a lesson is |
+| `choosing` | Which of many lessons a ticket is given: those a small model on the network says apply to what it asks (Ollama), or the nearest by shared words | Know what a lesson is |
 | `learning` | The lessons kept with the ticket list: which a ticket is given, what an auditor finds in its copy and what is kept of what it leaves; a composer | Start anything |
 | `workspace` | A separate copy of the code per ticket; merging; bringing the project from its remote and sending it there | Decide when to merge |
 | `pulls` | Opens, looks at and merges a ticket's pull request on GitHub, through `gh` | Know what a ticket is |
@@ -533,14 +533,21 @@ What the product does now, by subject. How each decision was reached is in Git.
 - Lessons are kept where the ticket list is, on the server or in the project's folder,
   and not in Git: each a line, `- [coder] What to do. Prevents: the kind of rejection.
   (#N, #M)`, of 40 words at most. It begins with whose it is, `[tester]`, `[coder]` or
-  `[tester, coder]`, and ends with the tickets it comes from. A tester or a coder is given
+  `[tester, coder]`, and ends with the tickets it comes from, two at least: of the 25
+  lessons a real project drew in four days, 13 named one ticket and most were that
+  ticket's fix told again. Later tickets were given them 30 times, and 5 times one was
+  about what the ticket did. The program sends a lesson of one ticket back to the
+  auditor; those kept before stay. A tester or a coder is given
   those of its role in its task, five at most. With more, a small model on the user's
-  network chooses the five, where `devkit.toml` names one (`[lessons]`, `model` and `at`,
-  the address of its Ollama): it is shown the ticket and the numbered lessons and
-  answers with numbers. What it leaves short, names twice or names beyond the lessons
-  there are is filled with those that share with the ticket the largest part of their
-  words, and so are all five where it does not answer within 30 seconds or no model is
-  named: a ticket never waits for it. Up to five nothing is asked. Nothing limits how many a project keeps: those
+  network chooses, where `devkit.toml` names one (`[lessons]`, `model` and `at`,
+  the address of its Ollama): it is shown the ticket and the numbered lessons, names the
+  five nearest and says of each whether it applies. Only those that apply are given,
+  fewer than five or none: always five, a quarter of what the tickets of that project
+  were given had nothing to do with them. Asked only for those that apply, the model
+  named one or two and left out half of the right ones; saying yes or no of five, it kept
+  47 of 61 right ones and left out 41 of 69 wrong ones. Where it does not answer within
+  30 seconds or no model is named, the five are those that share with the ticket the
+  largest part of their words: a ticket never waits for it. Up to five nothing is asked. Nothing limits how many a project keeps: those
   that do not help are taken out when weighed. `dk lessons` shows them, and
   `dk lessons --remove N` takes one out. A project that had them in `docs/lessons.md`, as
   three did, has that file read no more: the user removes it.
@@ -549,7 +556,7 @@ What the product does now, by subject. How each decision was reached is in Git.
   neither made nor rejected the mistakes, finds the lessons kept in `docs/lessons.md` of
   its copy and adds three at most; a verifier is told which were added and which taken
   out, and checks that each added happened, is concrete, is for who could have prevented
-  it, holds for later tickets and does not clash with `AGENTS.md`. `keep` is the
+  it, is the rule its tickets share and does not clash with `AGENTS.md`. `keep` is the
   program's: it keeps what was added, no longer what was taken out, of which the ticket's
   history says each, as nothing else remembers it, and throws the copy away. Nothing is
   merged, so no check runs and no pull request is opened for a lesson. A line that
@@ -673,8 +680,8 @@ What the product does now, by subject. How each decision was reached is in Git.
 
      It is the first chosen 40%, 36% and 22% of the times, twice as often as by shared
      words. A question takes under two seconds. The answer is held to numbers of lessons
-     there are, one said twice counts once, and too few are filled by shared words:
-     left free, 14 answers of 275 came short and one repeated a lesson. The figures are
+     there are and one said twice counts once. Too few were then filled by shared words,
+     which is no longer done: see "Audits, documentation and lessons". The figures are
      low by what is counted: another lesson that would have helped is a miss, and many
      mistakes cannot be told from what a ticket asks. Three projects together are easier
      than one with 26 lessons would be.

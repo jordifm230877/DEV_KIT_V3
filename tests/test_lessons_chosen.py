@@ -49,6 +49,12 @@ def model() -> Iterator[Model]:
         server.shutdown()
 
 
+def says(*named: int, beside: tuple[int, ...] = ()) -> str:
+    """The model's answer: the lessons it says apply and, `beside`, those it says do not."""
+    each = [(place, True) for place in named] + [(place, False) for place in beside]
+    return json.dumps({"lessons": [{"lesson": place, "applies": does} for place, does in each]})
+
+
 def given(project: Project, address: str, lessons: int = 6, about: str = "anchor") -> str:
     """What a coder is told on a ticket about one thing, in a project that keeps lessons."""
     chooser = f'[lessons]\nmodel = "small"\nat = "{address}"\n'
@@ -67,7 +73,7 @@ def minded(brief: str) -> list[str]:
 def test_the_model_a_project_names_chooses_the_lessons_of_a_ticket(
     project: Project, model: Model
 ) -> None:
-    model.says = '{"lessons": [5, 4, 3, 2, 1]}'
+    model.says = says(5, 4, 3, 2, 1)
 
     brief = given(project, model.address, about="fender")
 
@@ -77,20 +83,30 @@ def test_the_model_a_project_names_chooses_the_lessons_of_a_ticket(
     asked = sent["messages"][0]["content"]
     assert "Fender\nMind the fender." in asked and "6. Mind the fender." in asked
     assert sent["think"] is False and sent["options"]["temperature"] == 0, "quick and the same"
-    assert sent["format"]["properties"]["lessons"]["items"] == {"enum": [1, 2, 3, 4, 5, 6]}
+    asks = sent["format"]["properties"]["lessons"]
+    assert asks["items"]["properties"]["lesson"] == {"enum": [1, 2, 3, 4, 5, 6]}
+    assert asks["maxItems"] == 5 and "whether it applies" in asked
 
 
-@pytest.mark.parametrize(("says", "left_out"), [("[6, 6, 9]", "ensign"), ("[5, 0]", "fender")])
-def test_what_the_model_leaves_short_is_filled_by_shared_words(
-    project: Project, model: Model, says: str, left_out: str
+@pytest.mark.parametrize(
+    ("answer", "named"),
+    [
+        (says(6, 2, beside=(1, 3, 4)), ["ballast", "fender"]),
+        (says(6, 6, 9), ["fender"]),
+        (says(beside=(1, 2, 3, 4, 5)), []),
+    ],
+)
+def test_a_ticket_is_given_only_the_lessons_the_model_says_apply(
+    project: Project, model: Model, answer: str, named: list[str]
 ) -> None:
-    """Left free, a real model named too few lessons in 14 answers of 275, one twice in
-    one, and numbers of lessons there were not."""
-    model.says = f'{{"lessons": {says}}}'
+    """Always five, a quarter of the lessons a real project's tickets were given had nothing
+    to do with them: one about a page's layout came with four tickets on publishing files.
+    One named twice, or that there is not, counts for nothing."""
+    model.says = answer
 
     brief = given(project, model.address)
 
-    assert minded(brief) == [word for word in WORDS if word != left_out]
+    assert minded(brief) == named
 
 
 def test_a_model_that_says_nothing_usable_leaves_the_choice_to_shared_words(

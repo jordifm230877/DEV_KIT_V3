@@ -10,7 +10,7 @@ from test_close_suite import suite
 from dk import lessons
 
 HELLO = "pathlib.Path('greeting.txt').write_text('hello\\n')\nprint('RESULT: done')"
-LESSON = "- [coder] Bow before greeting. Prevents: a greeting without a bow. (#1)\n"
+LESSON = "- [coder] Bow before greeting. Prevents: a greeting without a bow. (#1, #2)\n"
 # A verifier that sends the product back once, and keeps what it is told about lessons.
 REJECTS_ONCE = """
 tools = pathlib.Path(sys.argv[0]).parent
@@ -85,6 +85,7 @@ def test_the_auditor_is_told_where_to_look_and_how_few_lessons_to_write(project:
     assert "epic Manners" in brief and "#1" in brief
     for part in ("docs/lessons.md", "at most three", "or none", "AGENTS.md", "40 words", "[coder]"):
         assert part in brief
+    assert "more than one ticket" in brief and "two at least" in brief
     assert "RESULT: done" in brief and len(brief.split()) < 300
 
 
@@ -96,7 +97,7 @@ def test_the_verifier_checks_each_lesson_against_what_happened(project: Project)
 
     brief = told(project, "checker")
     assert f"Added:\n{LESSON}" in brief and "git diff" not in brief
-    for part in ("show N", "happened there", "concretely", "AGENTS.md", "more than three"):
+    for part in ("show N", "happened on each", "concretely", "AGENTS.md", "more than three"):
         assert part in brief
     assert "RESULT: rejected" in brief and len(brief.split()) < 300
 
@@ -116,7 +117,7 @@ def test_lessons_the_verifier_rejects_go_back_to_the_auditor(project: Project) -
     assert kept(project) == [LESSON.strip()]
 
 
-LONG = "- [coder] " + "word " * 37 + "(#1)\n"  # 40 words: the role and the tickets count
+LONG = "- [coder] " + "word " * 36 + "(#1, #2)\n"  # 40 words: the role and the tickets count
 
 
 def test_a_lesson_longer_than_it_may_be_is_not_kept(project: Project) -> None:
@@ -151,6 +152,20 @@ def test_a_lesson_that_does_not_say_whose_it_is_is_not_kept(project: Project) ->
 
     assert kept(project) == []
     assert "[tester], [coder] or [tester, coder]" in project.dk("show", "2")
+
+
+def test_a_lesson_that_comes_from_one_ticket_is_not_kept(project: Project) -> None:
+    """On a real project 13 of the 25 lessons of four days named one ticket, and most were
+    that ticket's fix told again: later tickets were given them 30 times, and 5 times one
+    was about what the ticket did. The lessons kept before are left as they are."""
+    once = LESSON.replace("(#1, #2)", "(#1)")
+    rejected_once(project, auditor=LEARNS.replace(repr(LESSON), repr(once)))
+    project.dk("close", "Manners")
+
+    project.dk("run")
+
+    assert kept(project) == []
+    assert "comes from two tickets at least" in project.dk("show", "2")
 
 
 def test_the_auditor_starts_from_the_lessons_kept_and_what_it_takes_out_goes(
@@ -251,7 +266,7 @@ def test_lessons_are_drawn_once_the_whole_test_suite_has_passed(project: Project
     project.configure(
         coder=HELLO,
         verifier=REJECTS_ONCE,
-        auditor=LEARNS.replace("(#1)", "(#1) "),
+        auditor=LEARNS.replace("(#1, #2)", "(#1, #2) "),
         settings=suite(project, needs_cake=False),
     )
     project.dk("add", "Greet", "--spec", "Say hello.", "--epic", "Manners")
@@ -381,7 +396,7 @@ file = pathlib.Path('docs/lessons.md')
 file.parent.mkdir(exist_ok=True)
 old = file.read_text() if file.exists() else ''
 kept = [line for line in old.splitlines() if line[:1] == '-']
-mine = '- [coder] Lesson of ' + re.search(r'epic (\\w+)', prompt)[1] + '. (#1)'
+mine = '- [coder] Lesson of ' + re.search(r'epic (\\w+)', prompt)[1] + '. (#1, #2)'
 file.write_text('\\n'.join(dict.fromkeys([*kept, mine])) + '\\n')
 print('RESULT: done')
 """
@@ -401,7 +416,7 @@ def test_lessons_of_two_epics_closed_together_are_both_kept(project: Project) ->
 
     status = project.dk("status")
     assert "done  Lessons of Manners" in status and "done  Lessons of Gestures" in status
-    both = ["- [coder] Lesson of Gestures. (#1)", "- [coder] Lesson of Manners. (#1)"]
+    both = ["- [coder] Lesson of Gestures. (#1, #2)", "- [coder] Lesson of Manners. (#1, #2)"]
     assert sorted(kept(project)) == both
     added = told(project, "added")
     assert set(added) == {"1"}, "the verifier is shown the lessons of its own epic alone"
