@@ -10,6 +10,7 @@ import subprocess
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 _FAILED = {"FAILURE", "ERROR", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE"}
 _PENDING = {"PENDING", "EXPECTED", "QUEUED", "IN_PROGRESS", "WAITING", "REQUESTED"}
@@ -46,6 +47,18 @@ def _must(project: Path, *args: str) -> str:
     return done.stdout.strip()
 
 
+def _unready(said: dict[str, object], checks: list[Any], results: list[Any]) -> bool:
+    """Whether GitHub is not ready to say that the pull request can be merged."""
+    heard = datetime.fromisoformat(str(said.get("updatedAt") or "2000-01-01T00:00:00Z"))
+    return (
+        any(one.get("status") in _PENDING for one in checks)
+        or datetime.now(UTC) - heard < _SETTLES
+        or any(result in _PENDING for _, result in results)
+        or said.get("mergeStateStatus") == "BLOCKED"
+        or said.get("mergeable") == "UNKNOWN"
+    )
+
+
 def _read(said: dict[str, object]) -> Pull:
     checks = said.get("statusCheckRollup") or []
     assert isinstance(checks, list)
@@ -54,18 +67,12 @@ def _read(said: dict[str, object]) -> Pull:
         (str(one.get("name") or one.get("context")), one.get("conclusion") or one.get("state"))
         for one in checks
     ]
-    running = any(one.get("status") in _PENDING for one in checks)
     state, mergeable = said.get("mergeStateStatus"), said.get("mergeable")
-    heard = datetime.fromisoformat(str(said.get("updatedAt") or "2000-01-01T00:00:00Z"))
     return Pull(
         url=str(said["url"]),
         state=str(said["state"]),
         failed=tuple(name for name, result in results if result in _FAILED),
-        pending=running
-        or datetime.now(UTC) - heard < _SETTLES
-        or any(result in _PENDING for _, result in results)
-        or state == "BLOCKED"
-        or mergeable == "UNKNOWN",
+        pending=_unready(said, checks, results),
         behind=mergeable == "CONFLICTING" or state in ("BEHIND", "DIRTY"),
     )
 

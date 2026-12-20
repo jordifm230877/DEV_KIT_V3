@@ -14,6 +14,7 @@ import threading
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 from typing import Literal
 
@@ -201,18 +202,20 @@ def ask(
             shown.write(said[-1])
             shown.flush()
 
-        def answered() -> bool:
-            last = next((words for words in reversed(said) if words.strip()), "")
-            return read(last).kind != "unclear"
-
         feed = None if by_argument else instructions
         env = {WHO: name, **_ALWAYS}
-        code = child.run(argv, cwd, show, seconds, stop, feed, env, answered)
+        code = child.run(argv, cwd, show, seconds, stop, feed, env, partial(_answered, said))
         late = code is None and not (stop and stop.is_set())
         how = f"cut off after {seconds / 60:g} minutes" if late else _ENDED[code is None]
         shown.write(f"{datetime.now():%Y-%m-%d %H:%M}  === {how} ===\n" if title else "")
     reply = Reply("unclear", how, late=True) if late else _heard("".join(said), code)
     return replace(reply, session="".join(sessions))
+
+
+def _answered(said: Sequence[str]) -> bool:
+    """Whether the last thing the agent said is its answer."""
+    last = next((words for words in reversed(said) if words.strip()), "")
+    return read(last).kind != "unclear"
 
 
 def _heard(said: str, code: int | None) -> Reply:

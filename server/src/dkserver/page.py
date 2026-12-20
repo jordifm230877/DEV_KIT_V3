@@ -65,13 +65,15 @@ def _team(teams: list[Any], tickets: list[Ticket]) -> Iterator[dict[str, object]
         roles = dict(json.loads(agents))
         idle = [name for name, role in roles.items() if role != PRINCIPAL and name not in busy]
         for name in sorted([*busy, *idle], key=[*roles, *busy].index):
-            on = busy.get(name)
-            yield {
-                **{"computer": computer, "name": name, "role": roles.get(name, "")},
-                "ticket": on.id if on else None,
-                "since": on.since if on else "",
-                "spent": spent.said(on.spent) if on else "",
-            }
+            who = {"computer": computer, "name": name, "role": roles.get(name, "")}
+            yield who | _doing(busy.get(name))
+
+
+def _doing(on: Ticket | None) -> dict[str, object]:
+    """What the line of an agent says of the ticket it is on, if it is on one."""
+    if not on:
+        return {"ticket": None, "since": "", "spent": ""}
+    return {"ticket": on.id, "since": on.since, "spent": spent.said(on.spent)}
 
 
 def _audits(documents: list[str]) -> list[dict[str, object]]:

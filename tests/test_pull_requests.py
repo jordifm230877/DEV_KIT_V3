@@ -32,7 +32,7 @@ elif args[:2] == ["pr", "create"]:
     pulls[branch] = {"state": "OPEN", "url": f"https://github.invalid/pull/{len(pulls) + 1}",
                      "mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN",
                      "statusCheckRollup": []}
-    print("Creating pull request\\n" + pulls[branch]["url"])
+    print(f"Creating pull request for {branch}\\n\\n" + pulls[branch]["url"])
 elif args[:2] == ["pr", "merge"]:
     remote = git("remote", "get-url", "origin").strip()
     clone = here / "merging"
@@ -277,8 +277,24 @@ def test_a_pull_request_is_looked_at_while_the_only_coder_builds_another_ticket(
     assert github.has("show", "ticket/1:a.txt") == "merged"
 
 
+def test_a_commit_status_that_failed_sends_the_ticket_back_as_a_check_does(
+    project: Project, github: GitHub
+) -> None:
+    """A service that reports to GitHub the older way says `context` and `state`, where a
+    check run says `name` and `conclusion`."""
+    project.dk("add", "Greet", "--spec", "Say hello.")
+    project.dk("run")
+    github.says("ticket/1", statusCheckRollup=[{"context": "ci/legacy", "state": "FAILURE"}])
+
+    project.dk("run")
+
+    assert "failed on GitHub: ci/legacy" in project.dk("show", "1")
+    assert not github.asked("pr", "merge")
+
+
+@pytest.mark.parametrize("found", [{"mergeStateStatus": "BEHIND"}, {"mergeable": "CONFLICTING"}])
 def test_a_branch_github_finds_behind_gains_what_the_main_branch_has(
-    project: Project, github: GitHub, tmp_path: Path
+    project: Project, github: GitHub, tmp_path: Path, found: dict[str, object]
 ) -> None:
     project.dk("add", "Greet", "--spec", "Say hello.")
     project.dk("run")
@@ -288,7 +304,7 @@ def test_a_branch_github_finds_behind_gains_what_the_main_branch_has(
     other.git("add", "notes.txt")
     other.git("commit", "-qm", "notes")
     other.git("push", "-q", "origin", "main")
-    github.says("ticket/1", mergeStateStatus="BEHIND")
+    github.says("ticket/1", **found)
 
     project.dk("run")
 
