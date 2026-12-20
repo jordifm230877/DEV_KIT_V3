@@ -116,25 +116,28 @@ class Director:
     def _may_start(self, ticket: Ticket, tickets: list[Ticket], active: Collection[int]) -> bool:
         """As many tickets are built at once as there are coders, so that with one coder
         each is built on the one before it; preparing behaviour tests and audits do not count."""
-        steps = {other.id: other.step for other in tickets}
-        known = {other.id: other for other in tickets}
-        waiting = _position(ticket).final or held_by(ticket.follows, steps)
-        if ticket.id in active or waiting or ticket.elsewhere:
-            return False
-        if time.monotonic() < self._later.get(ticket.id, 0):
-            return False
-        if whole(ticket.step) and any(
-            other.elsewhere and whole(other.step) and not other.stopped for other in tickets
-        ):
-            return False  # work on the whole project is done by one computer at a time
-        if len(active) > len(self.config.agents):
+        if self._waits(ticket, tickets, active) or len(active) > len(self.config.agents):
             return False
         if _at(ticket.step).kind == "merge":
             return True  # no coder's work: a pull request waited while the one coder built
+        known = {other.id: other for other in tickets}
         roles = self._free.keys()
         built = sum(building(known[n].step, roles, known[n].behaviour) for n in active)
         coders = max(len(self.config.with_role("coder")), 1)
         return not building(ticket.step, roles, ticket.behaviour) or built < coders
+
+    def _waits(self, ticket: Ticket, tickets: list[Ticket], active: Collection[int]) -> bool:
+        """Whether the ticket cannot go on now, whoever is free to work on it."""
+        steps = {other.id: other.step for other in tickets}
+        waiting = _position(ticket).final or held_by(ticket.follows, steps)
+        if ticket.id in active or waiting or ticket.elsewhere:
+            return True
+        if time.monotonic() < self._later.get(ticket.id, 0):
+            return True
+        # work on the whole project is done by one computer at a time
+        return whole(ticket.step) and any(
+            other.elsewhere and whole(other.step) and not other.stopped for other in tickets
+        )
 
     def _reserve(self, ticket: Ticket) -> tuple[bool, Agent | None]:
         """Whether the ticket's step can start now, and the agent taken for it if it needs
@@ -159,8 +162,6 @@ class Director:
                 return  # work cut short or no longer wanted is thrown away, not judged
             position = advance(of(step.name), position, outcome, self.config.max_attempts)
             position = self._settle(step, ticket.id, position, outcome, now.stopped)
-            if isinstance(outcome, Waiting) and outcome.after:
-                self._later[ticket.id] = time.monotonic() + outcome.after
             if isinstance(outcome, Waiting) or now.stopped:
                 return
             if position.stopped:
@@ -169,10 +170,13 @@ class Director:
     def _settle(
         self, step: Step, number: int, position: Position, outcome: Outcome, paused: bool
     ) -> Position:
-        """Write down where a step left the ticket. Paused meanwhile, the job's result is kept."""
+        """Write down where a step left the ticket, and when one that waits is looked at
+        again. Paused meanwhile, the job's result is kept."""
         if paused and not position.final:
             position = pause(position)
         self.tickets.move(number, *vars(position).values())
+        if isinstance(outcome, Waiting) and outcome.after:
+            self._later[number] = time.monotonic() + outcome.after
         if isinstance(outcome, Waiting) and not outcome.reason:
             return position  # it waits as it did: said once, not at every look
         if not isinstance(outcome, Passed):
