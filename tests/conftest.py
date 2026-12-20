@@ -21,6 +21,7 @@ from dk.tickets import Tickets
 
 EPIC = "Work"  # the epic of a ticket whose test names none
 GIT = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid"]
+TOOLS = ("crapper", "dryer")
 
 
 class Project:
@@ -103,6 +104,15 @@ def outside_herdr(monkeypatch: pytest.MonkeyPatch) -> None:
     """Tests never touch the Herdr session they may happen to be started from."""
     for name in ("HERDR_WORKSPACE_ID", "HERDR_BIN_PATH", "HERDR_TAB_ID", "HERDR_PANE_ID"):
         monkeypatch.delenv(name, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def without_quality_tools(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests never run the `crapper` and `dryer` this computer may have: the program runs
+    them on every ticket's work where it finds them. A test that wants them writes stand-ins."""
+    folders = os.environ["PATH"].split(os.pathsep)
+    kept = [one for one in folders if not any(Path(one, tool).exists() for tool in TOOLS)]
+    monkeypatch.setenv("PATH", os.pathsep.join(kept))
 
 
 SERVER = Path(__file__).parent.parent / "server" / "src"

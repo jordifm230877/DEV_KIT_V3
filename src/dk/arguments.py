@@ -93,6 +93,8 @@ def parser(audits: list[str], programs: list[str]) -> argparse.ArgumentParser:
     status.add_argument("--watch", action="store_true", help="keep showing agents and tickets")
     show = commands.add_parser("show", help="one ticket and everything that happened to it")
     show.add_argument("ticket", type=int)
+    quality = commands.add_parser("quality", help="what crapper and dryer find in its work")
+    quality.add_argument("ticket", type=int)
     retry = commands.add_parser("retry", help="send a stopped ticket on again")
     retry.add_argument("ticket", type=int)
     retry.add_argument("--note", default="", help="an answer or instruction for the agent")

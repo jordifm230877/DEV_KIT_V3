@@ -9,9 +9,10 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
-from dk import briefs, checks, config, pulls
+from dk import briefs, checks, config, pulls, quality
 from dk.config import Config, ConfigError
 from dk.learning import Learning
 from dk.process import (
@@ -58,7 +59,9 @@ class Unaided:
         )
         if said:
             self.tickets.record(ticket.id, said)
-        failure = self._checked(ticket, every, logs)
+        failure = (settings.quality_rules and self._looked(ticket)) or self._checked(
+            ticket, every, logs
+        )
         return Failed(failure) if failure else Passed()
 
     def suite(self, ticket: Ticket, logs: Path) -> Outcome:
@@ -87,6 +90,17 @@ class Unaided:
         self.tickets.record(fix, "no behaviour tests: written by the program for a failing suite")
         self.tickets.follow(ticket.id, fix)
         return Waiting(f"the whole test suite failed: #{fix} written")
+
+    def _looked(self, ticket: Ticket) -> str:
+        """Have `crapper` and `dryer` look at the work, where they are installed, before
+        any check: a verifier found what they find only after every check had run, and a
+        coder's own run of them had left files out. Returns what must change, or ""."""
+        copy, before = self.workspace.prepare(ticket.id), partial(self.workspace.before, ticket.id)
+        files, seconds = self.workspace.work(ticket.id), self.config.check_minutes * 60
+        found = quality.look(copy, files, before, seconds, self.stop)
+        if found.said:
+            self.tickets.record(ticket.id, found.said)
+        return "\n".join(found.wrong)
 
     def _checked(self, ticket: Ticket, every: dict[str, tuple[str, ...]], logs: Path) -> str | None:
         """Run these checks in the ticket's copy. Returns None, or what failed."""

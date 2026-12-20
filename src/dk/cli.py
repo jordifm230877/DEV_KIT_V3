@@ -260,6 +260,7 @@ def _execute(args: argparse.Namespace) -> None:
         ),
         "follow": lambda: views.follow(args.log),
         "show": lambda: views.show(tickets, copies, args.ticket),
+        "quality": lambda: views.looked(copies, args.ticket),
         "retry": lambda: orders.retry(
             tickets, args.ticket, args.note, copies if args.no_behaviour_tests else None
         ),

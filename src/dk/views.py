@@ -8,9 +8,10 @@ from __future__ import annotations
 import sys
 import time
 from collections.abc import Collection, Iterator, Sequence
+from functools import partial
 from pathlib import Path
 
-from dk import config, paint, process, spent
+from dk import config, paint, process, quality, spent
 from dk.jobs import PRINCIPAL
 from dk.tickets import Ticket, Tickets
 from dk.workspace import Workspace
@@ -148,6 +149,18 @@ def show(tickets: Tickets, workspace: Workspace, number: int) -> None:
     if process.waiting(process.PROCESS, position):
         for name in sorted(ticket.protected):
             print(f"\n--- {name}", (workspace.prepare(number) / name).read_text(), sep="\n")
+
+
+def looked(workspace: Workspace, number: int) -> None:
+    """What `crapper` and `dryer` find in a ticket's work as its copy holds it now: the look
+    the program takes before the checks, for the coder to take before it finishes."""
+    if not workspace.begun(number):
+        raise LookupError(f"ticket #{number} has no work on this computer")
+    copy, before = workspace.prepare(number), partial(workspace.before, number)
+    found = quality.look(copy, workspace.work(number), before)
+    print("\n".join([found.said or "neither crapper nor dryer is installed", *found.wrong]))
+    if found.wrong:
+        raise LookupError("the work is sent back to you while these are there")
 
 
 def lessons(tickets: Tickets, remove: int | None, given: int | None = None) -> None:

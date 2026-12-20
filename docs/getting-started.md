@@ -64,7 +64,7 @@ max_attempts = 3            # failed attempts before a ticket stops and waits fo
 # agent_minutes = 90        # one job of an agent that takes longer is cut off and done again
 # check_minutes = 30        # one check that takes longer fails
 # merge = "pull-request"    # each ticket merged by a pull request on GitHub (section 10); "direct" if left out
-# quality_rules = false     # coders and the verifier are not told how to work well
+# quality_rules = false     # coders are not told how to work well; crapper and dryer are not run
 # web = false               # agents may not look things up on the web
 # include = ["devkit/agents.toml", "auth/devkit.toml"]   # more settings in other files
 
@@ -187,9 +187,15 @@ Things to know:
 - **DevKit makes the commits**, one per step, with the ticket's title as the message. Agents
   are told not to commit, so do not ask in `AGENTS.md` for anything in commit messages.
 - **Coders are told how to work well**: failing test first, smallest change, fix causes,
-  and to run `crapper`, `dryer` and `mutator` on what they changed where those are
-  installed. The verifier rejects work with no test for new behaviour or that `crapper` or
-  `dryer` flag. `quality_rules = false` leaves both out.
+  and to run `mutator` on what they changed where it is installed. The verifier rejects
+  work with no test for new behaviour.
+- **DevKit runs `crapper` and `dryer` itself**, where they are installed, on the files of
+  a ticket's work before its checks: every file the work wrote or changed, tests too. A
+  function that scores 10 or more (`crapper --no-coverage`) or code written twice
+  (`dryer --threshold 0.8`) sends the work back to the coder with the list, unless it was
+  already so before the ticket. `dk quality N` shows the same for ticket N at any moment;
+  coders are told to run it before they finish. Add neither tool to `[checks]`.
+  `quality_rules = false` leaves this and the rules above out.
 - **A job that takes over `agent_minutes` is cut off** and done again; what the agent had
   done is kept. An agent or a check that takes too long, or that is running when you stop
   the work, is told to end (`SIGTERM`) and has ten seconds to tidy up what it started, such

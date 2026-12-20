@@ -70,6 +70,7 @@ time.
 | `workspace` | A separate copy of the code per ticket; merging; bringing the project from its remote and sending it there | Decide when to merge |
 | `pulls` | Opens, looks at and merges a ticket's pull request on GitHub, through `gh` | Know what a ticket is |
 | `checks` | Runs the project's check commands | Interpret results |
+| `quality` | Has `crapper` and `dryer` look at the files of a ticket's work: how they are asked, and what counts as the work's own | Know what a ticket is |
 | `screen` | One Herdr tab per agent, showing what it is doing, and one for the board; watch-only | Affect the run |
 | `forms` | The headings a ticket and an epic are written under; the user's editor for a long text | Know the ticket list |
 | `starter` | Writes a first `devkit.toml` and `AGENTS.md` (`dk init`) | Overwrite anything |
@@ -394,10 +395,36 @@ What the product does now, by subject. How each decision was reached is in Git.
   ticket's history. No reviewer is shown it, as the writer's account can talk a reviewer
   into accepting.
 - The coder's brief carries quality rules by default (failing test first, smallest change,
-  causes not symptoms, comments only for why, `crapper`, `dryer` and `mutator` where
-  installed);
-  `quality_rules = false` leaves them out. The verifier rejects work they flag; a project
-  that wants the program to enforce them adds the tools to `[checks]`.
+  causes not symptoms, comments only for why, `mutator` where installed);
+  `quality_rules = false` leaves them out.
+- The program has `crapper` and `dryer` look at a ticket's work, where they are installed,
+  before its checks (`quality_rules = false` leaves that out too), and a coder asks for the
+  same look before it finishes (`dk quality N`). No verifier runs them. Each agent ran them
+  its own way before: a coder with `--changed`, which reads `git status` and so left out
+  the test files and what an earlier turn had saved, and with coverage, told to split
+  functions "or test" them; a verifier on every changed file by name, for complexity
+  alone. Of the 173 times a real project's work was sent back, 32 were over these tools,
+  23 of them in test files, each after every check had run.
+  - *The files* are those the work wrote or changed since it started, saved or not, tests
+    among them, all given by name in one run, so that code written twice in two of them
+    is found. Not those it removed, nor what the project gained meanwhile: while an
+    update is left to resolve, the work is what differs from the project it takes in.
+  - *What counts*: a function `crapper --no-coverage` scores 10 or more, and two pieces of
+    code `dryer --threshold 0.8` reports. Complexity alone, since a test brings no
+    function under 10 and measuring coverage runs the project's tests.
+  - *Only the work's own*: when something is found, the tools are asked the same of the
+    project as the work found it, in a folder made for that. A function that scored as
+    much there, and two pieces that were there word for word, are left out; one the work
+    raised is named with what it scored (`10 (was 9)`). So the verifiers did by hand.
+  - *What they print is read*, never how they end: both end with 0 whatever they find,
+    and with files in no language they read. The ticket's history says which it was
+    (`quality of 57 files: crapper found 2, dryer had no code to read`), and nothing
+    where neither is installed. One that cannot be run, or takes longer than a check
+    may, holds no work back: the history says so. What they write in the copy
+    (`.metrics/`) is taken out again, or it would be saved as the ticket's work.
+  - What is found fails the check before any other runs, and goes to the coder as the
+    list the tools gave. A project cannot add these tools to `[checks]` instead: a check
+    fails by how it ends, and is not told the files of the work.
 - `AGENTS.md` holds what an agent must know before it works: rules, commands and where
   things are. The file `dk init` writes says so, and every coder is told to add only a rule
   or a command the next agent needs. A project's tickets had written there what each test
@@ -720,6 +747,10 @@ What the product does now, by subject. How each decision was reached is in Git.
 - What a person writes in a review on GitHub is not carried to the coder.
 - A ticket can break a scenario of an earlier one; it shows only when the epic is closed.
 - That no check reads `docs/` is assumed: what comes there at a merge has no check run again.
+- A function or a file that a ticket moves or renames is new to `crapper` and `dryer`: what
+  it scored where it was does not count for it.
+- Code written twice in a file of the work and a file the work did not touch is not found:
+  `dryer` is given the files of the work alone.
 - The documents lag behind the code until the documenter runs, usually when the epic closes.
 
 ## Deliberately left out

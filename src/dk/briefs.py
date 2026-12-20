@@ -50,9 +50,8 @@ How to work:
   change that passes it. Fix causes, not symptoms.
 - Test what the code's user sees, never its internals.
 - Comment only what the code cannot say: why it is so, never what it does.
-- Before finishing, run on your changed files, where installed: `crapper` (split or
-  test functions scoring 10+), `dryer` (remove duplication ranked 0.8+),
-  `mutator` (kill survivors, or say why one cannot matter).
+- Before finishing, run `{command} quality {id}` (`crapper`, `dryer`) and fix what
+  it lists; where installed, `mutator` (kill survivors, or say why one cannot matter).
 """
 
 _PROTECTED = """\
@@ -132,10 +131,8 @@ _WITH_BEHAVIOUR_TESTS = (
     "pass: run no behaviour test yourself."
 )
 _WITH_QUALITY_RULES = (
-    " Reject it too if new behaviour has no test, or if `crapper --no-coverage FILES` "
-    "or `dryer --threshold 0.8 FILES`, run on the changed files where installed, "
-    "show a function scoring 10+ or duplication ranked 0.8+. Go by what "
-    "they print; never read their code."
+    " Reject it too if new behaviour has no test. The program has run `crapper` and "
+    "`dryer` on this work: run neither."
 )
 
 
@@ -217,7 +214,7 @@ def coder(
         ticket=_ticket(ticket, title, spec),
         note=_notes(note),
         lessons=lessons,
-        quality=_QUALITY if quality else "",
+        quality=_QUALITY.format(command=command, id=ticket) if quality else "",
         tests=tests,
         documented=documented,
         command=command,

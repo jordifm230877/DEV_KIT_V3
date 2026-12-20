@@ -8,7 +8,7 @@ KEEPS = (
     "pathlib.Path(sys.argv[0]).with_name('brief.txt').write_text(prompt)\n"
     "pathlib.Path('greeting.txt').write_text('hello\\n')\nprint('RESULT: done')"
 )
-RULES = ("failing test first", "crapper", "dryer", "mutator", "Comment only")
+RULES = ("failing test first", "crapper", "dryer", "mutator", "Comment only", " quality 1`")
 
 
 def brief(project: Project) -> str:

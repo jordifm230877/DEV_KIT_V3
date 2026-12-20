@@ -8,7 +8,7 @@ HELLO = "pathlib.Path('greeting.txt').write_text('hello\\n')\nprint('RESULT: don
 KEEPS = (
     "pathlib.Path(sys.argv[0]).with_suffix('.seen').write_text(prompt)\nprint('RESULT: approved')"
 )
-QUALITY = ("has no test", "crapper --no-coverage", "dryer --threshold 0.8", "never read their code")
+QUALITY = ("has no test", "has run `crapper` and `dryer` on this work: run neither")
 
 
 def told(project: Project, role: str) -> str:

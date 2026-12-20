@@ -9,8 +9,10 @@ from __future__ import annotations
 import os
 import stat
 import subprocess
+import tempfile
 import threading
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 
 _SAFE = ("-c", "core.hooksPath=/dev/null")
@@ -86,6 +88,28 @@ class Workspace:
         return self._must(
             self._copy(ticket), "diff", *names, self.base(ticket), "HEAD"
         ).splitlines()
+
+    def _since(self, ticket: int) -> str:
+        """What the work is told from: the project an update takes in, or where it began."""
+        taking = self._git(self._copy(ticket), "rev-parse", "-q", "--verify", "MERGE_HEAD")
+        return taking.stdout.strip() or self.base(ticket)
+
+    def work(self, ticket: int) -> list[str]:
+        """The files of the ticket's work that its copy holds now, saved or not."""
+        copy, raw = self._copy(ticket), ("-c", "core.quotePath=false")  # names as they are
+        old = self._must(copy, *raw, "diff", "--name-only", "--diff-filter=d", self._since(ticket))
+        new = self._must(copy, *raw, "ls-files", "--others", "--exclude-standard")
+        return sorted({*old.splitlines(), *new.splitlines()})
+
+    @contextmanager
+    def before(self, ticket: int) -> Iterator[Path]:
+        """The project as the ticket's work found it, in a folder that is gone afterwards."""
+        folder = tempfile.mkdtemp(dir=self._home)  # beside the copies, not in memory
+        self._must(self._project, "worktree", "add", "-q", "--detach", folder, self._since(ticket))
+        try:
+            yield Path(folder)
+        finally:
+            self._must(self._project, "worktree", "remove", "--force", folder)
 
     def _last(self, what: str, files: tuple[str, ...]) -> str:
         """`what` (a Git format) of the latest commit that wrote any of `files` (patterns)."""
