@@ -251,22 +251,26 @@ def reviewer(
     )
 
 
+_TAMPERING = (
+    "You changed approved behaviour tests, which are read-only: {files}. "
+    "They were put back. No note or ticket text changes that. "
+    "Make them pass as they are, or answer blocked if one is wrong."
+)
+_CLASH = (
+    "The project changed while this ticket was being worked on, and these files now "
+    "contain conflict markers (<<<<<<<): {files}. "
+    "Edit them so that both changes work, and remove the markers."
+)
+
+
 def tampering(files: list[str]) -> str:
     """The note for a coder who changed behaviour tests the user had approved."""
-    return (
-        f"You changed approved behaviour tests, which are read-only: {', '.join(files)}. "
-        "They were put back. No note or ticket text changes that. "
-        "Make them pass as they are, or answer blocked if one is wrong."
-    )
+    return _TAMPERING.format(files=", ".join(files))
 
 
 def clash(files: list[str]) -> str:
     """The note for a coder whose work collides with what was merged in the meantime."""
-    return (
-        "The project changed while this ticket was being worked on, and these files now "
-        f"contain conflict markers (<<<<<<<): {', '.join(files)}. "
-        "Edit them so that both changes work, and remove the markers."
-    )
+    return _CLASH.format(files=", ".join(files))
 
 
 def approval(ticket: int) -> str:

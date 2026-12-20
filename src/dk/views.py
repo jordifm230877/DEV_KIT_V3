@@ -20,13 +20,18 @@ _LOOK_EVERY = 0.1
 Row = tuple[str, str]  # what kind of line it is, and its words
 
 
+def _marks(ticket: Ticket) -> str:
+    """What a ticket's line says in brackets: that it takes no behaviour tests, and the
+    attempts that failed."""
+    marks = "" if ticket.behaviour else "  [no behaviour tests]"
+    if ticket.attempts:
+        marks += f"  [{ticket.attempts} attempt{'s' if ticket.attempts > 1 else ''}]"
+    return marks
+
+
 def line(ticket: Ticket, steps: dict[int, str]) -> str:
     where = f"stopped at {ticket.step}" if ticket.stopped else ticket.step
-    line = f"#{ticket.id} {where}  {ticket.title}"
-    if not ticket.behaviour:
-        line += "  [no behaviour tests]"
-    if ticket.attempts:
-        line += f"  [{ticket.attempts} attempt{'s' if ticket.attempts > 1 else ''}]"
+    line = f"#{ticket.id} {where}  {ticket.title}{_marks(ticket)}"
     if ticket.stopped or ticket.note.startswith(process.PULL):
         line += f"  {ticket.note.splitlines()[0]}"
     if ticket.elsewhere and ticket.step not in (process.DONE, process.CANCELLED):

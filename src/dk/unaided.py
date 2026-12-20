@@ -175,6 +175,11 @@ class Unaided:
             title = f"#{ticket.id} {ticket.title}"
             url = pulls.open(where, branch, self.workspace.trunk(), title, ticket.spec)
             return Waiting(f"{PULL} {url}", _LOOK)
+        return self._waited(ticket, found, sent)
+
+    def _waited(self, ticket: Ticket, found: pulls.Pull, sent: bool) -> Outcome:
+        """Where an open pull request that has the ticket's work leaves it: `sent` says
+        whether work went to it just now."""
         if sent:  # merged at once, GitHub had not begun to check what was just sent
             return Waiting(f"{PULL} {found.url}", _LOOK)
         if found.failed:
@@ -184,7 +189,7 @@ class Unaided:
             )
         if found.pending:
             return Waiting("", _LOOK)
-        pulls.merge(where, branch)
+        pulls.merge(self.workspace.project, f"ticket/{ticket.id}")
         return self._landed(ticket)
 
     def keep(self, ticket: Ticket, logs: Path) -> Outcome:
