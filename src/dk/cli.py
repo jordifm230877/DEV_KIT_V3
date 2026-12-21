@@ -23,7 +23,6 @@ from dk import (
     epics,
     forms,
     keeping,
-    nightly,
     orders,
     preflight,
     principal,
@@ -159,39 +158,40 @@ def _run(args: argparse.Namespace, project: Path, home: Path, tickets: Tickets) 
         director.run()
 
 
-def _nightly(args: argparse.Namespace, project: Path) -> None:
-    """Set, take away or list what starts the night shift by itself; nothing is started now."""
-    part, starts = args.part, nightly.starts(project)
-    words = [*filter(None, [part]), *args.kinds]  # each start is told apart by its words
-    named = f"the night shift{part and f' ({" ".join(words)})'}"
-    if args.at:
-        upkeep.night_staffed(project, part)
-        night = [sys.executable, "-m", "dk", "--project", str(project), "night"]
-        nightly.start(project, "-".join(words), args.at, [*night, *words])
-        ends = shlex.join(["dk", "night", *words, "--off"])
-        print(f'{named} will start by itself at "{args.at}"; `{ends}` ends that')
-    elif args.off:
-        for one in ["-".join(words)] if part else starts:
-            nightly.stop(project, one)
-        print(f"{named} no longer starts by itself")
-    else:
-        lines = [f"{one.replace('-', ' ') or 'all':<9} {at}" for one, at in starts.items()]
-        print("\n".join(lines) or "nothing starts by itself on this computer")
-
-
 def _night(args: argparse.Namespace, project: Path, home: Path, tickets: Tickets) -> None:
     if args.kinds and args.part != "audit":
         raise LookupError("kinds of audit are named only after `dk night audit`")
     if args.at or args.off or args.list:
-        return _nightly(args, project)
+        return upkeep.timed(project, args.part, args.kinds, args.at, args.off)
     director = replace(_director(project, home, tickets, print), only=upkeep.nights_own(args.part))
     _works(director)
-    with keeping.working(home, tickets, refuse=False, part=args.part) as taken:
-        upkeep.night(project, tickets, director.workspace, args.part, args.kinds)
+    write = partial(upkeep.night, project, tickets, director.workspace, args.part, args.kinds)
+    _carry(project, home, director, args.part, write, args.no_tabs)
+
+
+def _triage(args: argparse.Namespace, project: Path, home: Path, tickets: Tickets) -> None:
+    """Take in a report from outside and have it read now."""
+    director = replace(_director(project, home, tickets, print), only=upkeep.reports)
+    write = partial(upkeep.hand_in, args.file, args.commit, project, tickets)
+    _carry(project, home, director, "triage", write, True)
+
+
+def _carry(
+    project: Path,
+    home: Path,
+    director: Director,
+    part: str,
+    write: Callable[[], object],
+    bare: bool,
+) -> None:
+    """Write one part of the work and carry out that part alone, unless a program already at
+    work here on the project will. `bare` says to open no tabs for it."""
+    with keeping.working(home, director.tickets, refuse=False, part=part) as taken:
+        write()
         if taken:
             print(f"{taken}; it will carry these out")
             return
-        with _watching(project, director, args.no_tabs):
+        with _watching(project, director, bare):
             director.run(to_the_merge=True)
 
 
@@ -247,6 +247,8 @@ def _execute(args: argparse.Namespace) -> None:
         "audit": lambda: upkeep.audit(args.kind, args.note, project, tickets, args.part),
         "document": lambda: upkeep.document(args.note, project, tickets),
         "night": lambda: _night(args, project, home, tickets),
+        "triage": lambda: _triage(args, project, home, tickets),
+        "seen": lambda: writing.seen(tickets, args.ticket, args.note),
         "check": lambda: _check(project, home),
         "init": lambda: keeping.init(project, tickets, args.model, args.program, args.server),
         "key": lambda: keeping.key(args.server),

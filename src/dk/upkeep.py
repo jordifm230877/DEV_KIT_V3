@@ -7,10 +7,12 @@ ticket list. It starts nothing.
 
 from __future__ import annotations
 
+import shlex
+import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from dk import audits, config, documents, lessons, process
+from dk import audits, config, documents, lessons, nightly, process, triage
 from dk.tickets import Ticket, Tickets
 from dk.workspace import Workspace
 
@@ -156,6 +158,59 @@ def nights_own(part: str) -> Callable[[Ticket], bool]:
     if part in _PARTS:
         return lambda ticket: process.of(ticket.step) is _PARTS[part]
     return lambda ticket: not part or process.of(ticket.step) not in apart
+
+
+def reports(ticket: Ticket) -> bool:
+    """Whether a ticket is the reading of a report handed in from outside."""
+    return process.of(ticket.step) is process.TRIAGE
+
+
+def hand_in(file: Path, commit: str, project: Path, tickets: Tickets) -> None:
+    """Take in a report that something outside `dk` wrote on a commit of the project, for
+    the Principal's agent to read. One on a commit whose report is held already is only
+    noted: with nothing merged since, it tells the same."""
+    role = config.PRINCIPAL
+    if not any(agent.program for agent in config.load(project).with_role(role)):
+        raise config.ConfigError(f"no agent of the role '{role}' has a program to read it")
+    if not triage.named(commit):
+        raise LookupError("--commit takes the commit by its hash, 7 to 40 of its characters")
+    if not file.is_file():
+        raise LookupError(f"no file {file}")
+    text = file.read_text(errors="replace").replace("\0", "").strip()  # no NUL is kept or sent
+    if not text:
+        raise LookupError(f"{file} is empty")
+    title, given_up = triage.title(commit), process.CANCELLED
+    held = [
+        one.id
+        for one in tickets.all()
+        if one.title == title and triage.on(one.spec) and one.step != given_up
+    ]
+    if held:
+        tickets.record(held[0], triage.AGAIN)
+        print(f"#{held[0]} already holds a report on {commit[:12]}: nothing more is read")
+        return
+    number = tickets.add(title, triage.wanted(commit, text), process.TRIAGE[0].name, "", [])
+    print(f"#{number} written; a ticket will be proposed for what it tells that is new")
+
+
+def timed(project: Path, part: str, kinds: Sequence[str], at: str, off: bool) -> None:
+    """Set, take away or list what starts the night shift by itself; nothing is started now."""
+    starts = nightly.starts(project)
+    words = [*filter(None, [part]), *kinds]  # each start is told apart by its words
+    named = f"the night shift{part and f' ({" ".join(words)})'}"
+    if at:
+        night_staffed(project, part)
+        night = [sys.executable, "-m", "dk", "--project", str(project), "night"]
+        nightly.start(project, "-".join(words), at, [*night, *words])
+        ends = shlex.join(["dk", "night", *words, "--off"])
+        print(f'{named} will start by itself at "{at}"; `{ends}` ends that')
+    elif off:
+        for one in ["-".join(words)] if part else starts:
+            nightly.stop(project, one)
+        print(f"{named} no longer starts by itself")
+    else:
+        lines = [f"{one.replace('-', ' ') or 'all':<9} {at}" for one, at in starts.items()]
+        print("\n".join(lines) or "nothing starts by itself on this computer")
 
 
 def night(

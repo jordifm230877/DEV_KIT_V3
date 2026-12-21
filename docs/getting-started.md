@@ -549,6 +549,31 @@ the night shift when it wakes. On a system with neither, have your own scheduler
 Only one of `dk run`, `dk talk` and `dk night` works on a project at a time: a night shift
 that finds work going on writes its audits and leaves them to it.
 
+### A test run of your own at night
+
+A project may run its whole test suite by itself, with its own script and timer, on what
+was merged that day. Have the script end by handing `dk` what it found, or nobody reads it:
+
+```bash
+# the suite ran on $COMMIT and wrote what failed to night.txt
+dk --project /path/to/project triage night.txt --commit "$COMMIT"
+```
+
+Call it only when something failed. The report is yours to shape, as text or JSON: say
+what failed and how to see it fail, not the whole output; of more than 60 000 characters
+only both ends are kept. `--commit` takes the hash of the commit the suite ran on.
+
+The agent you have as Principal reads it, with instructions of its own for this, in a
+throwaway copy: it proposes a ticket for each cause, and they wait for you as every
+proposal does (`dk show N` names the report and its commit). It is shown the tickets
+there are, so a fault that is still not mended the next night is not proposed again: it
+is noted on the ticket that covers it, as `seen again`. A report on a commit that was
+already read is noted and not read: nothing was merged in between.
+
+The command returns when the report has been read, which can take as long as one job of
+the agent; give the script's timer that much time. Where `dk talk` or `dk run` is at work
+on the project, it reads the report instead and the command returns at once.
+
 ## 8. Every command
 
 `dk --help` and `dk COMMAND --help` give every option. `dk run`, `dk talk` and `dk night`
@@ -580,6 +605,8 @@ dk close "Accounts"                    # section 5
 dk reopen "Accounts"
 dk audit security|performance|tests [COMPONENT] [--note "..."]   # section 7
 dk document [--note "..."]
+dk triage night.txt --commit HASH      # a report from outside; section 7
+dk seen 14 [--note "..."]              # its fault was seen again
 dk key ADDRESS                         # section 10
 dk transfer ADDRESS
 ```

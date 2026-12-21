@@ -10,7 +10,7 @@ import argparse
 import os
 from collections.abc import Callable
 
-from dk import agents, forms, process
+from dk import agents, forms, process, triage
 from dk.tickets import Ticket, Tickets
 
 Write = Callable[[str, str], tuple[str, str]]  # the user's editor: a title and a text, changed
@@ -62,13 +62,32 @@ def propose(args: argparse.Namespace, tickets: Tickets) -> None:
     whose epic it joins unless another is given."""
     if args.epic in tickets.closed():
         raise LookupError(f"epic '{args.epic}' is closed; put the ticket in another epic")
-    who, spec = agent(), forms.formed(args.spec, forms.TICKET, agent())
-    on = [ticket for ticket in tickets.all() if who and ticket.worker == who][:1]
+    on, spec = _on(tickets), forms.formed(args.spec, forms.TICKET, agent())
     epic = args.epic or "".join(ticket.epic for ticket in on)
+    spec += "".join(triage.found(job.id, job.spec) for job in on if triage.on(job.spec))
     number = tickets.add(args.title, spec, process.PROPOSED, epic, [])
-    during = "".join(f" while on #{ticket.id} {ticket.title}" for ticket in on)
-    tickets.record(number, f"proposed by {who or 'the user'}{during}")
+    tickets.record(number, f"proposed {_by(on)}")
     print(f"#{number} proposed; it waits for the user to accept it or turn it down")
+
+
+def seen(tickets: Tickets, number: int, note: str) -> None:
+    """Note on a ticket that the fault it is about was seen again. Whoever says so is named,
+    with the ticket they were on: for a report, the job that names its commit."""
+    tickets.get(number)
+    tickets.record(number, f"seen again {_by(_on(tickets))}" + (f": {note}" if note else ""))
+    print(f"#{number} noted")
+
+
+def _on(tickets: Tickets) -> list[Ticket]:
+    """The ticket whoever asks is on: none for the user, or for an agent on no job."""
+    who = agent()
+    return [ticket for ticket in tickets.all() if who and ticket.worker == who][:1]
+
+
+def _by(on: list[Ticket]) -> str:
+    """Who asks, with the ticket they were on when they did."""
+    during = "".join(f" while on #{ticket.id} {ticket.title}" for ticket in on)
+    return f"by {agent() or 'the user'}{during}"
 
 
 def move(tickets: Tickets, number: int, epic: str, allowed: bool) -> None:

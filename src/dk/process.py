@@ -65,12 +65,17 @@ LESSONS: tuple[Step, ...] = (
 # So is closing an epic: the project's whole test suite is run, and the epic closes if it
 # passes. What fails becomes a ticket, and the suite waits for it.
 CLOSING: tuple[Step, ...] = (Step("suite", "suite"),)
+# So is reading a report handed in from outside: the Principal's agent proposes a ticket for
+# what it tells that is new, and nothing joins the project.
+TRIAGE: tuple[Step, ...] = (Step("triage", "work", "principal", required=True),)
 
 
 def of(step: str) -> tuple[Step, ...]:
     """The process that a ticket at this step is going through."""
     apart = (
-        one for one in (AUDIT, DOCUMENT, LESSONS, CLOSING) if step in [known.name for known in one]
+        one
+        for one in (AUDIT, DOCUMENT, LESSONS, CLOSING, TRIAGE)
+        if step in [known.name for known in one]
     )
     return next(apart, PROCESS)
 

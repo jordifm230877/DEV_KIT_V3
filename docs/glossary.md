@@ -50,6 +50,7 @@
 - **Lesson** — one line kept with the ticket list: whose it is (testers, coders or both), what to do or not to do in this project, the kind of rejection it is to prevent, and the tickets it was learnt on; drawn by the auditor when an epic closes, checked by a verifier, given to those of its role with the tickets nearest to it.
 - **Weighing** — the step `weigh`: a verifier counts the rejections a lesson was to prevent on the tickets before it and on those given it, once 10 of these were merged; one that did not help is taken out or written again.
 - **Advice** — a lesson drawn from what went well rather than from a rejection. Not built.
+- **Triage** — the reading of a report that something outside `dk` wrote on a commit of the project, as a test run of the project's own does at night (`dk triage FILE --commit HASH`): the Principal's agent proposes a ticket for each cause that no ticket covers, and notes on the ticket that covers one that its fault was seen again (`dk seen N`).
 - **Night shift** — `dk night`: the audits that have something new to look at, a documentation run when one is due, then the unfinished tickets.
 - **Part of the night shift** — `audit`, `document` or `tickets`: `dk night PART` does that work alone, and each part may start by itself at times of its own. `dk night audit KIND...` is the audits of those kinds alone, with times of their own.
 - **Work on the whole project** — an audit, a documentation run or the lessons of an epic; one computer does it at a time.

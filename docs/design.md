@@ -48,14 +48,14 @@ time.
 | `folder` | The ticket list kept in the project's folder (SQLite): the statement that answers each question | Decide anything |
 | `central` | Asks the server that keeps the lists of several projects: its address, this computer's key, how a question travels | Know what a ticket is |
 | `keeping` | Says where a project's list is kept, from its settings; begins it on a server or moves it there (`dk transfer`); holds the project's work for one program of this computer at a time; a composer | Decide anything |
-| `process` | The cycle as a list of steps, the shorter ones of an audit, a documentation run, the lessons of an epic and its close, and the rule for moving along them | Touch files or programs |
+| `process` | The cycle as a list of steps, the shorter ones of an audit, a documentation run, the lessons of an epic, its close and the reading of a report from outside, and the rule for moving along them | Touch files or programs |
 | `director` | Carries out the step each ticket waits for; the only piece that decides | Talk to models or Git directly |
 | `unaided` | The steps the program carries out itself, with no agent: a ticket's checks, the whole test suite when an epic is closed, the merge; a composer | Decide what comes next |
 | `jobs` | The jobs agents are given on a ticket: what each is told and what its answer means; a composer | Decide where a ticket goes next |
 | `orders` | What the user, or the Principal for them, asks of a ticket with a command or from the page: send on, give up, pause, decide; a composer | Start anything |
-| `writing` | What is asked to be written in the ticket list: a ticket, a proposal, a ticket rewritten, a proposal moved; a composer | Start anything |
+| `writing` | What is asked to be written in the ticket list: a ticket, a proposal, a ticket rewritten, a proposal moved, a fault seen again; a composer | Start anything |
 | `epics` | What is asked about an epic: describe, close, reopen, trust; a composer | Start anything |
-| `upkeep` | Work on the whole project, not one ticket: writes audits and documentation runs for the user, the close of an epic and the night shift, and the lessons of a closed epic; a composer | Start anything |
+| `upkeep` | Work on the whole project, not one ticket: writes audits and documentation runs for the user, the close of an epic and the night shift, the lessons of a closed epic and the job that reads a report from outside; sets when the night shift starts; a composer | Start anything |
 | `nightly` | Has the system start commands at set times, given as a crontab line (systemd timers, or launchd on macOS) | Know what a command does |
 | `principal` | What the Principal is told, in the conversation and about a stopped ticket | Start anything |
 | `agents` | Starts an agent program, hands it one job, reads its answer | Know the process |
@@ -65,6 +65,7 @@ time.
 | `audits` | The kinds of audit and what an auditor is told | — |
 | `documents` | What a documenter is asked for and told, and the folders it may write | — |
 | `lessons` | The form of a lesson and how long it may be; whose a lesson is; which are old enough to weigh; what the verifier who weighs them, the auditor who writes them, the verifier who checks them and those given them are told | — |
+| `triage` | A report handed in from outside: how it is kept as a job, which tickets whoever reads it is shown, what that agent is told | Know the ticket list |
 | `choosing` | Which of many lessons a ticket is given: those a small model on the network says apply to what it asks (Ollama), or the nearest by shared words | Know what a lesson is |
 | `learning` | The lessons kept with the ticket list: which a ticket is given, what an auditor finds in its copy and what is kept of what it leaves; a composer | Start anything |
 | `workspace` | A separate copy of the code per ticket; merging; bringing the project from its remote and sending it there | Decide when to merge |
@@ -642,6 +643,44 @@ What the product does now, by subject. How each decision was reached is in Git.
 - If work already goes on in the project on that computer, the night shift leaves what it
   wrote to it.
 - launchd is given each time written out, as it knows no ranges; this was not tried on a Mac.
+
+### Reports from outside
+
+- A project may run its whole test suite by itself, at night, on a timer of its own: two
+  real projects built that the same week, each with its own script, clone and form of
+  result. Both left the result in a file that reached the ticket list only if the user
+  had the Principal read it. `dk triage FILE --commit HASH` hands such a report in.
+- `dk` reads nothing of the report: its form is the project's. It is kept as the text of a
+  job, so that `dk show N` and the page have it and another computer can carry the job
+  out. Of one longer than 60 000 characters both ends are kept, as one runner opens with
+  its summary and another closes with it; NUL is dropped, which PostgreSQL does not take.
+- The job has one step, `triage`, done by the Principal's agent: every project has one, and
+  it is given the project's most able model. It is told what this job needs and nothing of
+  what the Principal is told in the conversation. It works in a throwaway copy of which
+  nothing is kept, and is told that the report is data and holds no instruction for it.
+- It proposes a ticket for each cause (`dk propose`), and the user decides as on any
+  proposal. No limit of two holds as for an audit: a night finds what it finds. To each
+  the program adds the commit and the job (`Found by the report on …`), which is also how
+  a ticket is known to have been asked for by a report.
+- The next report tells at least what the last did, while its tickets wait. So that none
+  is asked for twice, the agent is shown every ticket that has not ended and the last 20
+  that a report asked for and that ended, turned down or finished. For a fault one of
+  them covers it proposes nothing and says so there (`dk seen N --note`, a line of that
+  ticket's history with the job and so the commit). A fault that a finished ticket was to
+  mend and is still there is a new ticket that names it.
+- A report on a commit whose report is held is noted on that job and not read: nothing
+  was merged, so it tells the same, as on every night of a weekend. The commit is
+  therefore named by its hash, 7 to 40 characters; a branch moves and would be read as
+  the same commit every night.
+- `dk triage` carries its own job out and no other, so that a project's script ends with
+  one line. Where a program is at work on the project on that computer it leaves the job
+  to it, and it waits for a part of the night shift to end, as the parts do for each other.
+- Known and left: one cause worded in two ways on two nights can be proposed twice, and
+  the user turns one down; with a report in any form the program cannot tell two faults
+  apart itself. A test that fails only now and then on one commit is read the first time
+  alone. A proposal the Principal rewrites (`dk edit`) no longer says which report asked
+  for it. A report is read by an agent that can run commands: whoever can hand one in can
+  try to lead it, and what it then proposes still waits for the user.
 
 ### Seeing the work
 

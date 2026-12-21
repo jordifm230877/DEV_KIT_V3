@@ -251,6 +251,7 @@ class Director:
             "weigh": work.weigh,
             "learn": work.learn,
             "confirm": work.confirm,
+            "triage": work.triage,
         }
         job = jobs.get(step.name, work.review)
         agent = agent or self._free[step.role].get()

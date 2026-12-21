@@ -11,22 +11,11 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from dk import agents, audits, briefs, checks, documents, lessons, shown, spent
+from dk import agents, audits, briefs, checks, documents, lessons, shown, spent, triage
 from dk.config import PRINCIPAL as PRINCIPAL
 from dk.config import Agent, Config
 from dk.learning import Learning
-from dk.process import (
-    DONE,
-    PROCESS,
-    Failed,
-    Lost,
-    Outcome,
-    Passed,
-    Position,
-    Skipped,
-    Stopped,
-    of,
-)
+from dk.process import DONE, PROCESS, Failed, Lost, Outcome, Passed, Position, Skipped, Stopped, of
 from dk.tickets import Asking, Ticket, Tickets
 from dk.workspace import Workspace
 
@@ -230,6 +219,15 @@ class Jobs:
             earlier = audits.report(ticket.title, audits.EVERY_DAY)
             self.workspace.supersede(ticket.id, earlier, where)
         return outcome
+
+    def triage(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:
+        """Have a report from outside read: the agent proposes, and nothing it leaves is kept."""
+        about = briefs.about(ticket.id, ticket.title, ticket.spec, position.note) + briefs.LONG
+        ordinary = [one for one in self.tickets.all() if of(one.step) is PROCESS]
+        brief = triage.brief(about, ticket.spec, ordinary, self.command, briefs.ALWAYS)
+        trouble = self._work(agent, brief, ticket)
+        self.workspace.discard(ticket.id)
+        return trouble or Passed()
 
     def specify(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:
         note = self._fresh(ticket, position.note)
