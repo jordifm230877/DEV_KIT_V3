@@ -672,6 +672,9 @@ What the product does now, by subject. How each decision was reached is in Git.
   was merged, so it tells the same, as on every night of a weekend. The commit is
   therefore named by its hash, 7 to 40 characters; a branch moves and would be read as
   the same commit every night.
+- Each project's Principal writes that script, and its instructions have room for one
+  line on the command: `dk triage --help` says the rest (when to call it, `--project`
+  from a clone, how long it takes), and the line points there.
 - `dk triage` carries its own job out and no other, so that a project's script ends with
   one line. Where a program is at work on the project on that computer it leaves the job
   to it, and it waits for a part of the night shift to end, as the parts do for each other.

@@ -7,6 +7,16 @@ from pathlib import Path
 
 TOLD = "--conversation"  # in the command the Principal is given for the conversation
 NIGHT = ("audit", "document", "tickets")  # the parts of a night shift, each with its own times
+# For whoever writes the script that ends with it: the Principal is told one line of this.
+_TRIAGE = """\
+Hand in what a test run outside dk found, as a script of the project does at night. Call
+it only when something failed. FILE says what failed and how to see it fail, in any form,
+not the whole output. Where the tests ran in a clone or another copy of the project, name
+the project itself: `dk --project PATH triage FILE --commit HASH`. A ticket is proposed for
+each fault no ticket covers; the user decides on it. It returns when the report has been
+read, which can take as long as one job of an agent: give the script's timer that long.
+Where `dk talk` or `dk run` is at work on the project, that reads it and this returns at once.
+"""
 
 
 def _address(written: str) -> str:
@@ -93,9 +103,10 @@ def parser(audits: list[str], programs: list[str]) -> argparse.ArgumentParser:
     status.add_argument("--watch", action="store_true", help="keep showing agents and tickets")
     show = commands.add_parser("show", help="one ticket and everything that happened to it")
     show.add_argument("ticket", type=int)
-    triage = commands.add_parser("triage", help="hand in a report from outside, as a night's tests")
+    told = "hand in a report from outside, as a night's tests"
+    triage = commands.add_parser("triage", help=told, description=_TRIAGE)
     triage.add_argument("file", type=Path)
-    triage.add_argument("--commit", required=True, help="the commit of the project it is on")
+    triage.add_argument("--commit", required=True, help="the hash of the commit the tests ran on")
     seen = commands.add_parser("seen", help="note on a ticket that its fault was seen again")
     seen.add_argument("ticket", type=int)
     seen.add_argument("--note", default="", help="what the ticket does not say yet")

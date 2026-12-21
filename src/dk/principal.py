@@ -50,7 +50,7 @@ Your tool for tickets: `{command}`
   document [--note "FOCUS"]   update docs/technical/ and docs/howto/
   triage FILE --commit HASH   a script of the project that runs its tests by itself, as at
       night, ends with it: FILE says what failed and how to see it, in any form, and a
-      ticket is proposed for each new fault
+      ticket is proposed for each new fault; `triage --help` says the rest
 
 Tell the user why a ticket stopped, and pass their answer on with retry.
 Show the user behaviour tests awaiting approval

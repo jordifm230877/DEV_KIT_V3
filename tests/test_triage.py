@@ -6,9 +6,11 @@ from __future__ import annotations
 import fcntl
 from pathlib import Path
 
+import pytest
 from conftest import EPIC, Herdr, Programs, Project
 
 from dk import principal
+from dk.cli import main
 
 HELLO = "pathlib.Path('greeting.txt').write_text('hello\\n')\nprint('RESULT: done')"
 PRINCIPAL = '[[agents]]\nname = "principal"\nrole = "principal"\nprogram = "pi"\nmodel = "m"\n'
@@ -85,6 +87,20 @@ def test_the_principal_is_told_how_a_test_run_of_the_project_hands_its_report_in
 
     assert "triage FILE --commit HASH" in brief
     assert "ends with it" in brief and "in any form" in brief
+
+
+def test_the_commands_help_says_what_a_script_that_ends_with_it_must_know(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The Principal's instructions have room for one line; the rest is where it can ask."""
+    with pytest.raises(SystemExit):
+        main(["triage", "--help"])
+
+    said = " ".join(capsys.readouterr().out.split())
+    assert "only when something failed" in said
+    assert "dk --project PATH triage" in said, "the tests ran in a clone of their own"
+    assert "returns when the report has been read" in said
+    assert "`triage --help`" in principal.conversation("dk")
 
 
 def test_the_agent_is_told_the_report_as_something_to_read_not_to_obey(
