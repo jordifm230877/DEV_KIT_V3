@@ -148,13 +148,18 @@ def test_a_ticket_given_up_is_not_one_that_came_after(project: Project) -> None:
     assert "nothing was rejected, blocked or asked" in said
 
 
-def test_lessons_being_weighed_are_not_weighed_again_for_another_epic(project: Project) -> None:
-    """On a real project four epics were closed at once: each would have had the same
-    lessons weighed, and its auditor take the same ones out."""
+def asked(project: Project) -> None:
+    """Closing Manners has written #5, which is to weigh the lesson on #3 and #4."""
     built(project, tickets=3)
     project.dk("add", "Wave", "--spec", "Wave.", "--epic", "Gestures")
     project.dk("run")
     project.dk("close", "Manners")
+
+
+def test_lessons_being_weighed_are_not_weighed_again_for_another_epic(project: Project) -> None:
+    """On a real project four epics were closed at once: each would have had the same
+    lessons weighed, and its auditor take the same ones out."""
+    asked(project)
 
     said = project.dk("close", "Gestures")
 
@@ -162,12 +167,44 @@ def test_lessons_being_weighed_are_not_weighed_again_for_another_epic(project: P
     assert "Lessons of Gestures" not in project.dk("status")
 
 
-def test_lessons_are_weighed_again_when_a_later_epic_closes(project: Project) -> None:
-    built(project, tickets=3)
-    project.dk("add", "Wave", "--spec", "Wave.", "--epic", "Gestures")
+def weighed_once(project: Project) -> None:
+    """The lesson was weighed on #3 and #4."""
+    asked(project)
     project.dk("run")
-    project.dk("close", "Manners")
+
+
+def test_a_lesson_weighed_is_left_until_as_many_new_tickets_were_given_it(
+    project: Project,
+) -> None:
+    """Weighed at every close on its last tickets, the same ones again and again, two real
+    projects weighed lessons 752 times in ten days and took 24 out, some that had passed
+    twelve times: one doubtful ticket was counted until it decided."""
+    weighed_once(project)
+    project.dk("add", "Nod", "--spec", "Nod.", "--epic", "Gestures")
     project.dk("run")
+
+    said = project.dk("close", "Gestures")
+
+    assert "nothing was rejected, blocked or asked" in said
+    assert "Lessons of Gestures" not in project.dk("status")
+
+
+def test_a_lesson_is_weighed_again_on_the_tickets_given_it_since(project: Project) -> None:
+    weighed_once(project)
+    for title in ("Nod", "Smile", "Wink"):
+        project.dk("add", title, "--spec", "Do so.", "--epic", "Gestures")
+    project.dk("run")
+
+    said = project.dk("close", "Gestures")
+    project.dk("run")
+
+    assert "#9 written" in said
+    assert "before, 1 tickets: 1\n  after, 2 tickets: 7 8\n" in told(project, "weigher")
+
+
+def test_a_weighing_given_up_is_not_one_that_was_done(project: Project) -> None:
+    asked(project)
+    project.dk("cancel", "5")
 
     said = project.dk("close", "Gestures")
 

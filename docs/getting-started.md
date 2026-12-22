@@ -461,6 +461,7 @@ asked of you, and the epic does not wait for it.
   verifier counts the rejections of the lesson's kind on those tickets and on the 20 before it.
   One that did not fall to half is named in the ticket, and the auditor takes it out or
   writes it again. The ticket is written for this alone when nothing went wrong in the epic.
+  A lesson that was weighed is weighed again once 10 more merged tickets were given it.
 
 `dk lessons` shows the lessons kept, each with its place and the day it was kept;
 `dk lessons --remove N` takes out one you find wrong, and `dk lessons --given N` shows

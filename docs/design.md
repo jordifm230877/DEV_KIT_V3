@@ -599,7 +599,12 @@ What the product does now, by subject. How each decision was reached is in Git.
   lessons then begins with `weigh`, and is written for that alone when nothing went wrong
   in the epic. A verifier, who did not write the lessons, is given each with the last 10
   merged tickets that were given it and the 20 merged before it was kept, reads what was rejected on them
-  (`dk show N`) and counts the rejections of the lesson's kind. One did not help when
+  (`dk show N`) and counts the rejections of the lesson's kind. A lesson weighed is
+  weighed again once 10 more merged tickets were given it, on those alone: weighed at
+  every close on its last 10, mostly the same ones, two real projects weighed lessons 752
+  times in ten days to take 24 out, six of them after they had passed three times or
+  more, on counts such as 2 before and 2 after. What a lesson was weighed on is read from
+  the finished tickets that weighed it. Agreed with the user on 2026-12-22. One did not help when
   those after, per ticket, are more than half of those before even with one of them left
   out: a lesson that went from 3 to 2 was named on one doubtful case. What the verifier names is
   added to the ticket; the auditor takes each out, or writes it again, and as a new

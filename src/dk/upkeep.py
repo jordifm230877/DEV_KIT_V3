@@ -113,7 +113,13 @@ def _due(tickets: Tickets) -> list[str]:
     ]
     kept = [(lesson, since) for lesson, since, _ in tickets.lessons()]
     given = set(tickets.given())
-    return lessons.due(kept, [(number, at) for at, number in sorted(finished)], given)
+    weighed = {
+        pair
+        for one in tickets.all()
+        if one.step == process.DONE
+        for pair in lessons.counted(one.spec)
+    }
+    return lessons.due(kept, [(number, at) for at, number in sorted(finished)], given, weighed)
 
 
 def _learn(epic: str, project: Path, tickets: Tickets) -> None:

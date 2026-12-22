@@ -100,23 +100,37 @@ def due(
     kept: Sequence[tuple[str, int]],
     finished: Sequence[tuple[int, int]],
     given: Collection[tuple[int, str]],
+    weighed: Collection[tuple[int, str]] = (),
 ) -> list[str]:
-    """The lessons enough tickets were given since, each with the tickets to count
-    rejections on. `kept` are the lessons with where the project's history was when each
-    was learnt; `finished` its merged tickets with where it was when each ended, in that
-    order; `given` each ticket with a lesson somebody working on it was told."""
+    """The lessons enough tickets were given since they were kept or last weighed, each
+    with the tickets to count rejections on. `kept` are the lessons with where the
+    project's history was when each was learnt; `finished` its merged tickets with where
+    it was when each ended, in that order; `given` each ticket with a lesson somebody
+    working on it was told; `weighed` each ticket with a lesson already weighed on it."""
     found = []
     for line, since in kept:
         before = [number for number, at in finished if at <= since][-BEFORE:]
         told = [number for number, at in finished if at > since and (number, line) in given]
-        after = told[-ENOUGH:]
+        new = _since(told, [number for number in told if (number, line) in weighed])
+        after = new[-ENOUGH:]
         if before and len(after) >= ENOUGH:
             found.append(f"{line}\n  {_span('before', before)}\n  {_span('after', after)}")
     return found
 
 
+def _since(told: Sequence[int], weighed: Sequence[int]) -> Sequence[int]:
+    """The tickets told a lesson after the last one it was weighed on."""
+    return told[max(map(told.index, weighed), default=-1) + 1 :]
+
+
 def _span(when: str, tickets: Sequence[int]) -> str:
     return f"{when}, {len(tickets)} tickets: {' '.join(map(str, tickets))}"
+
+
+def counted(spec: str) -> list[tuple[int, str]]:
+    """Each ticket a lesson was weighed on, with the lesson, as `wanted` wrote them."""
+    found = re.findall(r"^(- .+)\n  before, .+\n  after, \d+ tickets: (.+)$", spec, re.M)
+    return [(int(number), line) for line, numbers in found for number in numbers.split()]
 
 
 def wanted(epic: str, troubled: list[int], weigh: Sequence[str] = ()) -> str:
