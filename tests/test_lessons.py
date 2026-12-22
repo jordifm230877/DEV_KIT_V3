@@ -89,6 +89,19 @@ def test_the_auditor_is_told_where_to_look_and_how_few_lessons_to_write(project:
     assert "RESULT: done" in brief and len(brief.split()) < 300
 
 
+def test_a_lesson_is_asked_for_in_words_a_later_ticket_can_follow(project: Project) -> None:
+    """On a real project one model wrote the lessons and checked them: 19 of 42 named a file
+    or a path of the tickets they came from, and were given to few tickets, or to many they
+    had nothing to do with. Another model, told the same, named one in 7 of 56."""
+    rejected_once(project, auditor=LEARNS)
+    project.dk("close", "Manners")
+
+    project.dk("run")
+
+    for who in ("learner", "checker"):
+        assert "only its tickets touched" in " ".join(told(project, who).split())
+
+
 def test_the_verifier_checks_each_lesson_against_what_happened(project: Project) -> None:
     rejected_once(project, auditor=LEARNS)
     project.dk("close", "Manners")

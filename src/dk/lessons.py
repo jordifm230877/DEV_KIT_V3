@@ -24,15 +24,15 @@ kept: it holds the lessons the project keeps now, one a line.
 {about}
 Read what happened on each ticket named above: `{command} show N`.
 Look for what went wrong on more than one ticket: what a verifier rejected, where an agent
-was blocked or had to ask. A lesson is the rule those mistakes share, for a later ticket
-about another service, page or file: not one ticket's fix told again.
+was blocked or had to ask. A lesson is the rule those mistakes share, for a later ticket:
+not one ticket's fix told again, and it names no file, function, screen or case only its
+tickets touched.
 Write at most three lessons, or none: most epics teach nothing new. Each is one line of
 {file}, of {words} words at most:
 `- [coder] What to do or not to do, concretely. Prevents: <the kind of rejection>. (#N, #M)`
 It begins with whose it is: `[tester]` writes the behaviour tests, `[coder]` the code,
 `[tester, coder]` is for both. Only they are given it, with the tickets nearest to it. It
-ends with the tickets it comes from, two at least. An agent starting such a ticket must be
-able to follow it.
+ends with the tickets it comes from, two at least.
 If a verifier says above that a lesson did not help, take it out, or write it again as a
 new lesson.
 Write none that AGENTS.md or the file already says, none that only asks for care.
@@ -57,7 +57,8 @@ Reject unless every lesson added:
 - names after `Prevents:` the kind of rejection it is to prevent;
 - is for who could have prevented it: `[tester]` writes the behaviour tests, `[coder]` the code;
 - is the rule its tickets share, and would serve a later ticket about another service,
-  page or file: reject one ticket's fix told again, or a recipe for its files or fixtures;
+  page or file: reject one ticket's fix told again, a recipe for its files or fixtures,
+  or one that names a file, function, screen or case only its tickets touched;
 - neither repeats nor contradicts AGENTS.md or another lesson in {file}.
 Reject more than three lessons added. A lesson taken out needs no reason.
 A rejection names all that must change, not the first fault found.

@@ -584,7 +584,11 @@ What the product does now, by subject. How each decision was reached is in Git.
   neither made nor rejected the mistakes, finds the lessons kept in `docs/lessons.md` of
   its copy and adds three at most; a verifier is told which were added and which taken
   out, and checks that each added happened, is concrete, is for who could have prevented
-  it, is the rule its tickets share and does not clash with `AGENTS.md`. `keep` is the
+  it, is the rule its tickets share and does not clash with `AGENTS.md`. Both are told
+  that a lesson names no file, function, screen or case only its tickets touched: on a
+  real project where one model wrote and checked them, 19 of 42 did, and were given to
+  few tickets or to many they had nothing to do with; another model told the same words
+  named one in 7 of 56. `keep` is the
   program's: it keeps what was added, no longer what was taken out, of which the ticket's
   history says each, as nothing else remembers it, and throws the copy away. Nothing is
   merged, so no check runs and no pull request is opened for a lesson. A line that
