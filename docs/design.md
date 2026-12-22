@@ -576,7 +576,13 @@ What the product does now, by subject. How each decision was reached is in Git.
   47 of 61 right ones and left out 41 of 69 wrong ones. Where it does not answer within
   30 seconds or no model is named, the five are those that share with the ticket the
   largest part of their words: a ticket never waits for it. Up to five nothing is asked. Nothing limits how many a project keeps: those
-  that do not help are taken out when weighed. `dk lessons` shows them, and
+  that do not help are taken out when weighed, and so is one that fewer than 5 of the
+  tickets finished since it was learnt were given, once these are 100, when lessons are
+  next kept (`keep`); the ticket's history says each with its two counts. Such a lesson
+  never reaches the 10 tickets it is weighed on, and each one more makes the five of a
+  ticket harder to choose: on a real project 24 of the 40 lessons a week old or more had
+  not reached them, and the day the rule was built it would take 16 of its 56 out. One given to 5 stays for good.
+  Agreed with the user on 2026-12-22. `dk lessons` shows them, and
   `dk lessons --remove N` takes one out. A project that had them in `docs/lessons.md`, as
   three did, has that file read no more: the user removes it.
 - A closed epic has its lessons drawn, where there is an auditor, if work in it was

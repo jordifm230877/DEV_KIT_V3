@@ -13,6 +13,8 @@ MOST = 5  # the lessons a ticket is given
 TROUBLE = re.compile(r"rejected the |: (blocked|question): ")
 ENOUGH = 10  # finished tickets given a lesson before it is weighed, and those counted after it
 BEFORE = 20  # the finished tickets before a lesson that are counted
+SINCE = 100  # the tickets finished since a lesson before it is asked how many were given it
+FEW = 5  # of those, the tickets given a lesson that stays
 QUIET = "Nothing in it was rejected, blocked or asked."
 WEIGH = "Old enough to weigh, with the finished tickets before and after each:"
 WEIGHED = "lessons weighed"  # what a verifier rejects when some did not help
@@ -116,6 +118,23 @@ def due(
         after = new[-ENOUGH:]
         if before and len(after) >= ENOUGH:
             found.append(f"{line}\n  {_span('before', before)}\n  {_span('after', after)}")
+    return found
+
+
+def seldom(
+    kept: Sequence[tuple[str, int]],
+    finished: Sequence[tuple[int, int]],
+    given: Collection[tuple[int, str]],
+) -> list[tuple[str, int, int]]:
+    """The lessons that few of the tickets finished since they were learnt were given, once
+    these are many: each with how many were given it, and of how many. `kept`, `finished`
+    and `given` are those of `due`."""
+    found = []
+    for line, since in kept:
+        after = [number for number, at in finished if at > since]
+        told = sum((number, line) in given for number in after)
+        if len(after) >= SINCE and told < FEW:
+            found.append((line, told, len(after)))
     return found
 
 

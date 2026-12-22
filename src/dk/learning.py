@@ -8,9 +8,21 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from dk import choosing, lessons
+from dk import choosing, lessons, process
 from dk.tickets import Ticket, Tickets
 from dk.workspace import Workspace
+
+
+def merged(tickets: Tickets) -> list[tuple[int, int]]:
+    """The finished tickets of epics, each with where the project's history was when it
+    ended, in that order."""
+    reached = tickets.reached()
+    ended = sorted(
+        (reached.get(one.id, 0), one.id)
+        for one in tickets.all()
+        if one.epic and one.step == process.DONE
+    )
+    return [(number, at) for at, number in ended]
 
 
 @dataclass(frozen=True)
@@ -52,7 +64,8 @@ class Learning:
         return lessons.changed(self.workspace.text(ticket.id, lessons.FILE), self._kept())
 
     def keep(self, ticket: Ticket) -> None:
-        """Keep what the ticket's auditor drew, and no longer what it took out."""
+        """Keep what the ticket's auditor drew, and no longer what it took out, nor a
+        lesson that few tickets were given."""
         added, gone = self.drawn(ticket)
         for lesson in gone:
             self.tickets.unlearn(lesson)
@@ -62,3 +75,9 @@ class Learning:
             self.tickets.record(ticket.id, f"kept {len(added)} lessons, took out {len(gone)}")
         for lesson in gone:  # nothing else remembers one that is taken out
             self.tickets.record(ticket.id, f"took out: {lesson}")
+        kept = [(lesson, since) for lesson, since, _ in self.tickets.lessons()]
+        given = set(self.tickets.given())
+        for lesson, told, since in lessons.seldom(kept, merged(self.tickets), given):
+            self.tickets.unlearn(lesson)
+            note = f"took out, given to {told} of the {since} tickets finished since: {lesson}"
+            self.tickets.record(ticket.id, note)

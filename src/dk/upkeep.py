@@ -12,7 +12,7 @@ import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from dk import audits, config, documents, lessons, nightly, process, triage
+from dk import audits, config, documents, learning, lessons, nightly, process, triage
 from dk.tickets import Ticket, Tickets
 from dk.workspace import Workspace
 
@@ -105,12 +105,6 @@ def _due(tickets: Tickets) -> list[str]:
     ends = (process.DONE, process.CANCELLED)
     if any(lessons.WEIGH in one.spec and one.step not in ends for one in tickets.all()):
         return []
-    reached = tickets.reached()
-    finished = [
-        (reached.get(one.id, 0), one.id)
-        for one in tickets.all()
-        if one.epic and one.step == process.DONE
-    ]
     kept = [(lesson, since) for lesson, since, _ in tickets.lessons()]
     given = set(tickets.given())
     weighed = {
@@ -119,7 +113,7 @@ def _due(tickets: Tickets) -> list[str]:
         if one.step == process.DONE
         for pair in lessons.counted(one.spec)
     }
-    return lessons.due(kept, [(number, at) for at, number in sorted(finished)], given, weighed)
+    return lessons.due(kept, learning.merged(tickets), given, weighed)
 
 
 def _learn(epic: str, project: Path, tickets: Tickets) -> None:

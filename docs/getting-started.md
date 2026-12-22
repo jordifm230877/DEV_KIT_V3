@@ -462,6 +462,8 @@ asked of you, and the epic does not wait for it.
   One that did not fall to half is named in the ticket, and the auditor takes it out or
   writes it again. The ticket is written for this alone when nothing went wrong in the epic.
   A lesson that was weighed is weighed again once 10 more merged tickets were given it.
+- A lesson that fewer than 5 of the 100 tickets finished since it was learnt were given is
+  taken out when lessons are next kept: `dk show` of that ticket says which.
 
 `dk lessons` shows the lessons kept, each with its place and the day it was kept;
 `dk lessons --remove N` takes out one you find wrong, and `dk lessons --given N` shows
