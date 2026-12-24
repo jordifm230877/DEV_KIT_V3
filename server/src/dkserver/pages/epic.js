@@ -14,7 +14,7 @@ import { capital, listed } from "./words.js";
 // Whoever is still in its paper then goes on in the one under its new name or, when nothing is left
 // of it, in its project.
 async function describe(project, epic, name, spec) {
-  const where = location.hash, left = epic.tickets.length > 0 || spec.trim();
+  const where = location.hash, left = epic.tickets.length || spec.trim();
   const fresh = answered(`p/${project.id}/epic/${encodeURIComponent(epic.name)}`).data;
   still(epic, fresh, "name", "description");
   const next = left ? to.epic(project.id, name.trim().replace(/\s+/g, " "))
