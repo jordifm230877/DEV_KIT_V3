@@ -75,7 +75,7 @@ def lesson(text: str, **more: Any) -> Facts:
     line = f"- [{whose}] {text}{f' Prevents: {prevents}.' if prevents else ''}"
     line += f" ({', '.join(f'#{one}' for one in came)})" if came else ""
     about = {"whose": whose, "text": text, "prevents": prevents, "tickets": came}
-    return {"lesson": line, **about, "since": "2026-12-01", "given": 0, **more}
+    return {"lesson": line, **about, "since": "2026-12-01 10:00:00", "given": 0, **more}
 
 
 def ago(days: int) -> str:

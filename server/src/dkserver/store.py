@@ -138,11 +138,13 @@ ASKED = {
     "said": "SELECT what FROM history WHERE project = %(p)s AND strpos(what, %(1)s) = 1"
     " ORDER BY id",
     # The tickets merged on each day of the time zone %(1)s: when their history says so, or,
-    # before it did, when it ends. Those whose text begins as one of %(2)s merge nothing.
+    # before it did, when it ends. Those whose text begins as one of %(2)s merge nothing, nor
+    # those whose history says %(3)s.
     "merged": "SELECT to_char(at AT TIME ZONE %(1)s, 'YYYY-MM-DD'), count(*) FROM ticket,"
-    " LATERAL (SELECT coalesce(max(at) FILTER (WHERE what ~ '^merged(;|$)'), max(at)) AS at"
+    " LATERAL (SELECT coalesce(max(at) FILTER (WHERE what ~ '^merged(;|$)'), max(at)) AS at,"
+    " bool_or(strpos(what, %(3)s) > 0) AS nothing"
     " FROM history WHERE history.project = ticket.project AND ticket = ticket.id) AS ended"
-    " WHERE project = %(p)s AND step = 'done' AND at IS NOT NULL"
+    " WHERE project = %(p)s AND step = 'done' AND NOT nothing"
     " AND NOT spec ^@ ANY(%(2)s::text[]) GROUP BY 1",
     # The tokens sent and written on each of those days, as each job's line says them.
     "spent": "SELECT to_char(at AT TIME ZONE %(1)s, 'YYYY-MM-DD'),"
@@ -155,7 +157,7 @@ ASKED = {
     "learn": "INSERT INTO lesson (project, text, since) SELECT %(p)s, %(1)s,"
     " coalesce(max(id), 0) FROM history WHERE project = %(p)s ON CONFLICT DO NOTHING",
     "unlearn": "DELETE FROM lesson WHERE project = %(p)s AND text = %(1)s",
-    "lessons": "SELECT text, since, to_char(made AT TIME ZONE 'UTC', 'YYYY-MM-DD')"
+    "lessons": "SELECT text, since, to_char(made AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS')"
     " FROM lesson WHERE project = %(p)s ORDER BY id",
     "reached": "SELECT ticket, max(id) FROM history WHERE project = %(p)s GROUP BY ticket",
     "give": "INSERT INTO given (project, ticket, text) VALUES (%(p)s, %(1)s, %(2)s)"

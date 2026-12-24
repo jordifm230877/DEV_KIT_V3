@@ -6,7 +6,7 @@ import { opener, place } from "./forms.js";
 import { linked } from "./paper.js";
 import { answered, order } from "./server.js";
 import { now } from "./state.js";
-import { count, day } from "./words.js";
+import { count, day, told } from "./words.js";
 
 const WHOSE = [["coder", "The coder"], ["tester", "The tester"], ["tester, coder", "Both"]];
 const FOR = { coder: "Coder", tester: "Tester", "tester, coder": "Tester and coder" };
@@ -53,7 +53,7 @@ function row(project, one) {
   const changing = place(`${key}/change`), form = changing || place(`${key}/remove`);
   const from = one.tickets.length ? linked(project, one.tickets.map((n) => `#${n}`).join(", "))
     : "Written by hand";
-  const since = one.since && day(new Date(`${one.since.slice(0, 10)}T12:00`));
+  const since = one.since && day(told(one.since));
   return h("tr", null,
     h("td", { "data-name": "For" }, FOR[one.whose] || "Nobody"),
     h("td", { class: "lesson" }, !changing && h("p", null, linked(project, one.text)),

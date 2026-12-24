@@ -3,6 +3,7 @@ out there; a run that draws lessons meanwhile undoes none of it."""
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -55,7 +56,10 @@ def test_the_lessons_of_every_project_are_listed_with_what_was_made_of_them(
     assert (new["prevents"], new["tickets"], new["given"]) == ("", [], 0)
     assert (old["lesson"], old["whose"], old["text"]) == (OLD, "tester, coder", "Say it twice.")
     assert (old["prevents"], old["tickets"]) == ("a greeting nobody heard", [1, 2])
-    assert (old["given"], old["since"][:2]) == (2, "20")
+    assert old["given"] == 2
+    kept = datetime.fromisoformat(f"{old['since']}+00:00")
+    assert abs(datetime.now(UTC) - kept) < timedelta(minutes=5), "the day is the reader's to tell"
+    assert f"{kept:%Y-%m-%d}" in project.dk("lessons")
 
 
 def test_the_user_writes_a_lesson_of_their_own(project: Project, site: Site) -> None:

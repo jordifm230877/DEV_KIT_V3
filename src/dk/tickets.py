@@ -184,8 +184,8 @@ class Tickets:
         self._ask("unlearn", lesson)
 
     def lessons(self) -> list[tuple[str, int, str]]:
-        """Each lesson kept, where the project's history was when it was learnt, and the day."""
-        return [(text, int(since), str(made)[:10]) for text, since, made in self._ask("lessons")]
+        """Each lesson kept, where the project's history was when it was learnt, and when."""
+        return [(text, int(since), str(made)) for text, since, made in self._ask("lessons")]
 
     def reached(self) -> dict[int, int]:
         """Where the project's history was when each ticket last had something happen."""
