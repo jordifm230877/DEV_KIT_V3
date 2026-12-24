@@ -250,9 +250,11 @@ def pause(position: Position) -> Position:
 
 
 def waiting(process: Sequence[Step], position: Position) -> bool:
-    """Whether the ticket is at a step that is the user's own decision."""
+    """Whether the ticket waits for the user's own decision: one they paused there has it, and
+    waits only to be sent on."""
     kinds = {step.name: step.kind for step in process}
-    return position.stopped and kinds.get(position.step) == "user"
+    asked = position.stopped and not position.note.startswith(PAUSED)
+    return asked and kinds.get(position.step) == "user"
 
 
 def approve(process: Sequence[Step], position: Position) -> Position:

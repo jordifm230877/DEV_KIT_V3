@@ -308,13 +308,17 @@ def test_no_coder_changes_what_the_user_wrote(project: Project, site: Site) -> N
 def test_the_users_changes_are_kept_while_no_computer_has_written_them(
     project: Project, site: Site
 ) -> None:
-    """Paused and sent on before its computer took them in, it is still what they approved."""
+    """Paused before its computer took them in, it waits to be sent on and not for a word they
+    have given: it is still what they approved."""
     waiting(project)
     changed(project, "written", APPROVED_TEXT + RUDE, "Rude")
     order(project, do="approve", ticket=1)
     order(project, do="pause", ticket=1)
-    order(project, do="approve", ticket=1)
+    paused = site("/api/ticket/1")
 
+    assert (paused["kind"], paused["approval"], paused["editable"]) == ("paused", False, False)
+    assert "#1 stopped at approve  Greet  paused by the user" in project.dk("status")
+    order(project, do="retry", ticket=1)
     project.dk("run")
 
     assert project.merged(FILE) == APPROVED_TEXT + RUDE
