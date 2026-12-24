@@ -102,6 +102,26 @@ def test_the_user_changes_a_scenario(paper: Tab, site_of: Site) -> None:
     }
 
 
+def test_a_scenario_saved_meanwhile_in_another_window_is_not_written_over(
+    paper: Tab, site_of: Site
+) -> None:
+    paper.go("#/p/1/ticket/251").click("Change “A tender shares the berth”")
+    words = paper.value("The scenario, in Gherkin")
+    other = BOATS.replace("both are on berth A12", "both are on berth A14")
+    marks = {SCENARIOS[0]: {"did": "changed", "was": SCENARIOS[0]}}
+    site_of.data["p/1/ticket/251"]["tests"] = [feature(other, BOATS, **marks)]
+    paper.look()
+    paper.see("Changed by you")
+
+    paper.write("The scenario, in Gherkin", f"{words}\n  And both are paid")
+    paper.click("Save the scenario")
+
+    paper.see("Somebody changed it since you began. Cancel to see what it says now.")
+    assert site_of.orders == []
+    paper.click("Cancel")
+    paper.see("both are on berth A14")
+
+
 def test_the_name_a_scenario_had_stays_its_own(paper: Tab, site_of: Site) -> None:
     """Given to another, the one named anew could not be told as removed: the agents were told
     nothing of it, and it came back."""

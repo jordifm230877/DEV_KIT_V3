@@ -1,7 +1,7 @@
 // The behaviour tests of a ticket, scenario by scenario. While they wait for the reader's
 // approval, the reader writes scenarios, changes those there are, and removes them saying why.
 import { h } from "./draw.js";
-import { isBegun, opener, place } from "./forms.js";
+import { isBegun, opener, place, still, wentOn } from "./forms.js";
 import { TEMPLATE, added, bare, blank, changed, flat, linesOf, read, removed, titleOf, wrong }
   from "./gherkin.js";
 import { part } from "./paper.js";
@@ -89,13 +89,15 @@ const writes = (at, name, n) => ({
   },
 });
 
-const changes = (at, name, { one: { title, from, to }, lines }) => ({
-  fields: [{ label: "The scenario, in Gherkin", value: flat(lines.slice(from, to)), rows: 4,
-    code: true }],
+const textOf = ({ one: { from, to }, lines }) => flat(lines.slice(from, to));
+
+const changes = (at, name, { one: { title } }, before) => ({
+  fields: [{ label: "The scenario, in Gherkin", value: before, rows: 4, code: true }],
   words: "Save the scenario",
   unsaved: `The scenario “${title}” has changes you have not saved.`,
   save: async (text) => {
     const { file, each } = found(at, name, title), next = titleOf(text);
+    still([before], [textOf(each)], 0);
     fits(file, text, title);
     await send(at, file, "changed", title, changed(file.file, each.one, text), { name: next });
     now.focus = `${at.key}/tests/${name}/${next}/change`;
@@ -125,9 +127,8 @@ function putBack(at, name, title) {
   const { file, each } = found(at, name, title);
   const { group, all } = file.groups.find((some) => some.all.includes(each));
   const before = all.slice(0, all.indexOf(each)).filter((other) => !gone(other)).at(-1);
-  const { from, to } = each.one, close = from > 0 && !blank(each.lines[from - 1]);
-  const text = flat(each.lines.slice(from, to));
-  const whole = added(file.file, group, before?.one.to ?? group.start, text, close);
+  const { from } = each.one, close = from > 0 && !blank(each.lines[from - 1]);
+  const whole = added(file.file, group, before?.one.to ?? group.start, textOf(each), close);
   return send(at, file, "put back", title, whole);
 }
 
@@ -169,7 +170,8 @@ function goneScenario(at, name, { one, mark, lines }, key) {
 }
 
 const acts = (at, name, each, key) => [
-  opener("Change", `${key}/change`, () => changes(at, name, each), `“${each.one.title}”`),
+  opener("Change", `${key}/change`, () => changes(at, name, each, textOf(each)),
+    `“${each.one.title}”`),
   opener("Remove", `${key}/remove`, () => removes(at, name, each), `“${each.one.title}”`)];
 
 const headed = ({ one, mark }, number, inside) => h("header", null,
