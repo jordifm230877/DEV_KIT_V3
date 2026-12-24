@@ -220,6 +220,22 @@ def test_a_state_says_whose_it_is_and_how_many_tickets_it_has(board: Tab) -> Non
     board.see("Proposed 1 you Specify 1 tester Vet verifier Approve 1 you Code 4 coder Check 1")
 
 
+def test_where_the_reader_decides_and_where_nothing_is_are_seen_at_once(board: Tab) -> None:
+    heads = board.eval(
+        """(() => {
+          const ink = getComputedStyle(document.body).color;
+          return [...document.querySelectorAll(".board thead th")].slice(1, -1).map((one) => {
+            const { backgroundColor: ground, color } = getComputedStyle(one);
+            const name = one.innerText.split(/\\s/)[0];
+            return { name, tinted: ground !== "rgba(0, 0, 0, 0)", soft: color !== ink };
+          });
+        })()"""
+    )
+
+    assert [one["name"] for one in heads if one["tinted"]] == ["Proposed", "Approve"]
+    assert [one["name"] for one in heads if one["soft"]] == ["Vet", "Merge"]
+
+
 def test_a_state_is_half_as_wide_while_nothing_is_there(board: Tab, site_of: Site) -> None:
     wide = columns(board)
     assert wide["Check"] == pytest.approx(wide["Verify"], abs=0.1)
@@ -265,7 +281,8 @@ def test_a_project_has_a_board_of_its_own(board: Tab) -> None:
 
 
 def test_the_projects_say_how_many_tickets_wait_for_the_reader(board: Tab) -> None:
-    board.see("2 wait for you", "1 proposal")
+    board.see("harbor-bookings 2 wait for you 1 proposal 3 at work on juniper and basalt")
+    board.see("field-notes 2 at work on heron 1 of 3 done")
 
     assert board.title == "(2) DevKit"
     assert board.has("harbor-bookings. 2 tickets wait for you. 69 of 76 done")
@@ -278,7 +295,7 @@ def test_the_bar_tells_one_as_it_tells_many_and_never_a_zero(board: Tab, site_of
 
     board.look()
 
-    board.see("harbor-bookings 2 field-notes 1")
+    board.see("harbor-bookings 2 field-notes 1", "1 waits for you No computer works on it")
     assert board.has("field-notes. 1 ticket waits for you. 0 of 1 done")
     board.go("#/p/2").see("All projects 3 / field-notes")
     site_of.data["projects"] = {"projects": [project("2", "field-notes", waits)]}
@@ -434,6 +451,8 @@ def test_finished_tickets_and_closed_epics_are_unfolded(board: Tab) -> None:
 
 
 def test_a_projects_rows_are_folded_and_stay_so(board: Tab) -> None:
+    opened = "document.querySelector('[aria-label=\"Rows of field-notes\"]').ariaExpanded"
+    assert board.eval(opened) == "true"
     board.click("Rows of field-notes")
     board.gone("Notes on paper 1 of 1")
 
@@ -441,6 +460,7 @@ def test_a_projects_rows_are_folded_and_stay_so(board: Tab) -> None:
 
     board.see("Second boat on one booking")
     assert "Notes on paper 1 of 1" not in board.text
+    assert board.eval(opened) == "false"
 
 
 @pytest.mark.parametrize("part", ["/words.js", "/board.css"])
