@@ -58,9 +58,7 @@ function check(why) {
 
 function found(at, name, title) {
   const file = filesOf(at.fresh()).find((one) => one.name === name);
-  const each = file && every(file).find(({ one }) => one.title === title);
-  check((!file || (title && !each)) && "It is no longer there: somebody changed these tests.");
-  return { file, each };
+  return { file, each: every(file).find(({ one }) => one.title === title) };
 }
 
 const send = (at, file, did, title, text, more) => order(at.project.id,
@@ -127,7 +125,7 @@ function putBack(at, name, title) {
   const { file, each } = found(at, name, title);
   const { group, all } = file.groups.find((some) => some.all.includes(each));
   const before = all.slice(0, all.indexOf(each)).filter((other) => !gone(other)).at(-1);
-  const { from } = each.one, close = from > 0 && !blank(each.lines[from - 1]);
+  const close = !blank(each.lines[each.one.from - 1]);
   const whole = added(file.file, group, before?.one.to ?? group.start, textOf(each), close);
   return send(at, file, "put back", title, whole);
 }

@@ -147,16 +147,108 @@ def test_a_ticket_says_where_it_is_and_what_it_was_asked(paper: Tab) -> None:
     assert paper.has("#12")
 
 
+def test_the_route_tells_apart_what_is_done_where_it_is_and_what_is_to_come(
+    paper: Tab, site_of: Site
+) -> None:
+    looks = """[...document.querySelectorAll('.route li')].map((one) => {
+      const look = getComputedStyle(one);
+      return [look.backgroundColor, look.borderTopColor, look.color].join(' ');
+    })"""
+    paper.go("#/p/1/ticket/251").see("Waits for your approval")
+    specify, vet, approve, *to_come = paper.eval(looks)
+    assert specify == vet and len(set(to_come)) == 1
+    assert len({specify, approve, to_come[0]}) == 3
+
+    paper.go("#/p/1/ticket/252").see("coder-1 on juniper")
+    *_, code, check, verify, merge, done = paper.eval(looks)
+    assert {check, verify, merge, done} == {to_come[0]}
+    assert code not in (specify, approve, to_come[0]), "at work, and nobody waits for the reader"
+
+
+def test_a_description_is_drawn_with_its_headings_and_its_lists(paper: Tab, site_of: Site) -> None:
+    text = "Wanted:\nTwo boats.\n- One bill.\n* One berth.\n\nOut of scope:\n1) Discounts."
+    site_of.data["p/1/ticket/255"]["spec"] = text
+
+    paper.go("#/p/1/ticket/255").see("Out of scope")
+
+    drawn = """[...document.querySelector('.prose').children].map((one) =>
+      [one.tagName, ...(one.tagName === 'UL' ? [...one.children] : [one])
+        .map((each) => each.innerText.replace(/\\s+/g, ' '))])"""
+    assert paper.eval(drawn) == [
+        *(["H4", "Wanted"], ["P", "Two boats."], ["UL", "– One bill.", "– One berth."]),
+        *(["H4", "Out of scope"], ["UL", "1) Discounts."]),
+    ]
+
+
+def test_a_ticket_names_only_the_facts_it_has(paper: Tab, site_of: Site) -> None:
+    facts = "[...document.querySelectorAll('.known dt')].map((one) => one.innerText)"
+    paper.go("#/p/1/ticket/252").see("What was asked")
+    assert paper.eval(facts) == ["Computer"]
+
+    site_of.data["p/1/ticket/252"] |= {"follows": [SEARCH], "attempts": 1}
+    paper.look()
+    paper.see("Follows #248 Search by length Computer juniper Attempts 1")
+    assert paper.eval(facts) == ["Follows", "Computer", "Attempts"]
+
+    site_of.data["p/1/ticket/252"] |= {"kind": "done", "step": "done", "worker": ""}
+    paper.look()
+    paper.gone("Attempts")
+
+
+def test_the_index_counts_what_there_is_and_marks_what_is_not_saved(
+    paper: Tab, site_of: Site
+) -> None:
+    note = {"by": "coder-1", "at": "2026-12-20 08:00:00", "text": "Berths were not sorted."}
+    site_of.data["p/1/ticket/255"]["notes"] = [note, note]
+    index = """[...document.querySelectorAll('.index button')].map((one) =>
+      [one.innerText.replace(/\\s+/g, ' ').trim(), one.title])"""
+    paper.go("#/p/1/ticket/255").click("Edit")
+
+    paper.wait(paper.box("Title"), "the form")
+
+    assert paper.eval(index) == [
+        *(["What was asked", "Something here is not saved yet"], ["Behaviour tests", ""]),
+        *(["Notes 2", ""], ["What happened 0", ""]),
+    ]
+
+
+def test_a_finished_ticket_says_when_nobody_noted_anything(paper: Tab, site_of: Site) -> None:
+    paper.go("#/p/1/ticket/248").see("Notes None.")
+
+    note = {"by": "coder-1", "at": "2026-12-20 08:00:00", "text": "Berths were not sorted."}
+    site_of.data["p/1/ticket/248"]["notes"] = [note]
+    paper.look()
+
+    paper.see("Berths were not sorted.")
+    assert "None." not in paper.text
+
+
+@pytest.mark.parametrize(
+    ("epic", "again"), [("Booking", True), ("Prices", False), ("", True)], ids=str
+)
+def test_what_was_accepted_says_when_it_can_be_changed_again(
+    paper: Tab, site_of: Site, epic: str, again: bool
+) -> None:
+    """In an epic the reader trusts, as Prices, nothing waits for their approval."""
+    writing = REFUND | {"step": "specify", "kind": "queued"}
+    site_of.data["p/1/ticket/253"] = whole(writing, epic)
+
+    paper.go("#/p/1/ticket/253").see("Accepted: what it asks for does not change while")
+
+    assert ("It can again when they wait for your approval." in paper.text) == again
+
+
 def test_a_number_leads_to_its_ticket_when_the_board_has_none_that_late(
     paper: Tab, site_of: Site
 ) -> None:
     """Between two phases of the work every epic is closed, and the board has no ticket."""
     site_of.data["projects"]["projects"][0] = HARBOR | {"epics": [], "loose": [], "last": 255}
-    site_of.data["p/1/ticket/248"]["spec"] = "As in #12 and #255, not #256."
+    site_of.data["p/1/ticket/248"]["spec"] = "As in #1 and #255, not #0 nor #256."
 
-    paper.go("#/p/1/ticket/248").see("not #256")
+    paper.go("#/p/1/ticket/248").see("nor #256")
 
-    assert [paper.has(number) for number in ("#12", "#255", "#256")] == [True, True, False]
+    links = "[...document.querySelectorAll('.prose a')].map((one) => one.innerText)"
+    assert paper.eval(links) == ["#1", "#255"]
 
 
 def test_the_lists_and_the_code_of_a_description_are_drawn_as_such(
@@ -268,6 +360,33 @@ def test_what_happened_is_told_once_with_the_way_to_each_job(paper: Tab, site_of
     paper.see("What happened")
 
 
+def test_what_happened_is_told_in_the_order_it_did(paper: Tab, site_of: Site) -> None:
+    job = {
+        **{"id": 7, "step": "code", "agent": "coder-1", "computer": "juniper", "took": 60},
+        **{"answer": "done", "said": "", "spent": [0, 0], "ended": "2026-12-20 08:21:00"},
+    }
+    site_of.data["p/1/ticket/252"] |= {
+        "history": [
+            ["2026-12-20 08:00:00", "added"],
+            ["2026-12-20 08:21:00", "code finished"],
+            ["2026-12-20 08:25:00", "paused by the user"],
+        ],
+        "jobs": [
+            job,
+            job | {"id": 6, "step": "vet", "ended": "2026-12-20 08:10:00", "spent": [10, 2_000]},
+        ],
+    }
+    paper.go("#/p/1/ticket/252").see("Paused by the user")
+
+    told = "[...document.querySelectorAll('.happened td:nth-child(2)')].map((one) => one.innerText)"
+    assert paper.eval(told) == [
+        *("Added", "coder-1 at vet: done", "coder-1 at code: done"),
+        *("Code finished", "Paused by the user"),
+    ]
+    spent = "[...document.querySelectorAll('.happened td:last-child')].map((one) => one.innerText)"
+    assert paper.eval(spent) == ["", "10 in, 2k out", "", "", ""]
+
+
 def test_a_long_line_of_what_happened_is_cut_until_the_reader_asks(
     paper: Tab, site_of: Site
 ) -> None:
@@ -276,6 +395,9 @@ def test_a_long_line_of_what_happened_is_cut_until_the_reader_asks(
 
     paper.go("#/p/1/ticket/252").see("Edited by ann; it said: one more berth")
     assert "and the last" not in paper.text
+    line = "document.querySelector('.happened td:nth-child(2)').innerText"
+    assert paper.eval(line).endswith("one… Show all"), "never in the middle of a word"
+    assert len(paper.eval(line)) < 280, "shorter than one that is shown whole"
     paper.click("Show all")
     paper.see("and the last")
     paper.click("Show less")

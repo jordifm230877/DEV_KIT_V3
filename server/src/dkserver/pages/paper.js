@@ -19,7 +19,7 @@ function reach(title) {
   const node = document.querySelector(`dialog .part[aria-label="${title}"]`);
   const heading = node.querySelector("h3");
   node.scrollIntoView();
-  heading.focus({ preventScroll: true });
+  heading.focus();
 }
 
 const index = (parts) => h("nav", { "class": "index", "aria-label": "Index" },

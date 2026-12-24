@@ -78,7 +78,7 @@ function storyOf(history, jobs) {
   const all = history.map(([at, what]) => ({ at, what }));
   const own = all.filter((line, n) => !isOfJob(line, n, all, jobs) && !isAnswer(line, jobs));
   return [...jobs.map((job) => ({ at: job.ended, job })), ...own]
-    .sort((a, b) => (a.at === b.at ? 0 : a.at < b.at ? -1 : 1));
+    .sort((a, b) => a.at.localeCompare(b.at));
 }
 
 // A long text is cut until the reader asks for the rest: before an edit by an agent, a line of

@@ -240,6 +240,139 @@ def test_a_scenario_is_put_back_once_however_often_it_is_pressed(paper: Tab, sit
     assert "meanwhile" not in paper.text
 
 
+FOUR = """Feature: A
+  Scenario: One
+    Then it is 1
+
+  Scenario: Two
+    Then it is 2
+
+  Scenario: Three
+    Then it is 3
+  Scenario: Four
+    Then it is 4
+"""
+
+
+def out_of_four(*removed: str, named: str = "") -> dict[str, Any]:
+    """The ticket after the user removed some of those scenarios, and named the first anew."""
+    marks = {title: {"did": "removed", "was": title, "why": "No."} for title in removed}
+    text = FOUR
+    for number, title in enumerate(["One", "Two", "Three", "Four"], 1):
+        if title in removed:
+            text = text.replace(f"  Scenario: {title}\n    Then it is {number}\n", "")
+    text = text.replace("\n\n\n", "\n\n").replace("Feature: A\n\n", "Feature: A\n")
+    if named:
+        marks = {named: {"did": "changed", "was": "One", "why": ""}} | marks
+        text = text.replace("Scenario: One", f"Scenario: {named}")
+    return whole(SECOND, "Booking", tests=[feature(text, FOUR, **marks)])
+
+
+TITLES = """[...document.querySelectorAll('.scenario h5')].map((one) =>
+  one.innerText.replace(/\\s+/g, ' '))"""
+
+
+def test_removed_scenarios_are_shown_where_they_were(paper: Tab, site_of: Site) -> None:
+    site_of.data["p/1/ticket/251"] = out_of_four("Two", "Three", named="First")
+    paper.go("#/p/1/ticket/251").see("2 scenarios")
+    assert paper.eval(TITLES) == ["1 First", "– Two", "– Three", "2 Four"]
+
+    site_of.data["p/1/ticket/251"] = out_of_four("One", "Four")
+    paper.look()
+    paper.see("Removed by you: No. Then it is 4")
+    assert paper.eval(TITLES) == ["– One", "1 Two", "2 Three", "– Four"]
+
+
+@pytest.mark.parametrize("title", ["One", "Two", "Three", "Four"])
+def test_a_scenario_goes_back_to_where_it_was(paper: Tab, site_of: Site, title: str) -> None:
+    site_of.data["p/1/ticket/251"] = out_of_four("Two", title)
+    paper.go("#/p/1/ticket/251").click(f"Put back “{title}”")
+
+    (order,) = site_of.asked()
+
+    said = FOUR if title == "Two" else out_of_four("Two")["tests"][0]["text"]
+    assert order["text"].replace("\n\n", "\n") == said.replace("\n\n", "\n")
+
+
+def test_a_scenario_that_cannot_be_put_back_says_why(paper: Tab, site_of: Site) -> None:
+    site_of.data["p/1/ticket/251"] = without(SCENARIOS[2])
+    site_of.refuses = "these tests changed meanwhile"
+    paper.go("#/p/1/ticket/251").click("Put back “Cancelling frees both berths”")
+
+    paper.see("These tests changed meanwhile")
+
+
+def test_with_one_scenario_left_there_are_behaviour_tests(paper: Tab, site_of: Site) -> None:
+    site_of.data["p/1/ticket/251"] = out_of_four("One", "Two", "Four")
+    paper.go("#/p/1/ticket/251").see("1 scenario ")
+
+    paper.click("Approve the behaviour tests")
+
+    paper.see("as you say")
+    assert "No scenario is left" not in paper.text
+
+
+def test_a_scenario_is_written_after_the_others_of_its_rule(paper: Tab, site_of: Site) -> None:
+    paper.go("#/p/1/ticket/251").see("3 scenarios")
+    assert not paper.has("Write a scenario") or paper.eval(
+        f"{paper.pressable('Write a scenario')}.innerText"
+    ).endswith("under this rule"), "nothing in this file is under no rule"
+
+    paper.click("Write a scenario under this rule")
+    paper.write("Your scenario, in Gherkin", "Scenario: Mine\n  Then it is mine")
+    paper.click("Add the scenario")
+
+    (order,) = site_of.asked()
+    mine = "    Scenario: Mine\n      Then it is mine\n"
+    second = "  Rule: One booking is cancelled as one"
+    assert order["text"] == BOATS.replace(second, f"{mine}\n{second}")
+
+
+def test_what_is_under_no_rule_is_shown_beside_the_rules(paper: Tab, site_of: Site) -> None:
+    alone = "  Scenario: Alone\n    Then it is alone\n\n"
+    text = BOATS.replace("  Rule: Every", f"{alone}  Rule: Every")
+    site_of.data["p/1/ticket/251"] = whole(SECOND, "Booking", tests=[feature(text)])
+
+    paper.go("#/p/1/ticket/251").see("4 scenarios")
+
+    offers = "[...document.querySelectorAll('.write')].map((one) => one.innerText)"
+    under = "Write a scenario under this rule"
+    assert paper.eval(offers) == ["Write a scenario", under, under]
+    assert paper.eval(TITLES)[0] == "1 Alone"
+
+
+def test_the_tables_of_a_scenario_are_told_apart(paper: Tab, site_of: Site) -> None:
+    rows = "      | a | b |\n      | 1 | 2 |\n"
+    text = f"Feature: A\n  Scenario: One\n    Given\n{rows}    Then\n{rows}"
+    site_of.data["p/1/ticket/251"] = whole(SECOND, "Booking", tests=[feature(text)])
+
+    paper.go("#/p/1/ticket/251").see("1 scenario")
+
+    cells = """[...document.querySelectorAll('.examples')].map((one) =>
+      [...one.querySelectorAll('tr')].map((row) => [...row.cells].map((cell) =>
+        [cell.tagName, cell.innerText])))"""
+    table = [[["TH", "a"], ["TH", "b"]], [["TD", "1"], ["TD", "2"]]]
+    assert paper.eval(cells) == [table, table]
+
+
+@pytest.mark.parametrize(
+    ("about", "says"),
+    [
+        ({"behaviour": False}, "This ticket has none."),
+        ({"steps": ["audit", "done"]}, "This ticket has none."),
+        ({"step": "specify", "kind": "queued"}, "Not written yet."),
+        ({"step": "proposed", "kind": "proposed"}, "Not written yet."),
+        ({"step": "done", "kind": "done"}, "None were kept with this ticket."),
+    ],
+)
+def test_a_ticket_without_behaviour_tests_says_why(
+    paper: Tab, site_of: Site, about: dict[str, Any], says: str
+) -> None:
+    site_of.data["p/1/ticket/252"] |= about
+
+    paper.go("#/p/1/ticket/252").see(says)
+
+
 def test_ones_own_scenario_is_marked_and_goes_without_a_reason(paper: Tab, site_of: Site) -> None:
     mine = "    Scenario: Mine\n      Then it is mine\n"
     marks = {"Mine": {"did": "written", "was": "", "why": ""}}
@@ -345,6 +478,12 @@ def test_scenarios_that_share_a_name_are_only_read(paper: Tab, site_of: Site) ->
 
     assert paper.has(f"Change “{SCENARIOS[1]}”")
     assert not paper.has(f"Change “{SCENARIOS[0]}”") and not paper.has(f"Remove “{SCENARIOS[0]}”")
+
+    over = {"step": "code", "kind": "queued"}
+    site_of.data["p/1/ticket/251"] = whole(SECOND | over, "Booking", tests=[feature(text)])
+    paper.look()
+    paper.see("Approved: what it asks for no longer changes")
+    assert "Another has this name too" not in paper.text, "nobody can change them any more"
 
 
 def test_tests_the_page_cannot_tell_apart_are_shown_as_they_were_written(
