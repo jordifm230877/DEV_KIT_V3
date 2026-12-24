@@ -7,6 +7,7 @@ import pytest
 from browser import Site, Tab
 from invented import (
     BOATS,
+    HARBOR,
     LEAVING,
     PRICES,
     REFUND,
@@ -368,6 +369,28 @@ def test_a_proposal_is_put_in_an_epic_as_it_is_accepted(paper: Tab, site_of: Sit
         {"project": "1", "do": "move", "ticket": 255, "epic": "Booking"},
         {"project": "1", "do": "approve", "tests": False, "ticket": 255, "note": ""},
     ]
+
+
+def test_the_epic_of_a_proposal_is_the_one_picked_or_the_one_it_is_in(
+    paper: Tab, site_of: Site
+) -> None:
+    paper.go("#/p/1/ticket/255").see("Accept")
+    epic = f"{paper.box('Epic')}.value"
+    site_of.data["p/1/ticket/255"] |= {"epic": "Booking", "title": "Moved in another window"}
+    paper.look()
+    paper.see("Moved in another window")
+    assert paper.eval(epic) == "=Booking"
+
+    paper.choose("Epic", "Prices")
+    epics = HARBOR["epics"]
+    site_of.data["projects"]["projects"][0] = HARBOR | {
+        "epics": [epics[0] | {"name": "Anchors"}, *epics]
+    }
+    site_of.data["p/1/ticket/255"]["title"] = "Named again"
+    paper.look()
+
+    paper.see("Named again")
+    assert paper.eval(epic) == "=Prices"
 
 
 def test_a_proposal_begins_an_epic(paper: Tab, site_of: Site) -> None:
