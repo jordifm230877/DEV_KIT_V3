@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
-from dk import briefs, checks, config, pulls, quality
+from dk import briefs, checks, config, epics, pulls, quality
 from dk.config import Config, ConfigError
 from dk.learning import Learning
 from dk.process import PROCESS, PULL, Failed, Outcome, Passed, Stopped, Waiting, start
@@ -71,8 +71,7 @@ class Unaided:
         if self.stop.is_set() or self._elsewhere(ticket):
             return Waiting("cut short or given up")  # its result is not judged
         if not failure:
-            self.closed(ticket.epic)
-            return Passed()
+            return self._closed(ticket)
         spec = briefs.suite_failed(ticket.epic, failure, logs, self.workspace.prepare(ticket.id))
         first = start(PROCESS).step
         fix = self.tickets.add(
@@ -81,6 +80,16 @@ class Unaided:
         self.tickets.record(fix, "no behaviour tests: written by the program for a failing suite")
         self.tickets.follow(ticket.id, fix)
         return Waiting(f"the whole test suite failed: #{fix} written")
+
+    def _closed(self, ticket: Ticket) -> Outcome:
+        """Close the epic whose whole suite passed; not over a ticket that came into it
+        meanwhile, which would be left where nobody looks."""
+        for one in epics.unfinished(self.tickets, ticket.epic):
+            if one != ticket.id:
+                self.tickets.follow(ticket.id, one)
+                return Waiting(f"#{one} came into {ticket.epic} meanwhile")
+        self.closed(ticket.epic)
+        return Passed()
 
     def _looked(self, ticket: Ticket) -> str:
         """Have `crapper` and `dryer` look at the work, where they are installed, before

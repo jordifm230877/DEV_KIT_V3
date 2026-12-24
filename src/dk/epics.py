@@ -19,15 +19,19 @@ def whole_suite(epic: str) -> str:
     return f"{SUITE} {epic} closes when it passes."
 
 
+def unfinished(tickets: Tickets, epic: str) -> list[int]:
+    """The tickets of an epic that are neither merged nor given up, by number."""
+    over = (process.DONE, process.CANCELLED)
+    return [one.id for one in tickets.all() if one.epic == epic and one.step not in over]
+
+
 def close(tickets: Tickets, epic: str, suite: bool) -> None:
     """Mark an epic as complete; only one whose tickets are all merged or given up. Where
     the project has a whole test suite (`suite`), write its run instead, which closes it."""
-    inside = [ticket for ticket in tickets.all() if epic and ticket.epic == epic]
-    if not inside:
+    if not any(epic and ticket.epic == epic for ticket in tickets.all()):
         raise LookupError(f"there is no epic '{epic}'")
-    unfinished = [t for t in inside if t.step not in (process.DONE, process.CANCELLED)]
-    if unfinished:
-        raise LookupError(f"#{unfinished[0].id} is not finished")
+    if left := unfinished(tickets, epic):
+        raise LookupError(f"#{left[0]} is not finished")
     if suite:
         first = process.CLOSING[0].name
         number = tickets.add(f"Close {epic}", whole_suite(epic), first, epic, [])

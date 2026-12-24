@@ -26,11 +26,14 @@ if not pathlib.Path("cake.txt").exists():
 """
 
 
+PASSES = SUITE.split("if not")[0]
+
+
 def suite(project: Project, needs_cake: bool) -> str:
     """The settings of a project that says what its whole test suite is."""
     tools = project.root.parent / "tools"
     tools.mkdir(exist_ok=True)
-    (tools / "suite.py").write_text(SUITE if needs_cake else SUITE.split("if not")[0])
+    (tools / "suite.py").write_text(SUITE if needs_cake else PASSES)
     return f"[checks.epic]\nall = {json.dumps([sys.executable, str(tools / 'suite.py')])}\n"
 
 
@@ -115,6 +118,34 @@ def test_an_epic_whose_closing_is_given_up_while_the_suite_runs_stays_open(
     status = project.dk("status")
     assert runs(project) == 1 and "#2 cancelled" in status
     assert "closed" not in status and "#3" not in status, "nothing is written for a suite given up"
+
+
+def test_an_epic_is_not_closed_over_a_ticket_that_came_while_its_suite_ran(
+    project: Project,
+) -> None:
+    """Closed, it left the board with a proposal in it that the user had not been shown."""
+    settings = suite(project, needs_cake=False)
+    tool = project.root.parent / "tools" / "suite.py"
+    spec = "Wanted: a bow. Acceptance criteria: - it is so. Out of scope: the rest."
+    dk = [sys.executable, "-m", "dk", "--project", str(project.root)]
+    proposes = [*dk, "propose", "Bow", "--spec", spec, "--epic", "Manners"]
+    tool.write_text(f"import subprocess\nsubprocess.run({proposes!r}, check=True)\n{PASSES}")
+    project.configure(coder=HELLO, settings=settings)
+    project.dk("add", "Greet", "--spec", "Say hello.", "--epic", "Manners")
+    project.dk("run")
+    project.dk("close", "Manners")
+
+    project.dk("run")
+
+    status = project.dk("status")
+    assert "#3 proposed  Bow" in status and "closed" not in status
+    assert "#2 suite  Close Manners  waits for #3" in status
+
+    tool.write_text(PASSES)
+    project.dk("reject", "3", "--note", "no need")
+    project.dk("run")
+
+    assert "Manners  closed" in project.dk("status")
 
 
 def test_what_a_failing_suite_left_in_its_copy_is_kept_for_whoever_fixes_it(

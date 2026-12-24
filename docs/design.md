@@ -323,8 +323,9 @@ What the product does now, by subject. How each decision was reached is in Git.
   `Close EPIC` instead, a job of one step, `suite`, run in a fresh copy: a job because the
   suite can take an hour and the board should show it. If it passes the epic closes. If it
   fails the program writes a ticket in the epic with what failed, which takes no behaviour
-  tests and needs no acceptance; the suite runs again once it is merged. The copy of a
-  failed run is kept until the next one, since a suite may name only a log inside it.
+  tests and needs no acceptance; the suite runs again once it is merged, as it does after a
+  ticket that came into the epic while it ran. The copy of a failed run is kept until the
+  next one, since a suite may name only a log inside it.
 - An agent can propose a ticket (`dk propose`); it waits at `proposed`, in the epic of the
   ticket its agent was on, until the user accepts it (`dk approve`) or turns it down
   (`dk reject`). It is accepted only inside an epic: `dk move N --epic NAME` or `--no-epic`
