@@ -52,6 +52,15 @@ def test_every_ticket_stands_in_its_epic_under_its_state(board: Tab) -> None:
     assert at(board, "Tide tables") == ["Tides", "Verify", "Tide tables offline heron"]
 
 
+def test_the_board_leaves_empty_what_it_has_nothing_to_say_of(board: Tab, site_of: Site) -> None:
+    site_of.data["projects"]["projects"].append(project("3", "tide-tables", epic("Later")))
+    board.look()
+    board.see("Later no tickets")
+
+    cells = "[...document.querySelectorAll('.board td')].map((one) => one.innerText.trim())"
+    assert not [words for words in board.eval(cells) if words.startswith("0")]
+
+
 def test_work_on_the_whole_project_stands_where_its_like_is_done(board: Tab) -> None:
     assert at(board, "Audit: security") == ["In no epic", "Code", "Audit: security juniper"]
     assert at(board, "Lessons of Notes") == [
@@ -92,6 +101,13 @@ def test_an_epic_says_where_it_is(board: Tab, site_of: Site) -> None:
         f" {sum(t['step'] != 'cancelled' for t in one['tickets'])} {state}"
         for state, one in states
     ]
+    # The line is thick up to where the state is told, and goes to the end of the row
+    lines = """[...document.querySelectorAll('.epic .track')].map((line) => {
+      const parts = [...line.children], ends = (one) => one.getBoundingClientRect().right;
+      const thick = parts.filter((one) => parseInt(getComputedStyle(one).borderTopWidth) > 1);
+      return [thick.length, parts.findIndex((one) => one.innerText) + 1,
+        Math.abs(ends(parts.at(-1)) - ends(line)) < 1]; })"""
+    assert board.eval(lines) == [[n, n, True] for n in (1, 2, 3, 3, 4, 4)]
 
 
 def test_an_epic_that_has_no_ticket_yet_says_so(board: Tab, site_of: Site) -> None:
