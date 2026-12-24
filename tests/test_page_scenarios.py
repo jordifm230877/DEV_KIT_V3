@@ -181,6 +181,25 @@ def test_a_half_written_scenario_stops_the_approval(paper: Tab, site_of: Site) -
     assert paper.eval("document.activeElement === " + paper.box("The scenario, in Gherkin"))
 
 
+def test_what_was_written_of_a_scenario_that_is_gone_stops_nothing(
+    paper: Tab, site_of: Site
+) -> None:
+    paper.go("#/p/1/ticket/251").see("3 scenarios")
+    paper.click("Change “A tender shares the berth”")
+    paper.write("The scenario, in Gherkin", "Scenario: Half")
+
+    text = BOATS.replace("A tender", "Her tender")  # renamed in another window meanwhile
+    marks = {"Her tender shares the berth": {"did": "changed", "was": SCENARIOS[0], "why": ""}}
+    ticket = whole(SECOND, "Booking", tests=[feature(text, BOATS, **marks)])
+    site_of.data["p/1/ticket/251"] = ticket
+    paper.look()
+    paper.see("Her tender shares the berth", "Changed by you")
+    paper.click("Approve the behaviour tests")
+    paper.see("as you say")
+
+    assert [order["do"] for order in site_of.asked()] == ["approve"]
+
+
 def test_once_approved_the_tests_are_only_read(paper: Tab, site_of: Site) -> None:
     site_of.data["p/1/ticket/252"]["tests"] = [feature(BOATS)]
 

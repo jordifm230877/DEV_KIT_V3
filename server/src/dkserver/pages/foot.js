@@ -5,13 +5,17 @@ import { drop, form, formsOf, place, unsaved, written } from "./forms.js";
 import { linked } from "./paper.js";
 import { order } from "./server.js";
 import { changed, now } from "./state.js";
+import { column } from "./steps.js";
 import { NO_TESTS, leftOf } from "./tests.js";
+import { capital } from "./words.js";
 
-// Why a ticket stopped: a question or a block that its agent tells, or whatever else did.
-export function stopOf({ note, attempts }) {
-  const [, word, words] = /^(question|blocked): ([^]*)$/.exec(note) || [];
-  if (word) return { title: word === "question" ? "Question" : "Blocked", words, asks: true };
-  return { title: attempts > 0 ? "Out of attempts" : "Stopped", words: note, asks: false };
+// Why a ticket stopped: its agent asks or cannot go on, its work could not join the project, or
+// it was sent back as many times as it may.
+export function stopOf(ticket) {
+  const { note } = ticket, [, word, words] = /^(question|blocked): ([^]*)$/.exec(note) || [];
+  if (word) return { title: capital(word), words, asks: true };
+  const title = column(ticket) === "merge" ? "Not merged" : "Out of attempts";
+  return { title, words: note, asks: false };
 }
 
 // The decisions there are for a ticket, by what it is. `asks` is the question to put before one

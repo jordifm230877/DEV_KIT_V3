@@ -12,7 +12,11 @@ export const drop = (keys) => keys.forEach((key) => forms.delete(key));
 
 const isWritten = (box) => (box.tagName === "SELECT" ? !box.selectedOptions[0].defaultSelected
   : box.tagName !== "BUTTON" && box.value !== box.defaultValue);
-export const written = (key) => [...forms.get(key).node.elements].some(isWritten);
+// Only what stands on the page counts: what a form was about may be gone meanwhile.
+export function written(key) {
+  const { node } = forms.get(key);
+  return node.isConnected && [...node.elements].some(isWritten);
+}
 
 // Those in a part of the page that is left, unless something is written in them.
 export const dropUnwritten = (within) =>

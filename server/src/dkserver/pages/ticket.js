@@ -117,8 +117,7 @@ const STANDING = {
   },
   held: ({ project }, { waits }) =>
     linked(project, `Waits for ${listed(waits.map((n) => `#${n}`))}`),
-  stopped: (_, ticket) =>
-    `${stopOf(ticket).title}${ticket.attempts ? `, ${ticket.attempts} made` : ""}`,
+  stopped: (_, ticket) => stopOf(ticket).title,
   queued: ({ project }, { note }) => // the note is written for whoever reads the list
     linked(project, capital(note.replace("the user's", "your")) || KINDS.queued),
   done: () => "",

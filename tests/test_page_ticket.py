@@ -303,12 +303,34 @@ def test_a_ticket_that_asks_says_what(paper: Tab) -> None:
 
 def test_a_ticket_out_of_attempts_goes_on_with_no_word(paper: Tab, site_of: Site) -> None:
     site_of.data["p/1/ticket/254"] |= {"attempts": 5, "note": "check: 2 tests fail"}
-    paper.go("#/p/1/ticket/254").see("Out of attempts, 5 made", "check: 2 tests fail")
+    paper.go("#/p/1/ticket/254").see("Out of attempts", "check: 2 tests fail", "Attempts 5")
 
     paper.click("Send it on")
     paper.see("as you say")
 
     assert site_of.orders == [{"project": "1", "do": "retry", "ticket": 254, "note": ""}]
+
+
+@pytest.mark.parametrize(
+    ("step", "note", "title"),
+    [
+        ("code", "question: Which day?", "Question"),
+        ("specify", "blocked: No port.", "Blocked"),
+        ("merge", "its pull request was closed without being merged: x", "Not merged"),
+        ("report", "the merge could not be done: y", "Not merged"),
+        ("code", "the check unit failed", "Out of attempts"),
+    ],
+)
+def test_a_ticket_that_stopped_says_what_stopped_it(
+    paper: Tab, site_of: Site, step: str, note: str, title: str
+) -> None:
+    about = {"step": step, "note": note, "attempts": 2}
+    site_of.data["p/1/ticket/254"] = whole(PRICES | about, "Prices", **about)
+
+    paper.go("#/p/1/ticket/254").see("Attempts 2")
+
+    said = "['.standing', '.foot .call'].map((one) => document.querySelector(one).innerText)"
+    assert paper.eval(said) == [title, title]
 
 
 def test_a_ticket_is_paused_and_sent_on(paper: Tab, site_of: Site) -> None:
