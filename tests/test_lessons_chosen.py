@@ -22,6 +22,8 @@ class Model:
     def __init__(self) -> None:
         self.asked: list[tuple[str, Any]] = []
         self.says = '{"lessons": []}'
+        self.decides: object = {"answers": []}  # what it answers as the Decisions API
+        self.shown: list[str | None] = []  # the key each request came with
         self.address = ""
 
 
@@ -33,11 +35,13 @@ def model() -> Iterator[Model]:
         def do_POST(self) -> None:
             sent = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             made.asked.append((self.path, sent))
-            body = json.dumps({"message": {"content": made.says}}).encode()
+            made.shown.append(self.headers["Authorization"])
+            decides = self.path == "/v1/decisions"
+            body = json.dumps(made.decides if decides else {"message": {"content": made.says}})
             self.send_response(200)
-            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Content-Length", str(len(body.encode())))
             self.end_headers()
-            self.wfile.write(body)
+            self.wfile.write(body.encode())
 
         def log_message(self, format: str, *args: object) -> None:
             pass

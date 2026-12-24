@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from dk import choosing, lessons, process
+from dk import central, choosing, lessons, process
 from dk.tickets import Ticket, Tickets
 from dk.workspace import Workspace
 
@@ -29,7 +29,7 @@ def merged(tickets: Tickets) -> list[tuple[int, int]]:
 class Learning:
     tickets: Tickets
     workspace: Workspace
-    model: tuple[str, str] = ("", "")  # the one that chooses lessons, where its Ollama answers
+    model: tuple[str, str] = ("", "")  # the one that chooses lessons, where it answers
 
     def _kept(self) -> list[str]:
         return [lesson for lesson, _, _ in self.tickets.lessons()]
@@ -39,7 +39,8 @@ class Learning:
         mine = [lesson for lesson in self._kept() if lessons.of(role, [lesson])]
         worded = lessons.of(role, mine)
         asked = f"{ticket.title}\n{ticket.spec}"
-        chosen = choosing.nearest(asked, worded, lessons.MOST, self.model)
+        key = central.key(self.model[1])
+        chosen = choosing.nearest(asked, worded, lessons.MOST, self.model, key)
         for lesson in chosen:  # a lesson is weighed on the tickets that were given it
             self.tickets.give(ticket.id, mine[worded.index(lesson)])
         return lessons.told(chosen)

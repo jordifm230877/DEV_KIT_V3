@@ -455,6 +455,9 @@ asked of you, and the epic does not wait for it.
   ```
 
   It gives only the lessons it says apply to the ticket: fewer than five, or none.
+  With `model = "gpt-6-luna"` and `at = "https://api.openai.com"` it is OpenAI's Decisions
+  API that chooses, once you have given this computer your key for it with
+  `dk key https://api.openai.com`. The ticket's words and the lessons then go to OpenAI.
   Without it, or when it does not answer, the five are those that share most of their
   words with the ticket.
 - A lesson is weighed once 10 merged tickets were given it: before the auditor writes, a

@@ -1,5 +1,6 @@
-"""Which of many lessons a ticket is given: those a small model on the user's network says
-apply to what it asks, or the nearest by the words they share where none answers."""
+"""Which of many lessons a ticket is given: those a small model says apply to what it asks
+(an Ollama on the user's network, or OpenAI's Decisions API where this computer has a key
+for it), or the nearest by the words they share where none answers."""
 
 from __future__ import annotations
 
@@ -22,16 +23,51 @@ TICKET: {ticket}
 LESSONS:
 {lessons}"""
 
+_LIKELY = 0.5  # how likely a lesson must be to apply, for the Decisions API to have chosen it
+_APPLIES = """\
+A software team keeps lessons from past mistakes. The input is a new ticket. This lesson
+applies to it: the ticket does or changes what the lesson is about, or the lesson is a
+general rule for any ticket of this kind. It does not apply if it is about a part of the
+product or a kind of work this ticket does not touch.
+
+LESSON: {lesson}"""
+
 
 def _words(text: str) -> set[str]:
     return {word for word in re.findall(r"[a-z]+", text.lower()) if len(word) > 3}
 
 
-def _said(
-    ticket: str, lessons: Sequence[str], most: int, model: str, address: str
+def _decided(
+    ticket: str, lessons: Sequence[str], model: str, address: str, key: str
 ) -> list[str] | None:
-    """The lessons the model at an Ollama's `address` says apply, nearest first; None where
-    it does not answer or says nothing that can be read."""
+    """The lessons the Decisions API at `address` finds likely to apply, likeliest first;
+    None where it does not answer or does not answer for each lesson."""
+    questions = [
+        {"type": "predicate", "instructions": _APPLIES.format(lesson=lesson[2:])}
+        for lesson in lessons
+    ]
+    body = {"model": model, "input": ticket, "questions": questions}
+    headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+    try:
+        sent = Request(f"{address}/v1/decisions", json.dumps(body).encode(), headers)
+        with urlopen(sent, timeout=_WAIT) as answer:
+            answers = json.load(answer)["answers"]
+        pairs = zip(answers, lessons, strict=True)  # an answer short is an answer unread
+        found = [(one.get("probability", 0), lesson) for one, lesson in pairs]
+    except OSError, ValueError, LookupError, TypeError, AttributeError:
+        return None
+    likely = sorted((each for each in found if each[0] >= _LIKELY), key=lambda each: -each[0])
+    return [lesson for _, lesson in likely]
+
+
+def _said(
+    ticket: str, lessons: Sequence[str], most: int, model: str, address: str, key: str = ""
+) -> list[str] | None:
+    """The lessons the model at `address` says apply, nearest first; None where it does not
+    answer or says nothing that can be read. With a `key` it is OpenAI's Decisions API that
+    is asked there, else an Ollama."""
+    if key:
+        return _decided(ticket, lessons, model, address, key)
     one = {
         "type": "object",
         "properties": {
@@ -62,10 +98,15 @@ def _said(
 
 
 def nearest(
-    ticket: str, lessons: Sequence[str], most: int, model: tuple[str, str] = ("", "")
+    ticket: str,
+    lessons: Sequence[str],
+    most: int,
+    model: tuple[str, str] = ("", ""),
+    key: str = "",
 ) -> list[str]:
     """The lessons to give, in their order: all while they are few, or those the `model`
-    (its name, and where its Ollama answers) says apply, fewer than may be given or none.
+    (its name, and where it answers; `key` is this computer's for that address, if it has
+    one) says apply, fewer than may be given or none.
     Where it does not answer, those that share with the ticket the largest part of their
     words."""
     if len(lessons) <= most:
@@ -76,6 +117,6 @@ def nearest(
         own = _words(lesson)
         return len(asked & own) / (len(own) or 1)
 
-    named = _said(ticket, lessons, most, *model)
+    named = _said(ticket, lessons, most, *model, key)
     chosen = (sorted(lessons, key=shared, reverse=True) if named is None else named)[:most]
     return [lesson for lesson in lessons if lesson in chosen]

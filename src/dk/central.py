@@ -24,6 +24,11 @@ def _known() -> dict[str, str]:
     return tomllib.loads(_keys().read_text()) if _keys().exists() else {}
 
 
+def key(address: str) -> str:
+    """The key this computer has for what answers at `address`; none is ""."""
+    return _known().get(address, "") if address else ""
+
+
 def keep(address: str, key: str) -> None:
     """Remember the key this computer shows the server at `address`."""
     known = _known() | {address: key}

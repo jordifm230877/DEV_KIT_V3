@@ -66,7 +66,7 @@ time.
 | `documents` | What a documenter is asked for and told, and the folders it may write | — |
 | `lessons` | The form of a lesson and how long it may be; whose a lesson is; which are old enough to weigh; what the verifier who weighs them, the auditor who writes them, the verifier who checks them and those given them are told | — |
 | `triage` | A report handed in from outside: how it is kept as a job, which tickets whoever reads it is shown, what that agent is told | Know the ticket list |
-| `choosing` | Which of many lessons a ticket is given: those a small model on the network says apply to what it asks (Ollama), or the nearest by shared words | Know what a lesson is |
+| `choosing` | Which of many lessons a ticket is given: those a small model says apply to what it asks (an Ollama on the network, or OpenAI's Decisions API), or the nearest by shared words | Know what a lesson is |
 | `learning` | The lessons kept with the ticket list: which a ticket is given, what an auditor finds in its copy and what is kept of what it leaves; a composer | Start anything |
 | `workspace` | A separate copy of the code per ticket; merging; bringing the project from its remote and sending it there | Decide when to merge |
 | `pulls` | Opens, looks at and merges a ticket's pull request on GitHub, through `gh` | Know what a ticket is |
@@ -575,7 +575,15 @@ What the product does now, by subject. How each decision was reached is in Git.
   named one or two and left out half of the right ones; saying yes or no of five, it kept
   47 of 61 right ones and left out 41 of 69 wrong ones. Where it does not answer within
   30 seconds or no model is named, the five are those that share with the ticket the
-  largest part of their words: a ticket never waits for it. Up to five nothing is asked. Nothing limits how many a project keeps: those
+  largest part of their words: a ticket never waits for it. Up to five nothing is asked. Where
+  this computer keeps a key for the address in `at` (`dk key ADDRESS`, as for a server), it
+  is OpenAI's Decisions API that answers there (`/v1/decisions`, `model = "gpt-6-luna"`): it
+  is shown the ticket and says of each lesson how likely it is to apply, and the ticket is
+  given the five likeliest of those at 0.5 or more. On 15 tickets of a real project with 27
+  lessons for coders, judged without knowing which had chosen, 34 of the 59 it gave applied
+  and 25 of the 58 that the Ollama model gave; it answered in half a second, the other in
+  four and a half. A higher mark took out right ones as fast as wrong ones. The ticket's
+  words and the lessons then leave the computer, which is why the key decides it. Nothing limits how many a project keeps: those
   that do not help are taken out when weighed, and so is one that fewer than 5 of the
   tickets finished since it was learnt were given, once these are 100, when lessons are
   next kept (`keep`); the ticket's history says each with its two counts. Such a lesson
