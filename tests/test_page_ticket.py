@@ -91,15 +91,30 @@ def test_a_ticket_there_is_not_says_so(paper: Tab) -> None:
 
 def test_the_keyboard_stays_inside_the_ticket(paper: Tab) -> None:
     paper.go("#/p/1/ticket/251").see("What was asked")
-    assert paper.eval("document.activeElement.id") == "paper-title"
+    inside = "document.activeElement.closest('dialog[aria-labelledby=paper-title]') !== null"
+    assert paper.eval(inside), "a reader who cannot see is told the title"
 
     for _ in range(40):
         paper.press("Tab")
-        inside = "document.activeElement.closest('dialog') !== null"
         assert paper.eval(f"{inside} || document.activeElement === document.body")
 
 
 # ---- What it says.
+@pytest.mark.parametrize("width", [390, 1440])
+def test_the_keyboard_reads_on_from_where_a_ticket_opens(
+    paper: Tab, site_of: Site, width: int
+) -> None:
+    site_of.data["p/1/ticket/252"] |= {"spec": "A line.\n" * 90}
+    paper.resize(width)
+    paper.go().click("Leaving before the last night")
+    paper.see("What was asked")
+
+    paper.press("PageDown")
+
+    first = "document.querySelector('dialog .part h3')"
+    paper.wait(f"{first}.getBoundingClientRect().top < 0", "what follows")
+
+
 def test_a_ticket_says_where_it_is_and_what_it_was_asked(paper: Tab) -> None:
     paper.go("#/p/1/ticket/251").see("Waits for your approval")
 

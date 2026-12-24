@@ -44,17 +44,21 @@ export const head = (trail, title, line, standing) => h("div", { class: "top" },
   h("h2", { id: "paper-title", tabindex: -1 }, title),
   h("div", { class: "where" }, line, h("p", { class: "standing" }, standing)));
 
+// What a paper opens on: Space and Page Down move only a part that has the focus.
+const READS = { "data-key": "reads", tabindex: -1 };
+
 // Two columns side by side; where there is room for only one, the parts one after another, with
 // what comes `before` them all.
 export function sheet(first, second, facts, before) {
   const inOrder = first.flatMap((one, n) => [one, second[n]]).filter(Boolean);
   const nodes = (parts) => parts.map((one) => one.node);
   if (narrow.matches) {
-    return h("div", { class: "sheet" }, before, index(inOrder), nodes(inOrder), known(facts));
+    return h("div", { class: "sheet", ...READS }, before, index(inOrder), nodes(inOrder),
+      known(facts));
   }
   return h("div", { class: "sheet" },
     h("div", { class: "beside" }, index(inOrder), known(facts)),
-    h("div", { class: "pane" }, nodes(first)),
+    h("div", { class: "pane", ...READS }, nodes(first)),
     h("div", { class: "pane" }, nodes(second)));
 }
 

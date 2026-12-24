@@ -34,6 +34,7 @@ _KEYS = {
     "Tab": 9,
     "ArrowLeft": 37,
     "ArrowRight": 39,
+    "PageDown": 34,
     "Home": 36,
     "End": 35,
 }
@@ -278,6 +279,13 @@ class Tab:
             f" box.value = [...box.options].find((one) => one.text === {found}).value;"
             " box.dispatchEvent(new Event('change', { bubbles: true })); })()"
         )
+
+    @property
+    def focus(self) -> str:
+        """What the next key goes to, by the words a reader who cannot see hears."""
+        one = "document.activeElement"
+        said = self.eval(f"{one}.getAttribute('aria-label') || {one}.innerText")
+        return re.sub(r"\s+", " ", said)
 
     def press(self, key: str) -> None:
         about = {"key": key, "code": key, "windowsVirtualKeyCode": _KEYS.get(key, 8)}

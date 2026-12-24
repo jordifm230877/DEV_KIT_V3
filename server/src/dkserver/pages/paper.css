@@ -46,6 +46,7 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: v
   display: grid; grid-template-columns: var(--beside) minmax(0, 5fr) minmax(0, 7fr); min-height: 0;
 }
 .beside, .pane { overflow-y: auto; padding: 18px 28px 28px; }
+[data-key="reads"] { outline: none; }
 .pane { box-shadow: inset 1px 0 var(--hair); }
 .index, .known { font: 400 14px/20px var(--table); }
 .index button { display: flex; gap: 6px; align-items: center; width: 100%; padding: 4px 0; }

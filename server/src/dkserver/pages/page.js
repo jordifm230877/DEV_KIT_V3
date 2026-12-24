@@ -37,7 +37,7 @@ function questions() {
 
 // ---- What stands on the page.
 function lock() {
-  form("lock", {
+  form("code", {
     fields: [{ label: "Your code", secret: true }],
     words: "Open the page",
     quits: "",
@@ -48,7 +48,7 @@ function lock() {
     h("p", null, "It opens with the code of somebody its server knows. Whoever runs the server",
       " makes you one with ", h("code", null, "python -m dkserver code NAME"), "."),
     server.refused && h("p", { class: "error", role: "alert" }, "That code is not known."),
-    h("div", { "data-form": "lock" }));
+    h("div", { "data-form": "code" }));
 }
 
 const saying = (...words) => h("div", { class: "text" }, h("p", { class: "lead" }, words));
@@ -132,7 +132,7 @@ function drawPaper(at, projects) {
     "data-at": location.hash, "data-row": row }, inPaper(at, projects, answer)));
   seat(paper);
   if (!paper.open) paper.showModal();
-  if (!same) document.getElementById("paper-title").focus();
+  if (!same) (find("reads") || document.getElementById("paper-title")).focus();
 }
 
 function put(main) {
@@ -169,7 +169,7 @@ function drawPage(at) {
 }
 
 function drawLocked() {
-  dropAllBut("lock");
+  dropAllBut("code");
   if (paper.open) paper.close();
   putBar(null, null, "");
   put(lock());

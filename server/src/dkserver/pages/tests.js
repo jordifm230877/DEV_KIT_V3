@@ -88,11 +88,11 @@ const changes = (at, name, { one: { title, from, to }, lines }) => ({
     code: true }],
   words: "Save the scenario",
   unsaved: `The scenario “${title}” has changes you have not saved.`,
-  save: (text) => {
-    const { file, each } = found(at, name, title);
+  save: async (text) => {
+    const { file, each } = found(at, name, title), next = titleOf(text);
     fits(file, text, title);
-    return send(at, file, "changed", title, changed(file.file, each.one, text),
-      { name: titleOf(text) });
+    await send(at, file, "changed", title, changed(file.file, each.one, text), { name: next });
+    now.focus = `${at.key}/tests/${name}/${next}/change`;
   },
 });
 
@@ -103,10 +103,12 @@ function removes(at, name, { one: { title }, mark }) {
     says: own && "You wrote it: nobody is told that it was here.",
     words: "Remove the scenario",
     unsaved: `You began to remove the scenario “${title}”.`,
-    save: (why = "") => {
+    save: async (why = "") => {
       check(!own && !why.trim() && "Say why, so that no agent writes it again.");
       const { file, each } = found(at, name, title);
-      return send(at, file, REMOVED, title, removed(file.file, each.one), { why });
+      const { n } = file.groups.find(({ all }) => all.includes(each));
+      await send(at, file, REMOVED, title, removed(file.file, each.one), { why });
+      now.focus = `${at.key}/tests/${name}/${own ? `${n}/new` : `${title}/back`}`;
     },
   };
 }

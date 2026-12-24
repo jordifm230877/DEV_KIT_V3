@@ -105,6 +105,22 @@ def test_the_user_changes_a_lesson(page: Tab, site_of: Site) -> None:
     ]
 
 
+def test_a_lesson_that_changed_is_shown_where_it_now_stands(page: Tab, site_of: Site) -> None:
+    kept = [lesson(f"Lesson number {n}.") for n in range(40)]
+    site_of.data["lessons"] = {"projects": {"1": kept}}
+    anew = {"lessons": {"projects": {"1": [lesson("Another."), *kept[:38], kept[39]]}}}
+    site_of.does = lambda order: site_of.data.update(anew)  # the one just written comes first
+    page.go("#/p/1/lessons").see("Lesson number 38.")
+
+    page.click("Change “Lesson number 38.”")
+    page.write("What to do, or not to do", "Another.")
+    page.click("Save the lesson")
+    page.gone("Save the lesson")
+
+    assert page.focus == "Change “Another.”"
+    assert page.eval("document.activeElement.getBoundingClientRect().top") > 0
+
+
 def test_a_lesson_is_taken_out_once_the_user_is_sure(page: Tab, site_of: Site) -> None:
     page.go("#/p/1/lessons").see("Sort the berths")
 

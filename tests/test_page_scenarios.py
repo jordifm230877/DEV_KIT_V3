@@ -101,6 +101,30 @@ def test_the_user_changes_a_scenario(paper: Tab, site_of: Site) -> None:
     }
 
 
+def test_the_reader_goes_on_from_the_scenario_that_changed(paper: Tab, site_of: Site) -> None:
+    text = BOATS.replace("A tender", "Her tender")
+    marks: dict[str, Any] = {"Her tender shares the berth": {"did": "changed", "was": SCENARIOS[0]}}
+    shown = whole(SECOND, "Booking", tests=[feature(text, BOATS, **marks)])
+    site_of.does = lambda order: site_of.data.update({"p/1/ticket/251": shown})
+    paper.go("#/p/1/ticket/251").see("3 scenarios")
+
+    paper.click("Change “A tender shares the berth”")
+    now = paper.value("The scenario, in Gherkin")
+    paper.write("The scenario, in Gherkin", now.replace("A tender", "Her tender"))
+    paper.click("Save the scenario")
+    paper.gone("Save the scenario")
+    assert paper.focus == "Change “Her tender shares the berth”"
+
+    text = "\n".join([*text.split("\n")[:-5], ""])  # all but that scenario, its last
+    marks[SCENARIOS[2]] = {"did": "removed", "was": SCENARIOS[2], "why": "By hand."}
+    shown = whole(SECOND, "Booking", tests=[feature(text, BOATS, **marks)])
+    paper.click("Remove “Cancelling frees both berths”")
+    paper.write("Why do you remove it?", "By hand.")
+    paper.click("Remove the scenario")
+    paper.see("Removed by you: By hand.")
+    assert paper.focus == "Put back “Cancelling frees both berths”"
+
+
 def test_the_user_removes_a_scenario_and_says_why(paper: Tab, site_of: Site) -> None:
     paper.go("#/p/1/ticket/251").see("3 scenarios")
 

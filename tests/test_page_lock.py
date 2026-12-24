@@ -34,6 +34,18 @@ def test_the_code_the_reader_types_opens_the_page_and_is_kept(page: Tab) -> None
     assert page.eval(KEPT) == "the-code"
 
 
+def test_the_key_that_typed_the_code_held_too_long_does_not_lock_the_page(page: Tab) -> None:
+    page.code = ""
+    page.go()
+    page.write("Your code", "the-code")
+    page.press("Enter")
+    page.see("Second boat on one booking")
+
+    page.press("Enter")
+
+    assert page.eval(KEPT) == "the-code"
+
+
 # The last one cannot even be sent: the page said that the server was not answering, for good.
 @pytest.mark.parametrize("typed", ["another", "l’altre codi"])
 def test_a_code_the_server_does_not_know_is_said_and_forgotten(page: Tab, typed: str) -> None:

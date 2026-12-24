@@ -5,10 +5,21 @@ import { h } from "./draw.js";
 import { opener, place } from "./forms.js";
 import { linked } from "./paper.js";
 import { answered, order } from "./server.js";
+import { now } from "./state.js";
 import { count, day } from "./words.js";
 
 const WHOSE = [["coder", "The coder"], ["tester", "The tester"], ["tester, coder", "Both"]];
 const FOR = { coder: "Coder", tester: "Tester", "tester, coder": "Tester and coder" };
+
+const lessonsOf = ({ id }) => answered("lessons").data.projects[id] || [];
+
+// A lesson that changes becomes the first of them all: the reader is taken there.
+async function save(project, { lesson }, said) {
+  const before = lessonsOf(project).map((one) => one.lesson);
+  await order(project.id, { do: "learn", lesson, ...said });
+  const made = lesson && lessonsOf(project).find((one) => !before.includes(one.lesson));
+  if (made) now.focus = `${project.id}/lessons/${made.lesson}/change`;
+}
 
 const writes = (project, one, words, says) => ({
   fields: [
@@ -18,8 +29,7 @@ const writes = (project, one, words, says) => ({
       value: one.prevents }],
   says,
   words,
-  save: (whose, text, prevents) =>
-    order(project.id, { do: "learn", lesson: one.lesson, whose, text, prevents }),
+  save: (whose, text, prevents) => save(project, one, { whose, text, prevents }),
 });
 
 const NEW = { lesson: "", whose: "coder", text: "", prevents: "" };
@@ -73,13 +83,11 @@ function chapter(project, kept, inside) {
 }
 
 export function lessons(shown, inside) {
-  const { data } = answered("lessons");
-  const of = ({ id }) => data.projects[id] || [];
-  const all = shown.reduce((sum, one) => sum + of(one).length, 0);
+  const all = shown.reduce((sum, one) => sum + lessonsOf(one).length, 0);
   return h("div", { class: "text" },
     !inside && h("p", { class: "lead" }, h("b", null, count(all, "lesson")),
       shown.length > 1 && ` in ${count(shown.length, "project")}`),
     h("p", { class: "none" }, "What earlier work taught. A tester or a coder is given those that",
       " fit their ticket."),
-    shown.map((project) => chapter(project, of(project), inside)));
+    shown.map((project) => chapter(project, lessonsOf(project), inside)));
 }
