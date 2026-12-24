@@ -95,6 +95,23 @@ def test_an_epic_with_no_ticket_goes_when_nothing_is_said_of_it(
     assert renamed(project, "Vault", "Winter").startswith("200"), "its name is free again"
 
 
+def test_an_epic_that_goes_leaves_no_trust_for_another_of_its_name(
+    project: Project, site: Site
+) -> None:
+    """The behaviour tests of the next one so named went on with nobody asked."""
+    greeted(project)
+    project.dk("epic", "Winter", "--spec", "Goal: to skate.")
+    for epic in ("Winter", "Manners"):
+        project.dk("trust", epic)
+
+    renamed(project, "Winter", "Winter", "")
+    renamed(project, "Manners", "Manners", "")
+
+    assert renamed(project, "Vault", "Winter").startswith("200"), "its name is free again"
+    epics = board(project, site)["epics"]
+    assert {one["name"]: one["trusted"] for one in epics} == {"Manners": True, "Winter": False}
+
+
 def test_an_epic_is_not_renamed_while_its_whole_suite_runs(project: Project, site: Site) -> None:
     """The run closes the epic it began with, by its name."""
     greeted(project, settings=suite(project, needs_cake=False))

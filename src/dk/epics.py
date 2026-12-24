@@ -94,8 +94,10 @@ def reword(tickets: Tickets, epic: str, name: str, spec: str) -> None:
         _rename(tickets, epic, name, inside)
     if spec:
         tickets.describe(name, spec)
-    elif said:  # with no tickets either, nothing is left of it
+    elif said:
         tickets.undescribe(name)
+        if not inside:  # nothing is left of it: another so named is not the one trusted
+            tickets.trust(name, False)
     print(f"{name} saved")
 
 
