@@ -107,6 +107,7 @@ def test_what_somebody_wrote_since_a_form_was_opened_is_not_written_over(
     page.click(saves)
 
     page.see("Somebody changed it since you began. Cancel to see what it says now.")
+    assert page.eval(f"document.activeElement === {page.box(box)}"), "to go on from there"
     assert (site_of.orders, page.value(box)) == ([], "Some words")
     page.click("Cancel")
     page.see("Anew.")
