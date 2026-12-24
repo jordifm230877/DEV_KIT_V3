@@ -1,0 +1,168 @@
+// The foot of a ticket's paper: what the reader can decide about it now, as the commands of
+// those names would, and what came of the last decision.
+import { h } from "./draw.js";
+import { drop, form, formsOf, place, unsaved, written } from "./forms.js";
+import { linked } from "./paper.js";
+import { order } from "./server.js";
+import { changed, now } from "./state.js";
+import { over } from "./steps.js";
+import { NO_TESTS, leftOf } from "./tests.js";
+
+// Why a ticket stopped: a question or a block that its agent tells, or whatever else did.
+export function stopOf({ note, attempts }) {
+  const [, word, words] = /^(question|blocked): ([^]*)$/.exec(note) || [];
+  if (word) return { title: word === "question" ? "Question" : "Blocked", words, asks: true };
+  return { title: attempts > 0 ? "Out of attempts" : "Stopped", words: note, asks: false };
+}
+
+// The decisions there are for a ticket now. `asks` is the question to put before it is carried
+// out, which is `needed` or may be left empty; `sure` what to confirm; `main` the usual one, and
+// `quiet` one to keep out of the way.
+function choicesOf(ticket) {
+  const { kind, behaviour } = ticket, left = leftOf(ticket), stop = stopOf(ticket);
+  const found = {
+    proposed: [
+      { name: "accept", words: "Accept", main: true, order: { do: "approve" } },
+      behaviour && { name: "accept-untested", words: "Accept without behaviour tests",
+        order: { do: "approve", tests: false } },
+      { name: "turn-down", words: "Turn down", order: { do: "reject" }, last: true, needed: true,
+        asks: "Why not? The agents will not propose it again." }],
+    yours: [
+      { name: "approve", main: true, order: { do: "approve" }, sure: !left && NO_TESTS,
+        words: left ? "Approve the behaviour tests" : "Approve without behaviour tests" },
+      { name: "send-back", words: "Send them back", order: { do: "reject" }, needed: true,
+        asks: "What must the tester change?" }],
+    stopped: [{ name: "retry", main: true, order: { do: "retry" }, needed: stop.asks,
+      words: stop.asks ? "Send it on with this answer" : "Send it on",
+      asks: stop.asks ? "Your answer" : "What whoever goes on should know, if anything" }],
+    paused: [{ name: "retry", words: "Send it on", main: true, order: { do: "retry" } }],
+  }[kind] || (over(ticket) ? [] : [
+    { name: "pause", words: "Pause", quiet: true, order: { do: "pause" } }]);
+  if (!over(ticket) && kind !== "proposed") {
+    found.push({ name: "give-up", words: "Give up", quiet: true, last: true,
+      order: { do: "cancel" }, sure: "Its unmerged work is thrown away." });
+  }
+  return found.filter(Boolean);
+}
+
+// What is half written stops a decision that would throw it away, and takes the focus. A note
+// can still be added after most of them, and waits.
+function finishFirst(at, { last }) {
+  const half = formsOf(at.key).find((key) => written(key) && !key.includes("/decide/")
+    && (last || !key.endsWith("/note")));
+  if (!half) return;
+  now.focus = `${half}/box`;
+  throw new Error(unsaved(half));
+}
+
+// A proposal goes in an epic before it is accepted: the one it is in, or the one picked here.
+const filed = new Map(); // by the key of its ticket: the epic picked, and whether it is a new one
+const epicOf = ({ key, ticket }) => (filed.get(key) || { name: ticket.epic }).name.trim();
+
+async function decide(at, choice, note = "") {
+  const { project, ticket, key } = at;
+  finishFirst(at, choice);
+  if (choice.needed && !note.trim()) throw new Error("Write a few words first.");
+  const accepts = ticket.kind === "proposed" && choice.order.do === "approve", epic = epicOf(at);
+  if (accepts && !epic) throw new Error("Put it in an epic first.");
+  if (accepts && epic !== ticket.epic) {
+    await order(project.id, { do: "move", ticket: ticket.id, epic });
+  }
+  const words = await order(project.id, { ...choice.order, ticket: ticket.id, note });
+  Object.assign(now, { told: { words }, sure: "", focus: "told" });
+  drop(formsOf(key).filter((one) => !one.endsWith("/note")));
+  filed.delete(key);
+}
+
+const asking = (at, choice) => ({
+  fields: [{ label: choice.asks }],
+  words: choice.words,
+  look: choice.main ? "main" : "save",
+  save: (note) => decide(at, choice, note),
+});
+
+// A decision asks for words, or for a yes, before it is carried out; the second press is the yes.
+async function press(at, choice) {
+  const key = `${at.key}/decide/${choice.name}`;
+  now.told = null;
+  try {
+    finishFirst(at, choice);
+    if (choice.asks) {
+      form(key, asking(at, choice));
+      now.focus = `${key}/box`;
+    } else if (choice.sure && now.sure !== choice.name) {
+      Object.assign(now, { sure: choice.name, focus: `${key}/no` });
+    } else await decide(at, choice);
+  } catch (problem) {
+    now.told = { words: problem.message, wrong: true };
+  }
+  changed();
+}
+
+function chooser(at) {
+  const { key, ticket, project } = at, mine = filed.get(key) || { name: ticket.epic };
+  const pick = (name, fresh = false) => {
+    filed.set(key, { name, fresh });
+    now.told = null;
+    changed();
+  };
+  const chosen = ({ target }) => {
+    if (target.value === "new") now.focus = `${key}/epic/new`;
+    pick(target.value === "new" ? "" : target.value.slice(1), target.value === "new");
+  };
+  const open = project.epics.filter((epic) => !epic.closed).map(({ name }) => name);
+  const names = [...new Set([ticket.epic, ...open])].filter(Boolean);
+  return [
+    h("label", { class: "chooser" }, "Epic", h("select", { "data-key": `${key}/epic`,
+      value: mine.fresh ? "new" : `=${mine.name}`, onchange: chosen },
+    !ticket.epic && h("option", { value: "=" }, "Choose an epic"),
+    names.map((name) => h("option", { value: `=${name}` }, name)),
+    h("option", { value: "new" }, "A new epic"))),
+    mine.fresh && h("label", { class: "chooser" }, "Its name", h("input", { value: mine.name,
+      "data-key": `${key}/epic/new`, oninput: ({ target }) => pick(target.value, true) }))];
+}
+
+const keyOf = (at, { name }) => `${at.key}/decide/${name}`;
+
+const button = (at, choice) => h("button", { "class": choice.quiet ? "quiet"
+  : `button ${choice.main ? "main" : ""}`, "data-key": keyOf(at, choice),
+onclick: () => press(at, choice) }, choice.words);
+
+// The question for a yes takes the place of its own side only: the others stay where they were.
+function side(at, some) {
+  const one = some.find(({ name }) => name === now.sure);
+  if (!one) return some.map((choice) => button(at, choice));
+  const quits = () => {
+    Object.assign(now, { sure: "", focus: keyOf(at, one) });
+    changed();
+  };
+  return [h("p", { id: "sure" }, one.sure),
+    h("button", { "class": "button", "data-key": `${keyOf(at, one)}/yes`,
+      onclick: () => press(at, one) }, one.words),
+    h("button", { "class": "quiet", "data-key": `${keyOf(at, one)}/no`, "aria-describedby": "sure",
+      onclick: quits }, "Cancel")];
+}
+
+const says = () => now.told && h("p", { "class": now.told.wrong ? "error" : "told", role: "status",
+  tabindex: -1, "data-key": "told" }, now.told.words);
+
+// What stopped the ticket, and at once the box to answer in.
+function answering(at, answer, quiet) {
+  const { title, words } = stopOf(at.ticket);
+  return h("div", { class: "foot" }, h("p", null, h("b", { class: "call" }, title)),
+    h("p", { class: "stop" }, linked(at.project, words)),
+    h("div", { class: "answer" }, form(keyOf(at, answer), { ...asking(at, answer), quits: "" }),
+      h("div", { class: "quits" }, says(), side(at, quiet))));
+}
+
+export function foot(at) {
+  const choices = choicesOf(at.ticket), usual = choices.filter(({ quiet }) => !quiet);
+  const quiet = choices.filter((choice) => choice.quiet);
+  const answer = usual.find((choice) => choice.main && choice.asks);
+  if (answer) return answering(at, answer, quiet);
+  const writing = usual.map((choice) => place(keyOf(at, choice))).find(Boolean);
+  const proposal = at.ticket.kind === "proposed";
+  return (choices.length > 0 || now.told) && h("div", { class: "foot" },
+    h("div", { class: "acts" }, writing || [proposal && chooser(at), side(at, usual)], says(),
+      h("div", { class: "quits" }, side(at, quiet))));
+}

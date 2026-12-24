@@ -1,0 +1,99 @@
+// The paper of an epic: what it is for, which the reader can write anew while it is open, and
+// its tickets by the state they are in. The tickets in no epic have a paper of the same kind.
+import { to } from "./address.js";
+import { ticketLink } from "./board.js";
+import { h } from "./draw.js";
+import { opener, place } from "./forms.js";
+import { head, part, prose, route, sheet } from "./paper.js";
+import { order } from "./server.js";
+import { changed, now } from "./state.js";
+import { STATES, STEPS, column, progress, stateOf, writing } from "./steps.js";
+import { capital, listed } from "./words.js";
+
+function aboutPart(project, epic, key) {
+  const form = place(key);
+  const save = async (name, spec) => {
+    const said = { do: "describe", epic: epic.name, name, spec };
+    const called = name.trim().replace(/\s+/g, " ");
+    await order(project.id, said, () => location.replace(to.epic(project.id, called)));
+  };
+  const how = () => ({
+    fields: [{ label: "Name", value: epic.name, rows: 1 },
+      { label: "Description", value: epic.description, rows: 8 }],
+    words: "Save",
+    unsaved: "The name and description have changes you have not saved.",
+    save,
+  });
+  const act = !epic.closed && !form && opener("Edit", key, how, "the name and description");
+  const says = epic.description ? prose(project, epic.description)
+    : h("p", { class: "none" }, "Nobody has said what it is for.");
+  return part("Description", { open: Boolean(form), act }, form || says,
+    epic.closed && h("p", { class: "why" }, "Closed: nothing in it changes any more."));
+}
+
+function ticketsPart(project, epic) {
+  const states = [...STEPS.map(({ name, title }) => [title, name]), ["Done", "done"],
+    ["Given up", "cancelled"]];
+  const rows = states.map(([title, name]) =>
+    [title, epic.tickets.filter((one) => column(one) === name)]).filter(([, some]) => some.length);
+  const { done, total } = progress(epic), act = h("span", null, `${done} of ${total} done`);
+  return part("Tickets", { figure: epic.tickets.length || "", act },
+    h("dl", { class: "states" }, rows.map(([title, some]) => [h("dt", null, title),
+      h("dd", null, some.map((one) => ticketLink(project.id, one)))])));
+}
+
+// The documentation and the lessons that are still being written of an epic that was closed.
+const writings = ({ id }, epic) => epic.writing.map((one) => h("a",
+  { href: to.ticket(id, one.id) }, h("b", null, `#${one.id}`), ` ${capital(writing(one))}`));
+
+async function trust(project, epic, given) {
+  Object.assign(now, { told: null, sure: "", focus: "trust" });
+  try {
+    await order(project.id, { do: "trust", epic: epic.name, given });
+  } catch (problem) {
+    now.told = { words: problem.message, wrong: true };
+  }
+  changed();
+}
+
+// Trust is given after a yes, because what waits for the reader goes on at once.
+function trusting(project, epic) {
+  const ask = (sure, focus) => {
+    Object.assign(now, { sure, focus, told: null });
+    changed();
+  };
+  const says = "Those of its tickets that wait for your approval go on at once.";
+  return h("div", { class: "foot" }, h("div", { class: "acts" },
+    h("label", { class: "chooser" }, h("input", { type: "checkbox", "data-key": "trust",
+      checked: epic.trusted || now.sure === "trust",
+      onchange: () => (epic.trusted ? trust(project, epic, false)
+        : now.sure ? ask("", "trust") : ask("trust", "trust/no")) }),
+    "Trust this epic: its behaviour tests go on without your approval"),
+    now.sure && [h("p", { id: "sure" }, says),
+      h("button", { "class": "button", "data-key": "trust/yes",
+        onclick: () => trust(project, epic, true) }, "Trust it"),
+      h("button", { "class": "quiet", "data-key": "trust/no", "aria-describedby": "sure",
+        onclick: () => ask("", "trust") }, "Cancel")],
+    now.told && h("p", { class: "error", role: "status" }, now.told.words)));
+}
+
+const ways = (project, names) => names.map((name) =>
+  h("a", { href: to.epic(project.id, name) }, h("b", null, name)));
+
+export function epicPaper(project, name, epic) {
+  const trail = [h("a", { href: to.project(project.id) }, project.name)];
+  const facts = [["Follows", ways(project, epic.follows)],
+    ["Followed by", ways(project, epic.leads)], ["Being written", writings(project, epic)]];
+  if (!name) {
+    const whole = "Audits, reports and whatever else is of the whole project.";
+    return [head(trail, "In no epic", null, whole), sheet([ticketsPart(project, epic)], [], facts)];
+  }
+  const { title, says, at } = stateOf(epic), names = STATES;
+  const also = epic.writing.length > 0 ? ` ${capital(listed(epic.writing.map(writing)))}.` : "";
+  return [
+    head([...trail, "Epic"], epic.name, route(names, at, ""),
+      `${title === names[at] ? "" : `${title}. `}${says}${also}`),
+    sheet([aboutPart(project, epic, `${project.id}/epic/${name}/edit`)],
+      [ticketsPart(project, epic)], facts),
+    !epic.closed && trusting(project, epic)];
+}

@@ -1,0 +1,160 @@
+"""The lessons on the page: those of every project with how many there are, and the user
+writing them, changing them and taking them out."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+from browser import Site, Tab
+from invented import answers, lesson
+
+SORT = lesson(
+    "Sort the berths before you compare them.",
+    **{"prevents": "tests that fail now and then", "tickets": [12, 31], "given": 14},
+)
+CLOCK = lesson("Ask the port's clock for the time.", whose="tester, coder")
+SCAN = lesson("Keep the first scan of a page.", tickets=[3], given=1)
+
+
+@pytest.fixture
+def page(tab: Tab, site_of: Site) -> Tab:
+    site_of.data = answers()
+    site_of.data["lessons"] = {"projects": {"1": [SORT, CLOCK], "2": [SCAN]}}
+    return tab
+
+
+def rows(tab: Tab) -> Any:
+    lines = "[...document.querySelectorAll('.lessons tbody tr')]"
+    return tab.eval(f"{lines}.map((one) => one.innerText.replace(/\\s+/g, ' ').trim())")
+
+
+def test_every_project_tells_its_lessons_and_how_many_there_are(page: Tab) -> None:
+    page.go().see("Lessons 3")
+    page.click("Lessons 3")
+
+    page.see("3 lessons in 2 projects", "harbor-bookings 2 lessons", "field-notes 1 lesson")
+    assert rows(page) == [
+        "Coder Sort the berths before you compare them. Prevents: tests that fail now and then"
+        " #12, #31 1 Dec 14 tickets Change Remove",
+        "Tester and coder Ask the port's clock for the time. Written by hand 1 Dec 0 tickets"
+        " Change Remove",
+        "Coder Keep the first scan of a page. #3 1 Dec 1 ticket Change Remove",
+    ]
+
+
+def test_the_lessons_of_the_projects_picked_and_of_one(page: Tab) -> None:
+    page.go("#/lessons").see("3 lessons in 2 projects")
+
+    page.click("field-notes")
+    page.gone("harbor-bookings 2 lessons")
+    page.see("1 lesson")
+    page.click("field-notes", 1)
+    page.see("Documentation")
+
+    assert page.hash == "#/p/2/lessons" and len(rows(page)) == 1
+
+
+def test_a_lesson_leads_to_the_tickets_it_came_from(page: Tab) -> None:
+    page.go("#/p/1/lessons").see("Sort the berths")
+
+    page.click("#12")
+
+    page.see("There is no p/1/ticket/12.")
+    page.press("Escape")
+    page.shut()
+    assert page.hash == "#/p/1/lessons"
+
+
+def test_the_user_writes_a_lesson(page: Tab, site_of: Site) -> None:
+    page.go("#/p/1/lessons").see("Sort the berths")
+
+    page.click("Write a lesson")
+    page.choose("Who is given it", "The tester")
+    page.write("What to do, or not to do", "Name the port in every scenario.")
+    page.write("The kind of mistake it prevents", "vague tests")
+    page.click("Add the lesson")
+
+    assert site_of.asked() == [
+        {
+            **{"project": "1", "do": "learn", "lesson": "", "whose": "tester"},
+            **{"text": "Name the port in every scenario.", "prevents": "vague tests"},
+        }
+    ]
+    page.gone("Add the lesson")
+
+
+def test_a_lesson_that_is_refused_says_why_and_loses_no_word(page: Tab, site_of: Site) -> None:
+    site_of.refuses = "a lesson has 40 words at most; this one has 52"
+    page.go("#/p/1/lessons").see("Sort the berths")
+
+    page.click("Write a lesson")
+    page.write("What to do, or not to do", "Many words.")
+    page.click("Add the lesson")
+
+    page.see("A lesson has 40 words at most; this one has 52")
+    assert page.value("What to do, or not to do") == "Many words."
+
+
+def test_a_form_stays_open_while_the_page_is_drawn_again(page: Tab, site_of: Site) -> None:
+    page.go("#/p/1/lessons").see("Sort the berths")
+    page.click("Write a lesson")
+    page.see("Add the lesson")
+
+    site_of.data["lessons"] = {"projects": {"1": [CLOCK]}}
+    page.look()
+    page.gone("Sort the berths")
+
+    assert page.value("What to do, or not to do") == ""
+
+
+def test_the_user_changes_a_lesson(page: Tab, site_of: Site) -> None:
+    page.go("#/lessons").see("Sort the berths")
+
+    page.click("Change “Sort the berths before you compare them.”")
+    page.see("One that changes is a new lesson")
+    assert page.value("Who is given it") == "coder"
+    assert page.value("The kind of mistake it prevents") == "tests that fail now and then"
+    page.write("What to do, or not to do", "Sort the berths by name first.")
+    page.click("Save the lesson")
+
+    assert site_of.asked() == [
+        {
+            **{"project": "1", "do": "learn", "lesson": SORT["lesson"], "whose": "coder"},
+            "text": "Sort the berths by name first.",
+            "prevents": "tests that fail now and then",
+        }
+    ]
+
+
+def test_a_lesson_is_taken_out_once_the_user_is_sure(page: Tab, site_of: Site) -> None:
+    page.go("#/p/1/lessons").see("Sort the berths")
+
+    page.click("Remove “Sort the berths before you compare them.”")
+    page.see("No agent is given it from now on.")
+    page.click("Keep it")
+    page.gone("No agent is given it from now on.")
+    assert site_of.orders == []
+
+    page.click("Remove “Sort the berths before you compare them.”")
+    page.click("Remove the lesson")
+    assert site_of.asked() == [{"project": "1", "do": "unlearn", "lesson": SORT["lesson"]}]
+
+
+def test_a_project_with_no_lesson_says_so(page: Tab, site_of: Site) -> None:
+    site_of.data["lessons"] = {"projects": {"1": [SORT], "2": []}}
+
+    page.go("#/p/2/lessons").see("This project keeps no lesson yet.")
+
+    assert page.has("Write a lesson")
+
+
+@pytest.mark.parametrize("width", [390, 720, 1440])
+def test_the_lessons_fit_the_window(page: Tab, width: int) -> None:
+    page.resize(width)
+    page.go("#/lessons").see("Sort the berths")
+    page.click("Write a lesson for field-notes")
+    page.see("Add the lesson")
+
+    wide = "document.documentElement.scrollWidth - document.documentElement.clientWidth"
+    assert page.eval(wide) <= 0

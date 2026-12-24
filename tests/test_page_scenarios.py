@@ -1,0 +1,202 @@
+"""The behaviour tests of a ticket on the page: read scenario by scenario and, while they wait for
+the user's approval, written, changed, removed and put back. The page sends each file whole."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+from browser import Site, Tab
+from invented import BOATS, LEAVING, SECOND, answers, feature, whole
+
+NAME = "features/boat.feature"
+SCENARIOS = [
+    "A tender shares the berth",
+    "The price follows the berths",
+    "Cancelling frees both berths",
+]
+
+
+@pytest.fixture
+def paper(tab: Tab, site_of: Site) -> Tab:
+    site_of.data = answers()
+    site_of.data["p/1/ticket/251"] = whole(SECOND, "Booking", tests=[feature(BOATS)])
+    site_of.data["p/1/ticket/252"] = whole(LEAVING, "Booking")
+    return tab
+
+
+def test_the_behaviour_tests_are_read_scenario_by_scenario(paper: Tab) -> None:
+    paper.go("#/p/1/ticket/251").see("A second boat on the same booking", "3 scenarios")
+
+    names = "[...document.querySelectorAll('.scenario h5')].map((one) => one.lastChild.data)"
+    assert paper.eval(names) == SCENARIOS
+    paper.see("Before each scenario Given berth A12 is free")
+    paper.see("Rule Every boat has a place it fits")
+    cells = "[...document.querySelectorAll('.examples :is(th, td)')].map((one) => one.innerText)"
+    assert paper.eval(cells) == ["length", "price", "3", "96"]
+
+
+def test_the_user_approves_them(paper: Tab, site_of: Site) -> None:
+    paper.go("#/p/1/ticket/251").see("Approve the behaviour tests")
+
+    paper.click("Approve the behaviour tests")
+    paper.see("as you say")
+
+    assert site_of.orders == [{"project": "1", "do": "approve", "ticket": 251, "note": ""}]
+
+
+def test_the_user_sends_them_back(paper: Tab, site_of: Site) -> None:
+    paper.go("#/p/1/ticket/251").see("Send them back")
+
+    paper.click("Send them back")
+    paper.write("What must the tester change?", "Cover a boat too long.")
+    paper.click("Send them back")
+    paper.see("as you say")
+
+    assert site_of.orders == [
+        {"project": "1", "do": "reject", "ticket": 251, "note": "Cover a boat too long."}
+    ]
+
+
+def test_the_user_writes_a_scenario(paper: Tab, site_of: Site) -> None:
+    paper.go("#/p/1/ticket/251").see("3 scenarios")
+
+    paper.click("Write a scenario under this rule", 1)
+    mine = "Scenario: A refund for both\n  When she cancels\n  Then both are paid back"
+    paper.write("Your scenario, in Gherkin", mine)
+    paper.click("Add the scenario")
+
+    (order,) = site_of.asked()
+    added = "".join(f"    {line}\n" for line in mine.split("\n"))
+    assert order == {
+        **{"project": "1", "do": "scenario", "ticket": 251, "file": NAME, "did": "written"},
+        **{"title": "A refund for both", "text": f"{BOATS}\n{added}"},
+    }
+
+
+@pytest.mark.parametrize(
+    ("words", "why"),
+    [
+        ("When she cancels", "Begin with “Scenario:”"),
+        ("Scenario:\n  Then it ends", "Give the scenario a name"),
+        ("Scenario: It ends\n  When she cancels", "a line that begins with “Then”"),
+        ("Scenario: It ends\n  Then it ends\n  Thus it ends", "“Thus it ends”"),
+        ("Scenario: One\n  Then it ends\nScenario: Two\n  Then it ends", "one scenario at a time"),
+        (f"Scenario: {SCENARIOS[0]}\n  Then it ends", "has a scenario of that name"),
+        ("Scenario Outline: It ends\n  Then it <ends>", "needs its “Examples:” table"),
+    ],
+)
+def test_what_is_no_scenario_is_not_sent(paper: Tab, site_of: Site, words: str, why: str) -> None:
+    paper.go("#/p/1/ticket/251").see("3 scenarios")
+    paper.click("Write a scenario")
+
+    paper.write("Your scenario, in Gherkin", words)
+    paper.click("Add the scenario")
+
+    paper.see(why)
+    assert site_of.orders == []
+
+
+def test_the_user_changes_a_scenario(paper: Tab, site_of: Site) -> None:
+    paper.go("#/p/1/ticket/251").see("3 scenarios")
+
+    paper.click("Change “A tender shares the berth”")
+    now = paper.value("The scenario, in Gherkin")
+    assert now.startswith("Scenario: A tender shares the berth\n  Given Mara")
+    paper.write("The scenario, in Gherkin", now.replace("A tender", "Her tender"))
+    paper.click("Save the scenario")
+
+    (order,) = site_of.asked()
+    assert order == {
+        **{"project": "1", "do": "scenario", "ticket": 251, "file": NAME, "did": "changed"},
+        **{"title": SCENARIOS[0], "name": "Her tender shares the berth"},
+        "text": BOATS.replace("A tender shares", "Her tender shares"),
+    }
+
+
+def test_the_user_removes_a_scenario_and_says_why(paper: Tab, site_of: Site) -> None:
+    paper.go("#/p/1/ticket/251").see("3 scenarios")
+
+    paper.click("Remove “Cancelling frees both berths”")
+    paper.click("Remove the scenario")
+    paper.see("Say why, so that no agent writes it again.")
+    paper.write("Why do you remove it?", "The port frees them by hand.")
+    paper.click("Remove the scenario")
+
+    (order,) = site_of.asked()
+    assert order["did"] == "removed" and order["title"] == SCENARIOS[2]
+    assert order["why"] == "The port frees them by hand."
+    assert order["text"] == BOATS[: BOATS.index("    Scenario: Cancelling")].rstrip() + "\n"
+
+
+def without(title: str) -> dict[str, Any]:
+    """The ticket after the user removed one of its scenarios."""
+    start = BOATS.index("    Scenario: Cancelling")
+    marks = {title: {"did": "removed", "was": title, "why": "The port frees them by hand."}}
+    left = BOATS[:start].rstrip() + "\n"
+    return whole(SECOND, "Booking", tests=[feature(left, BOATS, **marks)])
+
+
+def test_a_removed_scenario_stays_in_sight_and_is_put_back(paper: Tab, site_of: Site) -> None:
+    site_of.data["p/1/ticket/251"] = without(SCENARIOS[2])
+    paper.go("#/p/1/ticket/251").see("2 scenarios", "Removed by you: The port frees them by hand.")
+    paper.see("Cancelling frees both berths")
+
+    paper.click("Put back “Cancelling frees both berths”")
+
+    (order,) = site_of.asked()
+    assert order == {
+        **{"project": "1", "do": "scenario", "ticket": 251, "file": NAME, "did": "put back"},
+        **{"title": SCENARIOS[2], "text": BOATS},
+    }
+
+
+def test_ones_own_scenario_is_marked_and_goes_without_a_reason(paper: Tab, site_of: Site) -> None:
+    mine = "    Scenario: Mine\n      Then it is mine\n"
+    marks = {"Mine": {"did": "written", "was": "", "why": ""}}
+    site_of.data["p/1/ticket/251"] = whole(
+        SECOND, "Booking", tests=[feature(f"{BOATS}\n{mine}", BOATS, **marks)]
+    )
+    paper.go("#/p/1/ticket/251").see("4 scenarios", "Written by you")
+
+    paper.click("Remove “Mine”")
+    paper.see("nobody is told that it was here")
+    paper.click("Remove the scenario")
+
+    (order,) = site_of.asked()
+    assert order["did"] == "removed" and order["text"] == BOATS and order["why"] == ""
+
+
+def test_with_no_scenario_left_the_approval_asks_twice(paper: Tab, site_of: Site) -> None:
+    one = "Feature: A\n  Scenario: Only\n    Then it is\n"
+    marks = {"Only": {"did": "removed", "was": "Only", "why": "no"}}
+    site_of.data["p/1/ticket/251"] = whole(SECOND, "Booking", tests=[feature("", one, **marks)])
+    paper.go("#/p/1/ticket/251").see("No scenario is left")
+
+    paper.click("Approve without behaviour tests")
+    paper.see("it would be coded without behaviour tests")
+    assert site_of.orders == []
+    paper.click("Approve without behaviour tests")
+    paper.see("as you say")
+
+    assert [order["do"] for order in site_of.asked()] == ["approve"]
+
+
+def test_a_half_written_scenario_stops_the_approval(paper: Tab, site_of: Site) -> None:
+    paper.go("#/p/1/ticket/251").see("3 scenarios")
+    paper.click("Change “A tender shares the berth”")
+    paper.write("The scenario, in Gherkin", "Scenario: Half")
+
+    paper.click("Approve the behaviour tests")
+
+    paper.see("The scenario “A tender shares the berth” has changes you have not saved.")
+    assert site_of.orders == []
+    assert paper.eval("document.activeElement === " + paper.box("The scenario, in Gherkin"))
+
+
+def test_once_approved_the_tests_are_only_read(paper: Tab, site_of: Site) -> None:
+    site_of.data["p/1/ticket/252"]["tests"] = [feature(BOATS)]
+
+    paper.go("#/p/1/ticket/252").see("3 scenarios")
+
+    assert not any(paper.has(words) for words in ("Change", "Remove", "Write a scenario"))

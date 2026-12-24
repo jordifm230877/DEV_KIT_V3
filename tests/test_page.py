@@ -4,6 +4,7 @@ project, for whoever has a code; and what each computer sends for it while it wo
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -194,14 +195,23 @@ def test_asking_for_what_is_not_there_says_so(project: Project, site: Site) -> N
     assert refused(site, "/api/epic/None")[0] == 404
 
 
-def test_the_page_and_its_parts_are_served(project: Project, site: Site) -> None:
-    project.configure(coder=HELLO)
+def test_the_page_and_all_it_is_made_of_are_served(
+    project: Project, served: tuple[str, str, str]
+) -> None:
+    """From the page itself to the last script, style and font that any of them names."""
+    names = re.compile(r'(?:src=|href=|from |url\()"(?:\./)?([\w./-]+\.\w+)"')
+    kinds, left = dict[str, str](), [""]
+    while left:
+        if (path := left.pop()) in kinds:
+            continue
+        with urlopen(f"{served[0]}/{path}") as answer:
+            kinds[path], text = answer.headers["Content-Type"], answer.read()
+        if not path.endswith(".woff2"):
+            left += names.findall(text.decode())
 
-    page = site("/")
-
-    assert "<title>DevKit</title>" in page
-    assert "api/" in site("/page.js") and "body" in site("/page.css")
-    assert "markdown.js" in page and "function markdown" in site("/markdown.js")
+    assert {"page.js", "draw.js", "base.css", "fonts/plex-sans.woff2"} <= kinds.keys()
+    assert kinds["page.js"] == "text/javascript; charset=utf-8"
+    assert kinds["fonts/plex-sans.woff2"] == "font/woff2"
 
 
 def test_the_site_lists_the_documents_of_the_project(project: Project, site: Site) -> None:

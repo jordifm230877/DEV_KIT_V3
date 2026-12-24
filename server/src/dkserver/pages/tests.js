@@ -1,0 +1,207 @@
+// The behaviour tests of a ticket, scenario by scenario. While they wait for the reader's
+// approval, the reader writes scenarios, changes those there are, and removes them saying why.
+import { h } from "./draw.js";
+import { formsOf, opener, place } from "./forms.js";
+import { TEMPLATE, added, bare, blank, changed, flat, linesOf, read, removed, titleOf, wrong }
+  from "./gherkin.js";
+import { part } from "./paper.js";
+import { order } from "./server.js";
+import { now } from "./state.js";
+import { count } from "./words.js";
+
+const REMOVED = "removed", WRITTEN = "written";
+const gone = ({ mark }) => mark?.did === REMOVED;
+
+// A file as the reader goes over it: its groups, each with the scenarios there are and, where
+// they were, those the reader removed. One with nothing left is what its writer left of it
+// without the scenarios. `marks` say what the reader did, by the name each scenario has now.
+function overlaid(test) {
+  const was = read(test.was), file = read(test.text || bare(test.was)), { marks } = test;
+  const called = (title) => Object.keys(marks).find((name) =>
+    marks[name].did === "changed" && marks[name].was === title) || title;
+  const groups = file.groups.map((group, n) => {
+    const all = group.scenarios.map((one) => ({ one, lines: file.lines, mark: marks[one.title] }));
+    const before = was.groups[n]?.scenarios || [];
+    before.forEach((one, k) => {
+      const some = { one, lines: was.lines, mark: marks[one.title] };
+      if (!gone(some)) return;
+      const ahead = k > 0 && called(before[k - 1].title);
+      all.splice(all.findIndex((each) => each.one.title === ahead) + 1, 0, some);
+    });
+    return { group, all, n };
+  });
+  const shown = groups.filter(({ all, n }) => n > 0 || all.length > 0 || groups.length < 2);
+  return { name: test.name, file, groups: shown };
+}
+
+const filesOf = (ticket) => ticket.tests.map(overlaid);
+const every = ({ groups }) => groups.flatMap(({ all }) => all);
+const left = (files) => files.flatMap(every).filter((each) => !gone(each));
+export const leftOf = (ticket) => left(filesOf(ticket)).length;
+
+// ---- What the reader does to a file. It is done to the file as it is by then, which may no
+// longer be what it was when the form was opened; the order has all that it is to say.
+function check(why) {
+  if (why) throw new Error(why);
+}
+
+function found(at, name, title) {
+  const file = filesOf(at.fresh()).find((one) => one.name === name);
+  const each = file && every(file).find(({ one }) => one.title === title);
+  check((!file || (title && !each)) && "It is no longer there: somebody changed these tests.");
+  return { file, each };
+}
+
+const send = (at, file, did, title, text, more) => order(at.project.id,
+  { do: "scenario", ticket: at.ticket.id, file: file.name, did, title, text, ...more });
+
+// Refuses what cannot stand in this file: names tell the scenarios of a file apart.
+function fits(file, text, own = "") {
+  check(wrong(text));
+  const title = titleOf(text), taken = every(file).some(({ one }) => one.title === title);
+  check(title !== own && taken
+    && "This file has a scenario of that name, there or removed. Give this one another.");
+}
+
+const writes = (at, name, n) => ({
+  fields: [{ label: "Your scenario, in Gherkin", value: TEMPLATE, rows: 5, code: true,
+    caret: TEMPLATE.indexOf("\n") }],
+  words: "Add the scenario",
+  unsaved: "Your new scenario is not added yet.",
+  save: (text) => {
+    const { file } = found(at, name), { group } = file.groups.find((some) => some.n === n);
+    fits(file, text);
+    const last = group.scenarios.at(-1)?.to ?? group.start;
+    return send(at, file, WRITTEN, titleOf(text), added(file.file, group, last, text));
+  },
+});
+
+const changes = (at, name, { one: { title, from, to }, lines }) => ({
+  fields: [{ label: "The scenario, in Gherkin", value: flat(lines.slice(from, to)), rows: 4,
+    code: true }],
+  words: "Save the scenario",
+  unsaved: `The scenario “${title}” has changes you have not saved.`,
+  save: (text) => {
+    const { file, each } = found(at, name, title);
+    fits(file, text, title);
+    return send(at, file, "changed", title, changed(file.file, each.one, text),
+      { name: titleOf(text) });
+  },
+});
+
+function removes(at, name, { one: { title }, mark }) {
+  const own = mark?.did === WRITTEN;
+  return {
+    fields: own ? [] : [{ label: "Why do you remove it? The agents read this." }],
+    says: own && "You wrote it: nobody is told that it was here.",
+    words: "Remove the scenario",
+    unsaved: `You began to remove the scenario “${title}”.`,
+    save: (why = "") => {
+      check(!own && !why.trim() && "Say why, so that no agent writes it again.");
+      const { file, each } = found(at, name, title);
+      return send(at, file, REMOVED, title, removed(file.file, each.one), { why });
+    },
+  };
+}
+
+// A scenario goes back after the one it followed, or to where those of its group begin, as close
+// to what is above it as it was.
+function putBack(at, name, title) {
+  const { file, each } = found(at, name, title);
+  const { group, all } = file.groups.find((some) => some.all.includes(each));
+  const before = all.slice(0, all.indexOf(each)).filter((other) => !gone(other)).at(-1);
+  const { from, to } = each.one, close = from > 0 && !blank(each.lines[from - 1]);
+  const text = flat(each.lines.slice(from, to));
+  const whole = added(file.file, group, before?.one.to ?? group.start, text, close);
+  return send(at, file, "put back", title, whole);
+}
+
+// ---- How it is drawn.
+export function steps(lines) {
+  const made = [];
+  for (const { kind, word, rest, cells, line } of linesOf(lines)) {
+    if (kind === "cells") {
+      if (made.at(-1)?.tagName !== "TABLE") made.push(h("table", { class: "examples" }));
+      const table = made.at(-1), tag = table.rows.length ? "td" : "th";
+      table.append(h("tr", null, cells.map((words) => h(tag, null, words.trim()))));
+    } else if (kind === "step") {
+      made.push(h("p", { class: "step" }, h("b", null, word), h("span", null, rest.trim())));
+    } else made.push(h(kind === "quote" ? "pre" : "p", { class: "none" }, line));
+  }
+  return made;
+}
+
+const MINE = { [WRITTEN]: "Written by you", changed: "Changed by you" };
+
+function goneScenario(at, name, { one, mark, lines }, key) {
+  const back = async () => {
+    now.focus = `${key}/remove`;
+    try {
+      await putBack(at, name, one.title);
+    } catch (problem) {
+      at.says(problem);
+    }
+  };
+  return h("article", { class: "scenario gone" },
+    h("header", null, h("h5", null, h("span", null, "–"), " ", one.title), at.ticket.approval
+      && h("button", { "class": "quiet", "data-key": `${key}/back`,
+        "aria-label": `Put back “${one.title}”`, onclick: back }, "Put back")),
+    h("p", null, "Removed by you: ", mark.why), steps(lines.slice(one.from, one.to)));
+}
+
+function scenario(at, name, each, number) {
+  const { one, mark, lines } = each, key = `${at.key}/tests/${name}/${one.title}`;
+  if (gone(each)) return goneScenario(at, name, each, key);
+  const changing = place(`${key}/change`), removing = place(`${key}/remove`);
+  const called = `“${one.title}”`;
+  return h("article", { class: "scenario" },
+    h("header", null, h("h5", null, h("span", null, number), " ", one.title),
+      mark && h("span", { class: "tag" }, MINE[mark.did]),
+      at.ticket.approval && !changing && !removing && [
+        opener("Change", `${key}/change`, () => changes(at, name, each), called),
+        opener("Remove", `${key}/remove`, () => removes(at, name, each), called)]),
+    changing || steps(lines.slice(one.from, one.to)), removing);
+}
+
+function groupOf(at, name, { group: { rule, background }, all, n }, body, numbers) {
+  const key = `${at.key}/tests/${name}/${n}/new`;
+  const words = rule ? "Write a scenario under this rule" : "Write a scenario";
+  return h("section", null,
+    rule && [h("h4", { class: "rule" }, h("span", null, "Rule"), " ", rule.title), body(rule)],
+    background && body(background),
+    all.map((each) => scenario(at, name, each, numbers.get(each))),
+    at.ticket.approval && h("div", { class: "write" },
+      place(key) || opener(words, key, () => writes(at, name, n))));
+}
+
+function testFile(at, { name, file, groups }, numbers) {
+  const { feature, background, lines } = file;
+  const body = ({ head, to }) => steps(lines.slice(head + 1, to));
+  return h("div", { class: "feature" },
+    feature && [h("h4", null, feature.title), body(feature)],
+    h("p", { class: "file" }, name),
+    background && h("div", { class: "before" },
+      h("p", { class: "none" }, "Before each scenario"), body(background)),
+    groups.map((some) => groupOf(at, name, some, body, numbers)));
+}
+
+export const NO_TESTS = "No scenario is left: it would be coded without behaviour tests.";
+
+function none({ behaviour, step, steps: all }) {
+  if (!behaviour || !all.includes("specify")) return "This ticket has none.";
+  return ["proposed", "specify"].includes(step) ? "Not written yet."
+    : "None were kept with this ticket.";
+}
+
+// `at` is what the paper is of: the `project`, the `ticket`, how to get it `fresh`, the `key`
+// its forms begin with, and `says`, where what went wrong is told.
+export function testsPart(at) {
+  const files = filesOf(at.ticket), some = left(files);
+  const numbers = new Map(some.map((each, n) => [each, n + 1]));
+  const act = some.length > 0 ? h("span", null, count(some.length, "scenario"))
+    : at.ticket.approval && h("p", { class: "error" }, NO_TESTS);
+  const open = formsOf(`${at.key}/tests`).length > 0;
+  return part("Behaviour tests", { figure: some.length || "", open, act },
+    files.length ? files.map((file) => testFile(at, file, numbers))
+      : h("p", { class: "none" }, none(at.ticket)));
+}

@@ -4,22 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DevKit</title>
-<link rel="stylesheet" href="page.css">
+<script src="first.js"></script>
+<link rel="preload" as="font" crossorigin href="fonts/plex-sans-condensed-400.woff2">
+<link rel="preload" as="font" crossorigin href="fonts/plex-sans-condensed-500.woff2">
+<link rel="preload" as="font" crossorigin href="fonts/plex-sans-condensed-600.woff2">
+<link rel="preload" as="font" crossorigin href="fonts/plex-sans.woff2">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="board.css">
+<link rel="stylesheet" href="paper.css">
+<link rel="stylesheet" href="text.css">
+<link rel="stylesheet" href="narrow.css">
+<script type="module" src="page.js"></script>
 </head>
 <body>
-<header>
-  <a class="home" href="#/">DevKit</a>
-  <span id="links"></span>
-  <span id="where"></span>
-  <span id="fresh" title="When the page last heard from the server"></span>
-  <span id="lock"></span>
-</header>
-<main id="app"></main>
-<script src="markdown.js"></script>
-<script src="home.js"></script>
-<script src="board.js"></script>
-<script src="ticket.js"></script>
-<script src="docs.js"></script>
-<script src="page.js"></script>
+<header id="bar"></header>
+<main id="page"></main>
+<dialog></dialog>
 </body>
 </html>

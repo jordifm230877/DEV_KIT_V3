@@ -158,4 +158,4 @@ function markdown(text, path) {
   return blocks(text.replace(/\r/g, "").replace(/\t/g, "    ").split("\n"), path);
 }
 
-if (typeof module !== "undefined") module.exports = { markdown };
+export { markdown };

@@ -1,0 +1,66 @@
+/* The pages that are read: lessons, documents, audits and the work of an agent; and the lock */
+.text { max-width: 1440px; padding: 18px var(--side) 48px; font-size: 14.5px; line-height: 20px; }
+.lead { margin-bottom: 4px; font-size: 16px; line-height: 24px; }
+.lead b { font-weight: 600; }
+.lead a, .list td a, .going a {
+  text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px;
+}
+
+.list { margin-top: 26px; }
+.list > header {
+  display: flex; align-items: baseline; gap: 14px; padding-bottom: 6px;
+  border-bottom: 2px solid var(--ink);
+}
+.list h2 { font-weight: 600; font-size: 19px; line-height: 24px; }
+.list > header > .quiet { margin-left: auto; }
+.list > header > span { color: var(--soft); }
+.list > :is(.none, [data-form]) { max-width: 720px; padding: 12px 0; }
+.lessons { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.lessons th { padding: 6px 18px 5px 0; border-bottom: 1px solid var(--line); color: var(--soft); }
+.lessons th:not(:nth-child(2)) { width: 124px; }
+.lessons th:is(:nth-child(4), :nth-child(5)) { width: 92px; }
+.lessons .acts { flex-wrap: nowrap; }
+.lessons td { padding: 9px 18px 10px 0; border-bottom: 1px solid var(--hair); vertical-align: top; }
+.lessons :is(th, td):not(.lesson) { white-space: nowrap; }
+.lessons :is(th, td):last-child { padding-right: 0; }
+.lessons :is(th, td).figure { text-align: right; }
+.lesson { font: 400 15px/22px var(--words); }
+.lesson p { max-width: 90ch; }
+.lesson .writing { max-width: 720px; margin-top: 6px; }
+.soft { color: var(--soft); }
+.lessons td:nth-child(3) { white-space: normal; }
+
+.folders {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 28px;
+}
+.folders section, .going { margin-top: 24px; }
+.folders h2, .going h2 {
+  padding-bottom: 5px; border-bottom: 1px solid var(--ink); font-weight: 600; font-size: 16px;
+}
+.folders a, .going li { display: block; padding: 6px 0; border-bottom: 1px solid var(--hair); }
+
+.doc { max-width: 78ch; font: 400 16px/26px var(--words); }
+.doc > * + * { margin-top: 14px; }
+.doc h1 { margin-top: 12px; font-weight: 600; font-size: 26px; line-height: 34px; }
+.doc h2 { margin-top: 34px; font-weight: 600; font-size: 20px; line-height: 28px; }
+.doc :is(h3, h4, h5, h6) { margin-top: 26px; font-weight: 600; font-size: 17px; }
+.doc :is(ul, ol) { padding-left: 24px; list-style: revert; }
+.doc li + li { margin-top: 4px; }
+.doc li > :is(ul, ol, p, pre) { margin-top: 4px; }
+.doc :is(code, pre) { font: 400 .87em/1.6 var(--code); }
+.doc :not(pre) > code { padding: 1px 4px; background: var(--shade); }
+.doc pre, .tail { padding: 12px 14px; background: var(--shade); overflow-x: auto; }
+.doc blockquote { margin-inline: 0; padding-left: 16px; border-left: 3px solid var(--line); }
+.doc table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 15px; }
+.doc :is(th, td) {
+  padding: 5px 16px 5px 0; border-bottom: 1px solid var(--hair); vertical-align: top;
+}
+.doc th { border-color: var(--line); font-weight: 600; }
+.doc hr { border: 0; border-top: 1px solid var(--line); }
+.tail {
+  margin: 12px 0 0; font: 400 13px/20px var(--code); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+
+.locked { max-width: 560px; margin: 8vh auto 0; }
+.locked > * + * { margin-top: 12px; }
+.locked code { font: 400 13px/20px var(--code); }

@@ -1,0 +1,107 @@
+/* The board: a table whose head and chapters stay in sight. All first lines of a row stand on
+   one line, and the hairlines take no room. */
+.board, .board thead, .board tbody { display: block; }
+.board { margin: 0 var(--side); font-size: 13.5px; line-height: 17px; }
+.board tr { display: grid; grid-template-columns: var(--first) var(--states) var(--last); }
+.board thead {
+  position: sticky; top: var(--bar); z-index: 3; margin: 0 calc(-1 * var(--side));
+  padding: 0 var(--side); background: var(--paper); border-bottom: 2px solid var(--ink);
+}
+.board thead th {
+  height: var(--head); padding: 6px var(--cell) 0; font-weight: 600; font-size: 14px;
+  line-height: 18px; white-space: nowrap;
+}
+.board thead th:first-child { padding: 6px 12px 0 0; }
+.board thead .done { padding-right: 0; text-align: right; }
+.board thead .turn { background: var(--turn); }
+.board thead .none { font-weight: 400; }
+.board thead :is(small, .sum, .track, .none) { color: var(--soft); font-weight: 400; }
+.board thead .sum { margin-left: 6px; }
+.board thead .turn .sum, .board thead .turn small { color: var(--ink); }
+.board thead .approve .sum { font-weight: 600; }
+.board small { display: block; font-size: 13px; line-height: 17px; }
+.board tbody { padding-bottom: 30px; }
+.board .wide { grid-column: 1 / -1; }
+
+.chapter {
+  position: sticky; top: calc(var(--bar) + var(--head)); z-index: 2; margin-top: -2px;
+  background: var(--paper); border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line);
+}
+.chapter .wide { display: flex; align-items: center; height: var(--chapter); font-size: 14px; }
+.chapter * { scroll-margin-top: calc(-8px - var(--chapter)); }
+.chapter h2 {
+  position: relative; top: -2px; flex: none; min-width: calc(var(--first) + var(--cell));
+  padding-right: 14px; font-weight: 600; font-size: 19px;
+}
+.chapter h2 a { display: inline-flex; align-items: center; gap: 8px; }
+.facts {
+  display: grid; grid-template-columns: 96px 84px minmax(0, 1fr) auto 180px; align-items: center;
+  gap: 0 14px; flex: 1;
+}
+.facts b { font-weight: 600; }
+.fold {
+  width: var(--side); height: var(--chapter); margin-left: calc(-1 * var(--side));
+  padding-left: calc(var(--side) - 14px);
+}
+.fold[aria-expanded="false"] .mark { transform: rotate(-90deg); }
+
+.row ~ .row { border-top: 1px solid var(--line); }
+.board td { min-width: 0; box-shadow: inset 1px 0 var(--hair); }
+.epic {
+  position: sticky; top: calc(var(--under) - 8px); scroll-margin-top: -8px; display: grid;
+  grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 10px;
+  margin-left: -6px; padding: 7px 12px 9px 6px;
+}
+.epic b { font-weight: 600; font-size: 15px; line-height: 18px; }
+.epic small { grid-column: 1 / -1; color: var(--soft); }
+/* The five states of an epic are columns too: named in the head, reached by a line in each row */
+.track {
+  display: grid; grid-column: 1 / -1; column-gap: 2px; font-size: 12.5px; line-height: 17px;
+  grid-template-columns: repeat(2, minmax(0, 54fr)) minmax(0, 48fr) minmax(0, 43fr) minmax(0, 36fr);
+  white-space: nowrap;
+}
+.epic .track { margin: 6px 0 1px; line-height: 16px; }
+.epic .track i { height: 20px; padding-top: 2px; border-top: 1px solid var(--line); }
+.epic .track .past, .epic .track .here { border-top: 3px solid var(--ink); }
+.epic .track .here { padding-top: 0; font-weight: 500; }
+.epic .track .ready { grid-column: span 2; }
+.loose { padding: 8px 12px 9px 0; color: var(--soft); }
+
+.ticket { display: block; padding: 8px var(--cell); overflow-wrap: anywhere; text-wrap: pretty; }
+.ticket + *, .more + .more { border-top: 1px solid var(--hair); }
+.unfolded .ticket:hover { background: var(--paper); }
+.ticket.yours, .ticket.stopped { background: var(--call); color: var(--on-call); font-weight: 500; }
+.epic:hover b, .ticket.yours:hover, .ticket.stopped:hover {
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.ticket.held, .ticket.done, .ticket.cancelled { color: var(--soft); }
+.ticket.cancelled { text-decoration: line-through; }
+.ticket .on { padding: 0 5px; font-size: 13px; line-height: 16px; }
+.ticket .mark { margin-right: 5px; vertical-align: -1px; }
+.fold:focus-visible, .epic:focus-visible, .ticket:focus-visible, .more:focus-visible {
+  outline-offset: -2px;
+}
+.ticket.yours:focus-visible, .ticket.stopped:focus-visible {
+  outline-color: var(--on-call); outline-offset: -5px;
+}
+
+.more {
+  display: block; width: 100%; padding: 8px var(--cell); color: var(--soft);
+  text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px;
+}
+.more:hover { text-decoration-color: currentColor; }
+/* What stands on an edge of the table reaches 6 pixels over it: room for the ring of the focus */
+.board td.done .more { width: calc(100% + 6px); padding-inline: 0 6px; text-align: right; }
+.closed th .more { width: calc(100% + 6px); margin-left: -6px; padding-left: 6px; }
+.unfolded {
+  margin-inline: calc(-1 * var(--side)); padding-inline: var(--side);
+  border-top: 1px solid var(--hair); background: var(--shade); color: var(--soft);
+}
+.unfolded th { padding: 12px 12px 12px 0; }
+.unfolded td { grid-column: 2 / -1; box-shadow: none; }
+.unfolded ul {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); padding: 4px 0;
+}
+.unfolded .past .ticket { display: grid; grid-template-columns: 26px 1fr; gap: 10px; }
+.hidden { margin: -8px var(--side) 30px; color: var(--soft); }
+.hidden button { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }

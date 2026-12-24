@@ -1,0 +1,277 @@
+"""The board of the page, as a reader sees and uses it: every project's epics and tickets by
+the state they are in, who works on them, and only the projects the reader wants."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+from browser import Site, Tab
+from invented import HARBOR, NOTES, answers, epic, project, ticket
+
+
+@pytest.fixture
+def board(tab: Tab, site_of: Site) -> Tab:
+    site_of.data = answers()
+    return tab.go()
+
+
+def at(tab: Tab, title: str) -> Any:
+    """The row, the state and all that is said of a ticket on the board."""
+    return tab.eval(
+        f"""(() => {{
+          const one = [...document.querySelectorAll("table.board a")].find((each) =>
+            each.innerText.startsWith({title!r}));
+          const cell = one.closest("td"), row = one.closest("tr");
+          return [row.querySelector("th").innerText.split("\\n")[0], cell.dataset.state,
+            one.innerText.replace(/\\s+/g, " ")];
+        }})()"""
+    )
+
+
+def test_every_ticket_stands_in_its_epic_under_its_state(board: Tab) -> None:
+    board.see("harbor-bookings", "field-notes")
+
+    assert at(board, "Second boat") == ["Booking", "Approve", "Second boat on one booking"]
+    assert at(board, "Leaving") == ["Booking", "Code", "Leaving before the last night juniper"]
+    assert at(board, "Signs") == ["Prices", "Proposed", "Signs on the pier"]
+    assert at(board, "Tide tables") == ["Tides", "Verify", "Tide tables offline heron"]
+
+
+def test_work_on_the_whole_project_stands_where_its_like_is_done(board: Tab) -> None:
+    assert at(board, "Audit: security") == ["In no epic", "Code", "Audit: security juniper"]
+    assert at(board, "Lessons of Notes") == [
+        "In no epic",
+        "Code",
+        "Lessons of Notes on paper heron",
+    ]
+
+
+def test_a_ticket_is_named_to_who_cannot_see_its_colour(board: Tab) -> None:
+    links = "[...document.querySelectorAll('table.board a')]"
+    said = board.eval(f"{links}.map((one) => one.getAttribute('aria-label'))")
+
+    assert "Second boat on one booking. Waits for your approval" in said
+    assert "Leaving before the last night. Being worked on, on juniper" in said
+
+
+def test_an_epic_says_where_it_is(board: Tab, site_of: Site) -> None:
+    done, new = ticket(1, "One", "done"), ticket(2, "Two", "proposed")
+    states = {
+        "Proposed": epic("A", new),
+        "Preparing": epic("B", ticket(3, "Three", "vet"), new),
+        "Building": epic("C", done, ticket(4, "Four", "specify")),
+        "Closing": epic("D", done, ticket(5, "Whole suite", "suite")),
+        "Ready to close": epic("E", done, ticket(6, "Six", "cancelled")),
+    }
+    site_of.data["home"] = {"projects": [project("1", "harbor-bookings", *states.values())]}
+    board.look()
+
+    rows = (
+        "[...document.querySelectorAll('.epic')].map((one) => one.innerText.replace(/\\s+/g, ' '))"
+    )
+    board.see("Ready to close")
+    assert board.eval(rows) == [
+        f"{one['name']} {sum(t['step'] == 'done' for t in one['tickets'])} of"
+        f" {sum(t['step'] != 'cancelled' for t in one['tickets'])} {state}"
+        for state, one in states.items()
+    ]
+
+
+def test_an_epic_says_what_is_written_of_it_after_it_was_closed(board: Tab) -> None:
+    row = "[...document.querySelectorAll('.epic')].find((one) => one.innerText.startsWith('Notes'))"
+
+    said = board.eval(f"{row}.innerText.replace(/\\s+/g, ' ')")
+    assert said == "Notes on paper 1 of 1 Closed lessons being drawn on heron"
+
+
+def test_an_epic_says_that_it_is_trusted_and_what_it_follows(board: Tab) -> None:
+    board.see("Prices 0 of 3 Building trusted, after Booking")
+
+
+def test_what_waits_for_other_tickets_is_folded_until_it_is_asked_for(board: Tab) -> None:
+    assert "Give back the unused nights" not in board.text
+
+    board.click("1 waits for others")
+    board.see("Give back the unused nights")
+    board.click("Show fewer")
+    board.gone("Give back the unused nights")
+
+
+def test_a_long_list_is_cut_after_those_that_matter_first(board: Tab, site_of: Site) -> None:
+    many = [ticket(n, f"Idea {n}", "proposed") for n in range(1, 8)]
+    site_of.data["home"] = {"projects": [project("1", "harbor-bookings", epic("Ideas", *many))]}
+    board.look()
+    board.see("Idea 3", "4 more")
+    assert "Idea 4" not in board.text
+
+    board.click("4 more")
+
+    board.see("Idea 7", "Show fewer")
+
+
+def test_the_reader_keeps_only_the_projects_they_want(board: Tab) -> None:
+    board.click("field-notes. Nothing")
+    board.gone("Second boat on one booking")
+    board.see("Tide tables offline", "Not shown: harbor-bookings.")
+
+    board.again()
+    board.see("Tide tables offline")
+    assert "Second boat on one booking" not in board.text, "it is remembered"
+
+    board.click("Show all projects")
+    board.see("Second boat on one booking")
+
+
+def test_a_project_has_a_board_of_its_own(board: Tab) -> None:
+    board.click("harbor-bookings")
+
+    board.gone("Tide tables offline")
+    board.see("Second boat on one booking", "Lessons 2", "Documentation", "Audits")
+    assert (board.hash, board.title) == ("#/p/1", "(2) harbor-bookings")
+    board.click("All projects")
+    board.see("Tide tables offline")
+
+
+def test_the_projects_say_how_many_tickets_wait_for_the_reader(board: Tab) -> None:
+    board.see("2 wait for you", "1 proposal")
+
+    assert board.title == "(2) DevKit"
+    assert board.has("harbor-bookings. 2 tickets wait for you. 69 of 76 done")
+    assert board.has("field-notes. Nothing waits for you. 1 of 3 done")
+
+
+def test_who_is_at_work_is_told_by_computer(board: Tab) -> None:
+    board.see("5 at work")
+    board.see("juniper coder-1 Code Leaving before the last night 09:10 1.2M 34k")
+    board.see("auditor-1 Learn Lessons of Notes on paper")
+    assert "verifier-1 Free" not in board.text, "only a project tells who has nothing to do"
+
+    board.go("#/p/1")
+
+    board.see("3 at work", "verifier-1 Free")
+
+
+def test_a_project_no_computer_works_on_says_so(board: Tab, site_of: Site) -> None:
+    site_of.data["home"] = {"projects": [project("1", "harbor-bookings", epic("Ideas"))]}
+
+    board.go("#/p/1")
+
+    board.see("No computer works on it")
+
+
+def test_an_agent_leads_to_the_ticket_it_is_on(board: Tab, site_of: Site) -> None:
+    board.click("coder-1 Code Leaving")
+
+    assert board.hash == "#/p/1/ticket/252"
+
+
+def test_finished_tickets_and_closed_epics_are_unfolded(board: Tab) -> None:
+    assert "Search by length" not in board.text and "First berths" not in board.text
+
+    board.click("1 done")
+    board.see("Search by length")
+    board.click("2 closed epics")
+    board.see("40 First berths", "21 Sign in")
+    board.click("First berths")
+
+    assert board.hash == "#/p/1/epic/First%20berths"
+
+
+def test_a_projects_rows_are_folded_and_stay_so(board: Tab) -> None:
+    board.click("Rows of field-notes")
+    board.gone("Notes on paper 1 of 1")
+
+    board.again()
+
+    board.see("Second boat on one booking")
+    assert "Notes on paper 1 of 1" not in board.text
+
+
+@pytest.mark.parametrize("part", ["/words.js", "/board.css"])
+def test_a_part_of_the_page_that_is_lost_on_the_way_is_asked_for_again(
+    tab: Tab, site_of: Site, part: str
+) -> None:
+    site_of.data, site_of.drops = answers(), [part]
+
+    tab.go().see("Second boat on one booking")
+
+    row = "document.querySelector('.board tr')"
+    tab.wait(f"{row} && getComputedStyle({row}).display === 'grid'", "the board with its styles")
+
+
+def test_what_changes_is_drawn_without_a_reload(board: Tab, site_of: Site) -> None:
+    board.eval("document.querySelector('table.board').mine = 1")
+    moved = epic("Tides", ticket(31, "Tide tables offline", "done"))
+    site_of.data["home"] = {"projects": [HARBOR, NOTES | {"epics": [moved]}]}
+
+    board.see("Ready to close")
+
+    assert board.eval("document.querySelector('table.board').mine") == 1
+
+
+def test_a_server_that_does_not_answer_is_said_and_what_was_known_stays(
+    board: Tab, site_of: Site
+) -> None:
+    board.see("Up to date")
+
+    site_of.down = True
+    board.look()
+    board.see("Not answering since", "Second boat on one booking")
+    site_of.down = False
+    board.look()
+
+    board.see("Up to date")
+
+
+def test_a_server_without_projects_says_so(tab: Tab, site_of: Site) -> None:
+    site_of.data = {"home": {"projects": []}, "numbers": {"projects": {}}}
+
+    tab.go().see("No projects yet")
+
+
+def test_an_address_that_leads_nowhere_says_so(tab: Tab, site_of: Site) -> None:
+    site_of.data = answers()
+
+    tab.go("#/p/9").see("There is no such project")
+    tab.go("#/p/%E0%A4%A/ticket").see("There is no such project")
+    tab.go("#/nowhere").see("Second boat on one booking")
+
+
+@pytest.mark.parametrize("width", [390, 720, 1024, 1440, 3072])
+def test_nothing_is_wider_than_the_window(tab: Tab, site_of: Site, width: int) -> None:
+    site_of.data = answers()
+    tab.resize(width)
+
+    for where in ("", "#/p/1", "#/p/1/epic/Booking"):
+        tab.go(where).see("Booking")
+        over = "document.documentElement.scrollWidth - document.documentElement.clientWidth"
+        assert tab.eval(over) <= 0, where
+
+
+def test_the_reader_chooses_light_or_dark(tab: Tab, site_of: Site) -> None:
+    site_of.data = answers()
+    paper = "getComputedStyle(document.documentElement).backgroundColor"
+    tab.theme("dark")
+    tab.go().see("Second boat")
+    dark = tab.eval(paper)
+
+    tab.click("Light")
+    light = tab.eval(paper)
+    tab.again()
+
+    assert dark != light == tab.eval(paper) == "rgb(255, 255, 255)", "the choice is remembered"
+    tab.click("Dark")
+    assert tab.eval(paper) == dark
+
+
+def test_the_page_brings_its_own_letters(tab: Tab, site_of: Site) -> None:
+    """Asked of another site, every opening of the page would be told to it."""
+    site_of.data = answers()
+
+    tab.go("#/p/1").see("Booking")
+
+    fonts = "document.fonts.ready.then((all) => [...all].map((one) => one.status))"
+    assert tab.eval(fonts).count("loaded") >= 3
+    asked = tab.eval("performance.getEntriesByType('resource').map((one) => one.name)")
+    assert asked and all(name.startswith(tab.address) for name in asked)

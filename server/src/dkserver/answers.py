@@ -17,8 +17,17 @@ from dkserver.store import Store
 _NO_KEY = "this server does not know the key of this computer"
 _NO_CODE = "this page is locked: it needs the code of somebody this server knows"
 _PARTS = Path(__file__).with_name("pages")
-_KINDS = {".html": "text/html", ".css": "text/css", ".js": "text/javascript"}
-_DATA = "application/json"
+_FONTS = Path(__file__).with_name("fonts")  # the page's letters and their licence
+_TEXT = "; charset=utf-8"
+_KINDS = {
+    ".html": f"text/html{_TEXT}",
+    ".css": f"text/css{_TEXT}",
+    ".js": f"text/javascript{_TEXT}",
+    ".txt": f"text/plain{_TEXT}",
+    ".woff2": "font/woff2",
+}
+_DATA = f"application/json{_TEXT}"
+_MONTH = "max-age=2592000"  # letters do not change; all the rest is asked for each time
 
 
 class _Answers(BaseHTTPRequestHandler):
@@ -63,11 +72,13 @@ class _Answers(BaseHTTPRequestHandler):
         path = unquote(urlsplit(self.path).path)
         if path.startswith("/api/"):
             return self._shown(path.removeprefix("/api/"))
-        parts = {part.name: part for part in _PARTS.iterdir()}
-        part = parts.get(path.removeprefix("/") or "index.html")
+        parts = {f"/{part.name}": part for part in _PARTS.iterdir()}
+        fonts = {f"/fonts/{part.name}": part for part in _FONTS.iterdir()}
+        part = (parts | fonts).get("/index.html" if path == "/" else path)
         if part is None:
-            return self._send(404, "text/plain", b"there is no such page")
-        self._send(200, _KINDS[part.suffix], part.read_bytes())
+            return self._send(404, _KINDS[".txt"], b"there is no such page")
+        kept = _MONTH if path in fonts else "no-store"
+        self._send(200, _KINDS[part.suffix], part.read_bytes(), kept)
 
     def _shown(self, what: str) -> None:
         try:
@@ -83,11 +94,11 @@ class _Answers(BaseHTTPRequestHandler):
     def _say(self, status: int, what: object) -> None:
         self._send(status, _DATA, json.dumps(what).encode())
 
-    def _send(self, status: int, kind: str, body: bytes) -> None:
+    def _send(self, status: int, kind: str, body: bytes, kept: str = "no-store") -> None:
         self.send_response(status)
-        self.send_header("Content-Type", f"{kind}; charset=utf-8")
+        self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", kept)
         self.end_headers()
         self.wfile.write(body)
 

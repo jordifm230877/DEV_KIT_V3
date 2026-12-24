@@ -19,6 +19,7 @@ from dk import central, keeping
 from dk.cli import main
 from dk.tickets import Tickets
 
+pytest_plugins = ["browser"]  # a tab of a real browser, for the tests of the page
 EPIC = "Work"  # the epic of a ticket whose test names none
 GIT = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid"]
 TOOLS = ("crapper", "dryer")
