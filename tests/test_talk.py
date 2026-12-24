@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 
 import pytest
-from conftest import Herdr, Project
+from conftest import Herdr, Project, on_a_server
 
 HELLO = "pathlib.Path('greeting.txt').write_text('hello\\n')\nprint('RESULT: done')"
 # A stand-in Principal: it finds the `dk` command in its brief and uses it like a model would.
@@ -216,6 +216,29 @@ def test_closing_the_conversation_stops_the_work_without_judging_it(project: Pro
     assert time.monotonic() - started < 20
     status = project.dk("status")
     assert "#1 code" in status and "attempt" not in status and "stopped" not in status
+
+
+@on_a_server
+def test_work_that_joins_the_project_as_the_conversation_closes_is_done(project: Project) -> None:
+    """Its merge was not judged: the list still said `merge`, its copy was gone, and every run
+    after that failed over it."""
+    slow = project.root.parent / "remote.git" / "hooks" / "pre-receive"
+    slow.write_text(f"#!/bin/sh\ntouch {project.root.parent}/joined\nsleep 1\n")
+    slow.chmod(0o755)
+    leaves = PRINCIPAL + (
+        "dk('add', 'Greet', '--spec', spec('x'), '--no-behaviour-tests')\n"
+        f"joined = pathlib.Path({str(project.root.parent)!r}, 'joined')\n"
+        "for _ in range(400):\n"
+        "    if joined.exists(): break\n"
+        "    time.sleep(0.05)\n"
+    )
+    project.configure(coder=HELLO, principal=leaves)
+
+    project.dk("talk")
+
+    assert project.merged("greeting.txt") == "hello\n"
+    assert "#1 done" in project.dk("status")
+    project.dk("run")
 
 
 def test_talking_needs_a_principal(project: Project) -> None:
