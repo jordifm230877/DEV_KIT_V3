@@ -267,4 +267,4 @@ def send_back(process: Sequence[Step], position: Position) -> Position:
     wrong, to whoever wrote it. It is the user's choice, not a failed attempt."""
     names = [step.name for step in process]
     asked = [step.name for step in process[: names.index(position.step) + 1] if step.kind == "user"]
-    return Position(_rework(process, asked[-1]), position.attempts)
+    return Position(_rework(process, (asked or [position.step])[-1]), position.attempts)

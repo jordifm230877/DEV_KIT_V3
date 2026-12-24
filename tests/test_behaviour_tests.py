@@ -203,6 +203,23 @@ def test_approved_behaviour_tests_that_turn_out_wrong_can_be_sent_back(project: 
     assert "good morning" in (project.merged("features/greet.feature") or "")
 
 
+def test_sent_back_while_their_writer_is_stopped_the_tests_go_to_that_writer(
+    project: Project,
+) -> None:
+    asks = "if 'morning' in prompt:\n    print('RESULT: question: which language?'); sys.exit()\n"
+    project.configure(coder=HELLO, tester=asks + TESTER)
+    project.dk("add", "Greet", "--spec", "Greet politely.")
+    project.dk("run")
+    project.dk("reject", "1", "--note", "it should say good morning")
+    project.dk("run")
+    assert "#1 stopped at specify" in project.dk("status")
+
+    said = project.dk("reject", "1", "--note", "in English")
+
+    assert "#1 will continue at specify on the next run" in said
+    assert "in English" in project.dk("show", "1")
+
+
 def test_a_later_ticket_changes_what_a_merged_one_had_approved(project: Project) -> None:
     project.configure(coder=HELLO, tester=TESTER)
     project.dk("add", "Greet", "--spec", "Say hello.")
