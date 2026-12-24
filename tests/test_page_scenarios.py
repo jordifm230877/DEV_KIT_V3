@@ -225,6 +225,49 @@ def test_what_was_written_of_a_scenario_that_is_gone_stops_nothing(
     assert [order["do"] for order in site_of.asked()] == ["approve"]
 
 
+def test_scenarios_that_share_a_name_are_only_read(paper: Tab, site_of: Site) -> None:
+    text = BOATS.replace("Cancelling frees both berths", SCENARIOS[0])
+    site_of.data["p/1/ticket/251"]["tests"] = [feature(text)]
+
+    paper.go("#/p/1/ticket/251").see("3 scenarios")
+    paper.see("Another has this name too: send them back to have them told apart.")
+
+    assert paper.has(f"Change “{SCENARIOS[1]}”")
+    assert not paper.has(f"Change “{SCENARIOS[0]}”") and not paper.has(f"Remove “{SCENARIOS[0]}”")
+
+
+def test_tests_the_page_cannot_tell_apart_are_shown_as_they_were_written(
+    paper: Tab, site_of: Site
+) -> None:
+    text = "# language: ca\nCaracterística: Barques\n  Escenari: Dues\n    Aleshores hi caben\n"
+    site_of.data["p/1/ticket/251"]["tests"] = [feature(text)]
+
+    paper.go("#/p/1/ticket/251").see("Característica: Barques Escenari: Dues Aleshores hi caben")
+
+    assert "No scenario is left" not in paper.text and not paper.has("Write a scenario")
+    paper.click("Approve the behaviour tests")
+    paper.see("as you say")
+    assert [order["do"] for order in site_of.orders] == ["approve"]
+
+
+def test_a_file_that_says_nothing_is_no_behaviour_test(paper: Tab, site_of: Site) -> None:
+    site_of.data["p/1/ticket/251"]["tests"] = [feature("\n")]
+
+    paper.go("#/p/1/ticket/251").see("No scenario is left")
+
+    assert paper.has("Approve without behaviour tests")
+
+
+def test_what_is_marked_for_all_the_scenarios_is_shown(paper: Tab, site_of: Site) -> None:
+    text = "# For the port\n@skip @manual\n" + BOATS.replace("  Rule: Ev", "  @wip\n  Rule: Ev")
+    text = text.replace("  Background:", "  # Always so\n  Background:")
+    site_of.data["p/1/ticket/251"]["tests"] = [feature(text)]
+
+    paper.go("#/p/1/ticket/251")
+
+    paper.see("# For the port", "@skip @manual", "@wip", "# Always so")
+
+
 def test_once_approved_the_tests_are_only_read(paper: Tab, site_of: Site) -> None:
     site_of.data["p/1/ticket/252"]["tests"] = [feature(BOATS)]
 

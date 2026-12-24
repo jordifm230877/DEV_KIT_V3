@@ -11,11 +11,13 @@ export const blank = (line) => !line.trim();
 const above = (line) => /^\s*[@#]/.test(line); // a tag or a comment: of what comes after it
 
 // The lines of a text, each with whether it is inside a quoted text, where no word is Gherkin's.
+// Only the marks that began one end it: a script it quotes may hold the others.
 function quoted(lines) {
-  let inside = false;
+  let by = "";
   return lines.map((line) => {
-    if (!QUOTES.test(line)) return inside;
-    inside = !inside;
+    const [, marks] = QUOTES.exec(line) || [];
+    if (!marks || (by && marks !== by)) return by !== "";
+    by = by ? "" : marks;
     return true;
   });
 }
@@ -141,14 +143,16 @@ export function wrong(text) {
   return typeof says === "string" ? says : says(words);
 }
 
+// What the cells of a line say, where “\\|” is a bar of theirs.
+const cellsOf = (line) => line.trim().replace(/^\||(?<!\\)\|$/g, "").split(/(?<!\\)\|/)
+  .map((cell) => cell.replaceAll("\\|", "|"));
+
 // The lines under a heading as the page draws them, each with its `kind` and its words.
 export function linesOf(lines) {
   const quotes = quoted(lines);
   return lines.map((line, n) => {
     if (quotes[n]) return { kind: "quote", line };
-    if (/^\s*\|/.test(line)) {
-      return { kind: "cells", cells: line.trim().replace(/^\||\|$/g, "").split("|") };
-    }
+    if (/^\s*\|/.test(line)) return { kind: "cells", cells: cellsOf(line) };
     const [, word, rest = ""] = STEP.exec(line) || TABLE.exec(line) || [];
     if (word) return { kind: "step", word, rest };
     return { kind: HEAD.test(line) ? "head" : blank(line) ? "blank" : "note", line: line.trim() };

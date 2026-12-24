@@ -34,6 +34,7 @@ function withGone(file, was, n, marks) {
 // has now.
 function overlaid({ name, text, was, marks }) {
   const file = read(text || bare(was)), before = read(was);
+  if (!file.feature) return { name, file, groups: [], whole: true };
   const groups = file.groups.map((group, n) =>
     ({ group, n, all: withGone(file, before, n, marks) }));
   // What is under no rule is a group too: it shows when something is in it, or there is no other
@@ -44,7 +45,9 @@ function overlaid({ name, text, was, marks }) {
 const filesOf = (ticket) => ticket.tests.map(overlaid);
 const every = ({ groups }) => groups.flatMap(({ all }) => all);
 const left = (files) => files.flatMap(every).filter((each) => !gone(each));
-export const leftOf = (ticket) => left(filesOf(ticket)).length;
+const says = ({ whole, file }) => whole && !file.lines.every(blank);
+const isLeft = (files) => left(files).length > 0 || files.some(says);
+export const areLeft = (ticket) => isLeft(filesOf(ticket));
 
 // ---- What the reader does to a file. It is done to the file as it is by then, which may no
 // longer be what it was when the form was opened; the order has all that it is to say.
@@ -141,6 +144,8 @@ export function steps(lines) {
 }
 
 const MINE = { [WRITTEN]: "Written by you", changed: "Changed by you" };
+// What the reader does to a scenario is kept by its name.
+const TWINS = "Another has this name too: send them back to have them told apart.";
 
 function goneScenario(at, name, { one, mark, lines }, key) {
   const back = async () => {
@@ -158,7 +163,7 @@ function goneScenario(at, name, { one, mark, lines }, key) {
     h("p", null, "Removed by you: ", mark.why), steps(lines.slice(one.from, one.to)));
 }
 
-function scenario(at, name, each, number) {
+function scenario(at, name, each, number, twins) {
   const { one, mark, lines } = each, key = `${at.key}/tests/${name}/${one.title}`;
   if (gone(each)) return goneScenario(at, name, each, key);
   const changing = place(`${key}/change`), removing = place(`${key}/remove`);
@@ -166,34 +171,43 @@ function scenario(at, name, each, number) {
   return h("article", { class: "scenario" },
     h("header", null, h("h5", null, h("span", null, number), " ", one.title),
       mark && h("span", { class: "tag" }, MINE[mark.did]),
-      at.ticket.approval && !changing && !removing && [
+      at.ticket.approval && !twins && !changing && !removing && [
         opener("Change", `${key}/change`, () => changes(at, name, each), called),
         opener("Remove", `${key}/remove`, () => removes(at, name, each), called)]),
+    at.ticket.approval && twins && h("p", { class: "none" }, TWINS),
     changing || steps(lines.slice(one.from, one.to)), removing);
 }
 
-function groupOf(at, name, { group: { rule, background }, all, n }, body, numbers) {
+function groupOf(at, name, { group: { rule, background }, all, n }, body, numbers, shared) {
   const key = `${at.key}/tests/${name}/${n}/new`;
   const words = rule ? "Write a scenario under this rule" : "Write a scenario";
   return h("section", null,
     rule && [h("h4", { class: "rule" }, h("span", null, "Rule"), " ", rule.title), body(rule)],
     background && body(background),
-    all.map((each) => scenario(at, name, each, numbers.get(each))),
+    all.map((each) => scenario(at, name, each, numbers.get(each), shared.has(each.one.title))),
     at.ticket.approval && h("div", { class: "write" },
       place(key) || opener(words, key, () => writes(at, name, n))));
 }
 
-function testFile(at, { name, file, groups }, numbers) {
+// A file with no “Feature:” is in another language, or is no Gherkin: it is only read.
+const wholeFile = (name, { lines }) => h("div", { class: "feature" },
+  h("p", { class: "file" }, name), h("p", { class: "none" }, UNREAD),
+  h("pre", { class: "whole" }, lines.join("\n")));
+
+function testFile(at, { name, file, groups, whole }, numbers) {
+  if (whole) return wholeFile(name, file);
   const { feature, background, lines } = file;
-  const body = ({ head, to }) => steps(lines.slice(head + 1, to));
+  const body = ({ from, to }) => steps(lines.slice(from, to));
+  const names = left([{ groups }]).map(({ one }) => one.title);
+  const shared = new Set(names.filter((title, n) => names.indexOf(title) !== n));
   return h("div", { class: "feature" },
-    feature && [h("h4", null, feature.title), body(feature)],
-    h("p", { class: "file" }, name),
+    h("h4", null, feature.title), body(feature), h("p", { class: "file" }, name),
     background && h("div", { class: "before" },
       h("p", { class: "none" }, "Before each scenario"), body(background)),
-    groups.map((some) => groupOf(at, name, some, body, numbers)));
+    groups.map((some) => groupOf(at, name, some, body, numbers, shared)));
 }
 
+const UNREAD = "The page cannot tell its scenarios apart: this is all it says.";
 export const NO_TESTS = "No scenario is left: it would be coded without behaviour tests.";
 
 function none({ behaviour, step, steps: all }) {
@@ -208,7 +222,7 @@ export function testsPart(at) {
   const files = filesOf(at.ticket), some = left(files);
   const numbers = new Map(some.map((each, n) => [each, n + 1]));
   const act = some.length > 0 ? h("span", null, count(some.length, "scenario"))
-    : at.ticket.approval && h("p", { class: "error" }, NO_TESTS);
+    : at.ticket.approval && !isLeft(files) && h("p", { class: "error" }, NO_TESTS);
   const drawn = files.map((file) => testFile(at, file, numbers));
   const open = drawn.some((one) => one.querySelector("[data-form]"));
   return part("Behaviour tests", { figure: some.length || "", open, act },

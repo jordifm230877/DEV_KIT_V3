@@ -132,6 +132,23 @@ def test_a_scenario_goes_with_its_tags_and_comments() -> None:
     )
 
 
+def test_a_quoted_text_ends_with_the_marks_that_began_it() -> None:
+    script = 'Given the script\n```\n"""Say hello."""\n```'
+    text = f"Feature: A\nScenario: One\n{script}\nThen 1\nScenario: Two\nThen 2\n"
+
+    assert outline(text) == {"": ["One", "Two"]}
+    kinds = "it.linesOf(file.lines.slice(one.from, one.to)).map((x) => x.kind)"
+    assert page(kinds, text, title="One") == ["step", "quote", "quote", "quote", "step"]
+
+
+def test_a_cell_can_hold_the_mark_that_parts_the_cells() -> None:
+    row = "  | berth\\|dock | 2 | ends in \\| |"
+
+    said = page("it.linesOf([text])[0].cells.map((cell) => cell.trim())", row)
+
+    assert said == ["berth|dock", "2", "ends in |"]
+
+
 def test_a_scenario_saved_as_it_was_or_put_back_leaves_the_file_as_it_was() -> None:
     for kind, title in every():
         text = FILES[kind]

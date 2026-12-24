@@ -6,7 +6,7 @@ import { linked } from "./paper.js";
 import { order, server } from "./server.js";
 import { changed, now } from "./state.js";
 import { column } from "./steps.js";
-import { NO_TESTS, leftOf } from "./tests.js";
+import { NO_TESTS, areLeft } from "./tests.js";
 import { capital } from "./words.js";
 
 // Why a ticket stopped: its agent asks or cannot go on, its work could not join the project, or
@@ -32,7 +32,7 @@ const CHOICES = {
     { name: "turn-down", words: "Turn down", order: { do: "reject" }, last: true, needed: true,
       asks: "Why not? The agents will not propose it again." }],
   yours: (ticket) => {
-    const left = leftOf(ticket) > 0;
+    const left = areLeft(ticket);
     return [
       { name: "approve", main: true, order: { do: "approve" }, sure: !left && NO_TESTS,
         words: left ? "Approve the behaviour tests" : "Approve without behaviour tests" },
