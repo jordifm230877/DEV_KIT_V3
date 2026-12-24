@@ -10,6 +10,8 @@ from pathlib import Path
 import pytest
 from conftest import Herdr, Project
 
+from dk.agents import WHO
+
 PRINCIPAL = '[[agents]]\nname = "principal"\nrole = "principal"\nprogram = "pi"\nmodel = "m"\n'
 ASKS = (
     "if 'use blue' not in prompt:\n"
@@ -75,6 +77,32 @@ def test_the_principal_explains_to_the_user_what_it_cannot_answer(
     assert "#1 stopped at code" in status and "question: which colour?" in status
     shown = project.dk("show", "1")
     assert "principal: the colour was never decided; choose one" in shown
+
+
+@pytest.mark.parametrize(
+    ("decides", "painted"),
+    [(["cancel", "1"], None), (["retry", "1", "--note", "use red"], "red\n")],
+)
+def test_what_the_user_decides_while_the_principal_looks_at_a_stop_stands(
+    project: Project, pi: Path, decides: list[str], painted: str | None
+) -> None:
+    """A ticket given up from the page meanwhile was built and merged with its answer."""
+    command = [sys.executable, "-m", "dk", "--project", str(project.root), *decides]
+    does = f"import os, subprocess\nos.environ.pop({WHO!r})\nsubprocess.run({command}, check=True)"
+    says(pi, f"{does}\nprint('RESULT: done: use blue')")
+    coder = (
+        "said = [one for one in ('blue', 'red') if f'use {one}' in prompt]\n"
+        "if not said:\n"
+        "    print('RESULT: question: which colour?'); sys.exit()\n"
+        "pathlib.Path('colour.txt').write_text(said[0] + '\\n'); print('RESULT: done')"
+    )
+    project.configure(coder=coder, settings=PRINCIPAL)
+    project.dk("add", "Paint", "--spec", "Paint it.")
+
+    project.dk("run")
+
+    assert project.merged("colour.txt") == painted
+    assert "sent on by principal" not in project.dk("show", "1")
 
 
 def test_the_principal_is_told_the_ticket_what_happened_and_why_it_stopped(

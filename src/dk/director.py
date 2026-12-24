@@ -209,6 +209,9 @@ class Director:
         finally:
             self._free[PRINCIPAL].put(agent)
         self.workspace.restore(number)
+        now = self.tickets.get(number)
+        if not now.stopped:  # the user decided meanwhile, and that stands
+            return _position(now)
         if reply.kind == "done" and reply.text:
             self.tickets.amend(number, writing.ADDED["the Principal"] + reply.text)
             self.tickets.record(number, f"sent on by {agent.name}: {reply.text}")

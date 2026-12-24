@@ -136,7 +136,8 @@ class Unaided:
 
     def _fresh(self, ticket: Ticket, logs: Path) -> Outcome | None:
         """Have the ticket's copy gain what the main branch has, and check the two together.
-        Returns None, or why the work cannot join the project as it is."""
+        Returns None, or why the work cannot join the project: also when it was given up by
+        the time they ended, as such checks take minutes."""
         try:
             self.workspace.bring()
         except RuntimeError as error:
@@ -145,6 +146,8 @@ class Unaided:
         if clashes:
             return Failed(briefs.clash(clashes))
         together = self.check(ticket, logs / "together") if checks.concern(came) else Passed()
+        if self.tickets.get(ticket.id).step == CANCELLED:
+            return Waiting("given up")
         return None if isinstance(together, Passed) else together
 
     def _joined(self, ticket: Ticket, trouble: str | None) -> Outcome:

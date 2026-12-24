@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sys
+
 from conftest import Project
 from test_talk import PRINCIPAL
 
@@ -61,6 +63,30 @@ def test_finished_work_cannot_be_cancelled(project: Project) -> None:
 
     assert "#1 is already done" in project.refused("cancel", "1")
     assert project.merged("greeting.txt") == "hello\n"
+
+
+def test_a_ticket_given_up_while_its_merge_is_checked_is_not_merged(project: Project) -> None:
+    """Two are built at once; the second to merge is checked with the first."""
+    root = str(project.root)
+    coder = (
+        "import time\nnumber = prompt.split('Ticket #')[1][0]\n"
+        f"while number == '2' and not pathlib.Path({root!r}, '1.txt').exists(): time.sleep(0.1)\n"
+        "pathlib.Path(number + '.txt').write_text('x')\nprint('RESULT: done')"
+    )
+    gives_up = [sys.executable, "-m", "dk", "--project", root, "cancel", "2"]
+    check = (
+        "import subprocess\nif pathlib.Path('1.txt').exists() and pathlib.Path('2.txt').exists():\n"
+        f"    subprocess.run({gives_up}, check=True)"
+    )
+    project.configure(coder=coder, check=check, coders=2)
+    project.dk("add", "First", "--spec", "x")
+    project.dk("add", "Second", "--spec", "y")
+
+    project.dk("run")
+
+    assert "#2 cancelled" in project.dk("status")
+    assert project.merged("1.txt") == "x" and project.merged("2.txt") is None
+    assert "merged" not in project.dk("show", "2") and branches(project) == ""
 
 
 def test_a_ticket_cancelled_while_an_agent_works_on_it_is_never_merged(project: Project) -> None:
