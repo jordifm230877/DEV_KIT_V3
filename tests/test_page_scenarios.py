@@ -69,7 +69,7 @@ def test_the_user_writes_a_scenario(paper: Tab, site_of: Site) -> None:
         ("Scenario: It ends\n  When she cancels", "a line that begins with “Then”"),
         ("Scenario: It ends\n  Then it ends\n  Thus it ends", "“Thus it ends”"),
         ("Scenario: One\n  Then it ends\nScenario: Two\n  Then it ends", "one scenario at a time"),
-        (f"Scenario: {SCENARIOS[0]}\n  Then it ends", "has a scenario of that name"),
+        (f"Scenario: {SCENARIOS[0]}\n  Then it ends", "a scenario of that name"),
         ("Scenario Outline: It ends\n  Then it <ends>", "needs its “Examples:” table"),
         ('Scenario: It ends\n  Then it says\n    """\n    all', "A quoted text has no end"),
     ],
@@ -100,6 +100,28 @@ def test_the_user_changes_a_scenario(paper: Tab, site_of: Site) -> None:
         **{"title": SCENARIOS[0], "name": "Her tender shares the berth"},
         **{"was": BOATS, "text": BOATS.replace("A tender shares", "Her tender shares")},
     }
+
+
+def test_the_name_a_scenario_had_stays_its_own(paper: Tab, site_of: Site) -> None:
+    """Given to another, the one named anew could not be told as removed: the agents were told
+    nothing of it, and it came back."""
+    marks: dict[str, Any] = {"Her tender shares the berth": {"did": "changed", "was": SCENARIOS[0]}}
+    renamed = feature(BOATS.replace("A tender", "Her tender"), BOATS, **marks)
+    site_of.data["p/1/ticket/251"] = whole(SECOND, "Booking", tests=[renamed])
+    paper.go("#/p/1/ticket/251").see("3 scenarios")
+
+    paper.click("Write a scenario")
+    paper.write("Your scenario, in Gherkin", f"Scenario: {SCENARIOS[0]}\n  Then it ends")
+    paper.click("Add the scenario")
+    paper.see("Give this one another")
+    assert site_of.orders == []
+
+    paper.click("Change “Her tender shares the berth”")
+    now = paper.value("The scenario, in Gherkin")
+    paper.write("The scenario, in Gherkin", now.replace("Her tender", "A tender"))
+    paper.click("Save the scenario")
+    (order,) = site_of.asked()
+    assert (order["name"], order["text"]) == (SCENARIOS[0], BOATS)
 
 
 def test_the_reader_goes_on_from_the_scenario_that_changed(paper: Tab, site_of: Site) -> None:

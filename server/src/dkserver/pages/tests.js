@@ -67,12 +67,13 @@ const send = (at, file, did, title, text, more) => order(at.project.id,
   { do: "scenario", ticket: at.ticket.id, file: file.name, was: file.text, did, title, text,
     ...more });
 
-// Refuses what cannot stand in this file: names tell the scenarios of a file apart.
+// Refuses what cannot stand in this file: names tell the scenarios of a file apart, and one the
+// reader named anew is known by the name it had too.
 function fits(file, text, own = "") {
   check(wrong(text));
-  const title = titleOf(text), taken = every(file).some(({ one }) => one.title === title);
-  check(title !== own && taken
-    && "This file has a scenario of that name, there or removed. Give this one another.");
+  const title = titleOf(text), others = every(file).filter(({ one }) => one.title !== own);
+  check(others.some(({ one, mark }) => [one.title, mark?.was].includes(title))
+    && "This file has, or had, a scenario of that name. Give this one another.");
 }
 
 const writes = (at, name, n) => ({
