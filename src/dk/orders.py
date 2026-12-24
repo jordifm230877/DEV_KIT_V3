@@ -47,7 +47,8 @@ def retry(tickets: Tickets, number: int, answer: str, drafts: Workspace | None =
         _untested(tickets, ticket, drafts)
     _said(tickets, number, "sent on", answer)  # before it is let go: work going on takes it up
     tickets.move(number, *vars(process.retry(position)).values())
-    how = "without behaviour tests" if drafts else f"at {ticket.step}"
+    where = process.due(ticket.step, ticket.behaviour)
+    how = "without behaviour tests" if drafts else f"at {where}"
     print(f"#{number} will continue {how} on the next run")
 
 
@@ -86,7 +87,8 @@ def _answer(tickets: Tickets, number: int, accepted: bool, reason: str, tests: b
     That it takes no behaviour tests is written before it becomes one: a run that is going
     takes the ticket up at once, as it then is."""
     first = process.start(process.PROCESS) if accepted else process.Position(process.CANCELLED)
-    if accepted and not tickets.get(number).epic:
+    ticket = tickets.get(number)
+    if accepted and not ticket.epic:
         raise LookupError(
             f'#{number} is in no epic; put it in one first: dk move {number} --epic "NAME"'
         )
@@ -100,7 +102,8 @@ def _answer(tickets: Tickets, number: int, accepted: bool, reason: str, tests: b
     tickets.record(number, "accepted by the user")
     if not tests:
         tickets.record(number, "no behaviour tests: decided when the ticket was accepted")
-    print(f"#{number} accepted; it will start at {process.due(first.step, tests)} on the next run")
+    where = process.due(first.step, tests and ticket.behaviour)
+    print(f"#{number} accepted; it will start at {where} on the next run")
 
 
 def approve(tickets: Tickets, number: int | None, epic: str, tests: bool, told: bool) -> None:

@@ -6,6 +6,8 @@ from __future__ import annotations
 import pytest
 from conftest import Project
 
+from dk.agents import WHO
+
 HELLO = "pathlib.Path('greeting.txt').write_text('hello\\n')\nprint('RESULT: done')"
 
 
@@ -35,6 +37,25 @@ def test_the_user_accepts_a_proposal_and_it_becomes_a_ticket_like_any_other(
     assert "#1 accepted" in said
     assert project.merged("greeting.txt") == "hello\n"
     assert "accepted by the user" in project.dk("show", "1")
+
+
+def test_the_user_is_told_where_an_accepted_ticket_really_goes(
+    project: Project, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One an agent wrote without behaviour tests was said to go to whoever writes them."""
+    project.configure(coder=HELLO)
+    project.dk("epic", "Work", "--spec", "Goal: be kind.")
+    monkeypatch.setenv(WHO, "principal")
+    spec = "Wanted: say hello.\nAcceptance criteria: a greeting.\nOut of scope: names."
+    project.dk("add", "Greet", "--spec", spec, "--no-behaviour-tests")
+    monkeypatch.delenv(WHO)
+
+    accepted = project.dk("approve", "1")
+    project.dk("pause", "1")
+    sent_on = project.dk("retry", "1")
+
+    assert "#1 accepted; it will start at code" in accepted
+    assert "#1 will continue at code" in sent_on
 
 
 def test_a_proposal_can_be_accepted_as_one_that_needs_no_behaviour_tests(project: Project) -> None:
