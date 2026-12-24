@@ -28,6 +28,24 @@ def test_the_ticket_waits_for_the_user_to_read_the_behaviour_tests(project: Proj
     assert "coder-1 started" not in shown
 
 
+def test_behaviour_tests_wait_for_the_user_whatever_letters_name_their_file(
+    project: Project,
+) -> None:
+    """Git writes “salutaci\\303\\263” for such a name: nothing was found under it, and the
+    ticket went on to be merged with nobody asked."""
+    file = "features/salutació.feature"
+    project.configure(coder=HELLO, tester=TESTER.replace("features/greet.feature", file))
+    project.dk("add", "Greet", "--spec", "Say hello.")
+    project.dk("run")
+
+    shown = project.dk("show", "1")
+    project.dk("approve", "1")
+    project.dk("run")
+
+    assert "#1 stopped at approve" in shown and file in shown
+    assert project.merged(file) == APPROVED_TEXT
+
+
 def test_approved_behaviour_tests_let_the_coder_start(project: Project) -> None:
     project.configure(coder=HELLO, tester=TESTER)
     project.dk("add", "Greet", "--spec", "Say hello.")

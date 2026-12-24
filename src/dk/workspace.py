@@ -15,7 +15,7 @@ from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 
-_SAFE = ("-c", "core.hooksPath=/dev/null")
+_SAFE = ("-c", "core.hooksPath=/dev/null", "-c", "core.quotePath=false")  # names as they are
 _AUTHOR = ("-c", "user.name=DevKit", "-c", "user.email=devkit@localhost")
 
 
@@ -96,9 +96,9 @@ class Workspace:
 
     def work(self, ticket: int) -> list[str]:
         """The files of the ticket's work that its copy holds now, saved or not."""
-        copy, raw = self._copy(ticket), ("-c", "core.quotePath=false")  # names as they are
-        old = self._must(copy, *raw, "diff", "--name-only", "--diff-filter=d", self._since(ticket))
-        new = self._must(copy, *raw, "ls-files", "--others", "--exclude-standard")
+        copy = self._copy(ticket)
+        old = self._must(copy, "diff", "--name-only", "--diff-filter=d", self._since(ticket))
+        new = self._must(copy, "ls-files", "--others", "--exclude-standard")
         return sorted({*old.splitlines(), *new.splitlines()})
 
     @contextmanager
