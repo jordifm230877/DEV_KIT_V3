@@ -36,7 +36,7 @@ export const tickets = (project) => [
 
 // The states of an epic, in order, and what each says. “Ready to close” stands over the last two.
 export const STATES = ["Proposed", "Preparing", "Building", "Closing", "Closed"];
-export const READY = "Ready to close";
+const READY = "Ready to close";
 const SAYS = {
   Proposed: "None of its tickets has been accepted yet.",
   Preparing: "Its first tickets are getting their behaviour tests.",

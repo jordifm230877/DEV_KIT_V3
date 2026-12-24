@@ -194,6 +194,7 @@ def test_what_was_written_of_a_scenario_that_is_gone_stops_nothing(
     site_of.data["p/1/ticket/251"] = ticket
     paper.look()
     paper.see("Her tender shares the berth", "Changed by you")
+    assert paper.eval("document.querySelector('.index [title]')") is None  # nothing is unsaved
     paper.click("Approve the behaviour tests")
     paper.see("as you say")
 

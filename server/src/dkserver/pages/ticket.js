@@ -70,7 +70,7 @@ const isAnswer = ({ at, what }, jobs) => jobs.some(({ answer, said, ended }) =>
 
 // What happened, a line each. A job is one line, at its end, in place of those that tell the
 // same; those of a job that nobody told the end of stay.
-export function storyOf(history, jobs) {
+function storyOf(history, jobs) {
   const all = history.map(([at, what]) => ({ at, what }));
   const own = all.filter((line, n) => !isOfJob(line, n, all, jobs) && !isAnswer(line, jobs));
   return [...jobs.map((job) => ({ at: job.ended, job })), ...own]

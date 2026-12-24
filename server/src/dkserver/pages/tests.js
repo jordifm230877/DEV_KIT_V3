@@ -1,7 +1,7 @@
 // The behaviour tests of a ticket, scenario by scenario. While they wait for the reader's
 // approval, the reader writes scenarios, changes those there are, and removes them saying why.
 import { h } from "./draw.js";
-import { formsOf, opener, place } from "./forms.js";
+import { opener, place } from "./forms.js";
 import { TEMPLATE, added, bare, blank, changed, flat, linesOf, read, removed, titleOf, wrong }
   from "./gherkin.js";
 import { part } from "./paper.js";
@@ -207,8 +207,8 @@ export function testsPart(at) {
   const numbers = new Map(some.map((each, n) => [each, n + 1]));
   const act = some.length > 0 ? h("span", null, count(some.length, "scenario"))
     : at.ticket.approval && h("p", { class: "error" }, NO_TESTS);
-  const open = formsOf(`${at.key}/tests`).length > 0;
+  const drawn = files.map((file) => testFile(at, file, numbers));
+  const open = drawn.some((one) => one.querySelector("[data-form]"));
   return part("Behaviour tests", { figure: some.length || "", open, act },
-    files.length ? files.map((file) => testFile(at, file, numbers))
-      : h("p", { class: "none" }, none(at.ticket)));
+    drawn.length ? drawn : h("p", { class: "none" }, none(at.ticket)));
 }

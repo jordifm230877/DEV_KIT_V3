@@ -65,7 +65,7 @@ const figure = (key, some, words) => h("td", { "class": "done", "data-state": "D
   some > 0 && unfolds(key, { "aria-label": words, title: words }, some));
 
 // The five states of an epic are columns too: named in the head, reached by a line in each row.
-export function track(epic) {
+function track(epic) {
   const { title, at } = stateOf(epic), ready = title !== STATES[at];
   const look = (n) => (n < at ? "past" : n === at && `here ${ready ? "ready" : ""}`);
   return h("span", { class: "track" }, STATES.slice(0, ready ? -1 : undefined).map((_, n) =>
