@@ -173,6 +173,20 @@ def test_the_reader_goes_on_from_the_scenario_that_changed(paper: Tab, site_of: 
     assert paper.focus == "Remove “Cancelling frees both berths”"
 
 
+def test_the_box_that_asks_why_is_in_sight_in_a_low_window(paper: Tab, site_of: Site) -> None:
+    """The scenario is taller than the window, and was brought in sight without it."""
+    steps = "".join(f"      And the skipper of boat {n} is told\n" for n in range(15))
+    text = BOATS.replace("      Then both berths are free\n", steps)
+    site_of.data["p/1/ticket/251"] = whole(SECOND, "Booking", tests=[feature(text)])
+    paper.resize(683, 325)  # a laptop's at twice the size
+    paper.go("#/p/1/ticket/251").see("3 scenarios")
+
+    paper.click("Remove “Cancelling frees both berths”")
+
+    box = f"{paper.box('Why do you remove it?')}.getBoundingClientRect()"
+    paper.wait(f"{box}.top >= 0 && {box}.bottom <= innerHeight", "the box in the window")
+
+
 def test_the_user_removes_a_scenario_and_says_why(paper: Tab, site_of: Site) -> None:
     paper.go("#/p/1/ticket/251").see("3 scenarios")
 

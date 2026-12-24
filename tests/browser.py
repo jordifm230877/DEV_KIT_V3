@@ -27,7 +27,7 @@ _START = """import fcntl, os, sys
 told, answers = (fcntl.fcntl(int(n), fcntl.F_DUPFD, 10) for n in sys.argv[1:3])
 os.dup2(told, 3), os.dup2(answers, 4)
 os.execvp(sys.argv[3], sys.argv[3:])"""
-_ALONE = ["--headless=new", "--disable-gpu", "--no-sandbox", "--no-first-run", "--hide-scrollbars"]
+_ALONE = ["--headless=new", "--disable-gpu", "--no-sandbox", "--no-first-run"]
 _KEYS = {
     "Enter": 13,
     "Escape": 27,
@@ -115,6 +115,7 @@ class Tab:
         self.resize(width, height)
         self.theme("light")
 
+        self.scrollbars(False)
     def _heard(self, event: dict[str, Any]) -> None:
         """What the page complains of, and what it still waits for or could not get. An answer
         that says no is the server's, not a fault."""
@@ -145,6 +146,15 @@ class Tab:
         self._ask("Emulation.setDeviceMetricsOverride", **size)
 
     def theme(self, name: str) -> None:
+    def scrollbars(self, shown: bool) -> None:
+        """Whether they are shown and take room, as on a computer with a mouse."""
+        self._ask("Emulation.setScrollbarsHidden", hidden=not shown)
+
+    def slow(self, wait: int) -> None:
+        """Have the server far away: this many milliseconds until each answer sets out."""
+        self.first(f"""{{ const ask = fetch; window.fetch = async (...what) => {{
+          await new Promise((go) => setTimeout(go, {wait})); return ask(...what); }}; }}""")
+
         """What the computer prefers, not what the reader chose on the page."""
         features = [{"name": "prefers-color-scheme", "value": name}]
         self._ask("Emulation.setEmulatedMedia", features=features)

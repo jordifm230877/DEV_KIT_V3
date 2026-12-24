@@ -754,3 +754,34 @@ def test_a_ticket_fits_a_phone(paper: Tab) -> None:
     assert paper.eval(f"{wide}.every((one) => one.scrollWidth <= one.clientWidth)")
     paper.click("Behaviour tests 3")
     paper.wait("document.activeElement.innerText === 'Behaviour tests'", "the part in sight")
+def test_a_ticket_that_fills_the_window_leaves_no_scrollbar_beside_it(paper: Tab) -> None:
+    paper.scrollbars(True)
+    paper.resize(950, 500)
+    paper.go("#/p/1").see("Second boat on one booking")
+    paper.eval("scrollTo(0, 200)")
+    assert paper.eval("document.documentElement.clientWidth < innerWidth"), "the page has its own"
+
+    paper.eval("location.hash = '#/p/1/ticket/251'")
+    paper.see("What was asked")
+
+    assert paper.eval("document.querySelector('dialog').offsetWidth === innerWidth")
+    paper.press("Escape")
+    paper.shut()
+    assert paper.eval("[scrollY, document.documentElement.clientWidth < innerWidth]") == [200, True]
+
+
+def test_the_scrollbar_of_a_low_window_moves_the_ticket_and_does_not_close_it(paper: Tab) -> None:
+    paper.scrollbars(True)
+    paper.resize(950, 430)
+    paper.go("#/p/1/ticket/251").see("What was asked")
+    dialog = "document.querySelector('dialog')"
+    x, y = paper.eval(f"[{dialog}.offsetWidth - 7, 400]")
+    seen = f"document.elementFromPoint({x}, {y}) === {dialog} && {dialog}.clientWidth < {x}"
+    assert paper.eval(seen), "it is the paper's own"
+
+    paper.press_at(x, y)
+
+    paper.wait("document.querySelector('dialog').scrollTop > 0", "the ticket further down")
+    assert paper.hash == "#/p/1/ticket/251"
+
+

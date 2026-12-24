@@ -99,7 +99,7 @@ function find(key) {
 
 // Takes the focus there and brings it in sight, with the whole scenario or form if it fits.
 function reveal(one) {
-  const room = one.closest(".pane, .sheet")?.clientHeight ?? innerHeight / 2;
+  const room = Math.min(one.closest(".pane, .sheet")?.clientHeight ?? innerHeight / 2, innerHeight);
   const boxes = [one.closest(".scenario"), one.closest("form")];
   one.focus({ preventScroll: true });
   (boxes.find((box) => box?.offsetHeight < room) || one).scrollIntoView({ block: "nearest" });
@@ -220,6 +220,9 @@ document.addEventListener("keydown", (event) => {
   else leave();
 });
 paper.addEventListener("close", () => { if (here().paper) leave(); }); // by the browser itself
-paper.addEventListener("mousedown", ({ target }) => { if (target === paper) leave(); });
+// A press beside the paper; one that fills the window has only its scrollbar there.
+paper.addEventListener("mousedown", ({ target }) => {
+  if (target === paper && !narrow.matches) leave();
+});
 
 begin(questions);
