@@ -82,6 +82,9 @@ function busy(node, boxes, is) {
   for (const box of boxes) box.readOnly = is;
 }
 
+// Where one goes on in a form that was refused: the first box with nothing in it.
+const goesOn = (boxes) => boxes.find((box) => !box.value.trim()) || boxes[0];
+
 // Sends what is written. The form ends when that is done, and stays with the reason when it was
 // refused.
 async function send(key, node, boxes, save) {
@@ -96,7 +99,7 @@ async function send(key, node, boxes, save) {
     now.focus ||= key;
   } catch (problem) {
     error.textContent = problem.message;
-    if (!now.focus && !wentOn(node)) (boxes.find((box) => !box.value.trim()) || boxes[0])?.focus();
+    if (!now.focus && !wentOn(node)) goesOn(boxes)?.focus();
   }
   if (wentOn(node)) now.focus = "";
   busy(node, boxes, false);

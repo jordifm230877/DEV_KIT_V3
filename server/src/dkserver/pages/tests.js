@@ -167,18 +167,22 @@ function goneScenario(at, name, { one, mark, lines }, key) {
     h("p", null, "Removed by you: ", mark.why), steps(lines.slice(one.from, one.to)));
 }
 
+const acts = (at, name, each, key) => [
+  opener("Change", `${key}/change`, () => changes(at, name, each), `“${each.one.title}”`),
+  opener("Remove", `${key}/remove`, () => removes(at, name, each), `“${each.one.title}”`)];
+
+const headed = ({ one, mark }, number, inside) => h("header", null,
+  h("h5", null, h("span", null, number), " ", one.title),
+  mark && h("span", { class: "tag" }, MINE[mark.did]), inside);
+
 function scenario(at, name, each, number, twins) {
-  const { one, mark, lines } = each, key = `${at.key}/tests/${name}/${one.title}`;
+  const { one, lines } = each, key = `${at.key}/tests/${name}/${one.title}`;
   if (gone(each)) return goneScenario(at, name, each, key);
   const changing = place(`${key}/change`), removing = place(`${key}/remove`);
-  const called = `“${one.title}”`;
+  const free = at.ticket.approval && !changing && !removing;
   return h("article", { class: "scenario" },
-    h("header", null, h("h5", null, h("span", null, number), " ", one.title),
-      mark && h("span", { class: "tag" }, MINE[mark.did]),
-      at.ticket.approval && !twins && !changing && !removing && [
-        opener("Change", `${key}/change`, () => changes(at, name, each), called),
-        opener("Remove", `${key}/remove`, () => removes(at, name, each), called)]),
-    at.ticket.approval && twins && h("p", { class: "none" }, TWINS),
+    headed(each, number, free && !twins && acts(at, name, each, key)),
+    free && twins && h("p", { class: "none" }, TWINS),
     changing || steps(lines.slice(one.from, one.to)), removing);
 }
 

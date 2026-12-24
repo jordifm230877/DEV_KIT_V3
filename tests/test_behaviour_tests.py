@@ -226,38 +226,32 @@ def test_a_ticket_that_is_still_being_worked_on_cannot_be_sent_back(project: Pro
     assert "#1 is not stopped" in project.refused("reject", "1", "--note", "no")
 
 
-def test_the_test_writer_is_told_to_use_the_projects_own_folder(project: Project) -> None:
+def told_the_tester(project: Project) -> str:
+    """What the test-writer of a first ticket was told; it writes one scenario."""
     tester = "pathlib.Path(sys.argv[0]).with_name('brief.txt').write_text(prompt)\n" + TESTER
     project.configure(coder=HELLO, tester=tester)
     project.dk("add", "Greet", "--spec", "Say hello.")
-
     project.dk("run")
+    return (project.root.parent / "tools" / "brief.txt").read_text()
 
-    brief = (project.root.parent / "tools" / "brief.txt").read_text()
+
+def test_the_test_writer_is_told_to_use_the_projects_own_folder(project: Project) -> None:
+    brief = told_the_tester(project)
+
     assert "where this project keeps them" in brief and "AGENTS.md" in brief
 
 
 def test_the_test_writer_is_told_that_scenarios_must_stay_true(project: Project) -> None:
-    tester = "pathlib.Path(sys.argv[0]).with_name('brief.txt').write_text(prompt)\n" + TESTER
-    project.configure(coder=HELLO, tester=tester)
-    project.dk("add", "Greet", "--spec", "Say hello.")
+    brief = told_the_tester(project)
 
-    project.dk("run")
-
-    brief = (project.root.parent / "tools" / "brief.txt").read_text()
     assert "stay true" in brief and "later tickets" in brief
 
 
 def test_the_test_writer_is_told_what_would_stop_the_ticket_later(project: Project) -> None:
     """One approved scenario ran the whole suite from inside it, twice, and no check could
     end in time; another could not be read, a line of its text starting with `Scenarios`."""
-    tester = "pathlib.Path(sys.argv[0]).with_name('brief.txt').write_text(prompt)\n" + TESTER
-    project.configure(coder=HELLO, tester=tester)
-    project.dk("add", "Greet", "--spec", "Say hello.")
+    brief = told_the_tester(project)
 
-    project.dk("run")
-
-    brief = (project.root.parent / "tools" / "brief.txt").read_text()
     assert "No scenario may need the project's whole test suite run" in brief
     assert "No line of free text starts with a Gherkin keyword" in brief
     assert len(brief.split()) < 200
@@ -266,13 +260,8 @@ def test_the_test_writer_is_told_what_would_stop_the_ticket_later(project: Proje
 def test_the_test_writer_is_told_not_to_repeat_what_is_already_checked(project: Project) -> None:
     """Of some 180 scenarios in a real trial, fifty or more checked what another already
     did, most of them rows of limit values, each starting a test server."""
-    tester = "pathlib.Path(sys.argv[0]).with_name('brief.txt').write_text(prompt)\n" + TESTER
-    project.configure(coder=HELLO, tester=tester)
-    project.dk("add", "Greet", "--spec", "Say hello.")
+    brief = told_the_tester(project)
 
-    project.dk("run")
-
-    brief = (project.root.parent / "tools" / "brief.txt").read_text()
     assert "write none for what one already checks" in brief
     # Told only to write scenarios, it wrote some for upkeep no user sees; all were refused.
     assert "none when no user of the product would see the change" in brief
@@ -283,11 +272,7 @@ def test_the_test_writer_is_told_not_to_repeat_what_is_already_checked(project: 
 def test_a_test_writer_asked_again_is_told_its_earlier_scenarios_are_its_to_rewrite(
     project: Project,
 ) -> None:
-    tester = "pathlib.Path(sys.argv[0]).with_name('brief.txt').write_text(prompt)\n" + TESTER
-    project.configure(coder=HELLO, tester=tester)
-    project.dk("add", "Greet", "--spec", "Say hello.")
-    project.dk("run")
-    first = (project.root.parent / "tools" / "brief.txt").read_text()
+    first = told_the_tester(project)
 
     project.dk("reject", "1", "--note", "it should say good morning")
     project.dk("run")
