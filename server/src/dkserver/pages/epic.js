@@ -114,11 +114,10 @@ export function epicPaper(project, name, epic) {
     const whole = "Proposals without an epic, audits and whatever else is of the whole project.";
     return [head(trail, "In no epic", null, whole), sheet(...looseParts(project, epic), facts)];
   }
-  const { title, says, at } = stateOf(epic), names = STATES;
+  const { title, says, at } = stateOf(epic);
   const also = epic.writing.length > 0 ? ` ${capital(listed(epic.writing.map(writing)))}.` : "";
   return [
-    head([...trail, "Epic"], epic.name, route(names, at, ""),
-      `${title === names[at] ? "" : `${title}. `}${says}${also}`),
+    head([...trail, "Epic"], epic.name, route(STATES.with(at, title), at, ""), says + also),
     sheet([aboutPart(project, epic, `${project.id}/epic/${name}/edit`)],
       [ticketsPart(project, epic)], facts),
     !epic.closed && trusting(project, epic)];

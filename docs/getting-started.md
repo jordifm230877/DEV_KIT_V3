@@ -705,10 +705,10 @@ looks. A project that keeps its tickets in its folder has no page.
   once its behaviour tests are ready. A note can be added until it ends, and whoever works on
   it next reads it.
 - *An epic* opens the same way, and there you can change its name and description and trust
-  it. Once closed it no longer changes; until its documentation and its lessons are written
-  it stays on the board and says so.
+  it. It is closed with `dk close` (section 5). Once closed it no longer changes; until its
+  documentation and its lessons are written it stays on the board and says so.
 - *Lessons* has those of the projects you see, with the tickets they come from and how many
-  tickets each was given to.
+  tickets each was given to. There you can write one, change it or remove it.
 
 The page has what each computer sent it. A ticket's behaviour tests arrive when they are
 written. While `dk run`, `dk talk` or `dk night` goes on, the computer sends every few

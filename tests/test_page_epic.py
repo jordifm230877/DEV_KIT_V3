@@ -46,6 +46,15 @@ def test_an_epic_opens_over_the_board_and_says_all_of_itself(page: Tab) -> None:
     assert page.eval(states) == ["Approve", "Code", "Done"]
 
 
+def test_an_epic_with_nothing_left_to_do_says_how_it_is_closed(page: Tab, site_of: Site) -> None:
+    site_of.data["p/1/epic/Booking"] = paper(epic("Booking", ticket(1, "Berths", "done")))
+
+    page.go("#/p/1/epic/Booking").see("Nothing in it is left to do.", "dk close")
+
+    here = "document.querySelector('.route [aria-current=step]').innerText"
+    assert page.eval(here) == "Ready to close"
+
+
 def test_its_tickets_lead_to_their_papers_and_back(page: Tab, site_of: Site) -> None:
     from invented import SEARCH, whole
 

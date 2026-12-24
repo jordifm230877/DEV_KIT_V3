@@ -42,7 +42,7 @@ const SAYS = {
   Preparing: "Its first tickets are getting their behaviour tests.",
   Building: "Its tickets are being built.",
   Closing: "The project’s whole test suite is run; the epic closes once it passes.",
-  [READY]: "Nothing in it is left to do; nobody has closed it yet.",
+  [READY]: "Nothing in it is left to do. Close it with “dk close”, or tell the Principal.",
   Closed: "Complete. It takes no more tickets.",
 };
 
