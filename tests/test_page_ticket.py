@@ -53,6 +53,23 @@ def test_a_ticket_opens_over_the_board_and_closes_back_to_it(paper: Tab) -> None
     assert paper.eval("document.activeElement.innerText") == "Second boat on one booking"
 
 
+def test_the_window_is_named_after_what_is_read_in_it(paper: Tab, site_of: Site) -> None:
+    site_of.data["p/1/doc/docs/berths.md"] = {"path": "docs/berths.md", "text": "# Berths"}
+    site_of.data["lessons"] = {"projects": {}}
+
+    paper.go().click("Second boat on one booking")
+    paper.see("What was asked")
+    assert paper.title == "(2) Second boat on one booking – harbor-bookings"
+
+    paper.press("Escape")
+    paper.shut()
+    assert paper.title == "(2) DevKit"
+    paper.go("#/p/1/doc/docs/berths.md").see("docs/berths.md")
+    assert paper.title == "(2) berths.md – harbor-bookings"
+    paper.go("#/lessons").see("0 lessons")
+    assert paper.title == "(2) Lessons – DevKit"
+
+
 def test_a_ticket_opens_over_whatever_page_it_was_pressed_on(paper: Tab) -> None:
     paper.go("#/p/1").see("Booking")
     paper.click("Leaving before the last night")

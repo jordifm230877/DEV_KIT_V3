@@ -84,7 +84,8 @@ export const bar = (projects, inside, page) => h("header", { id: "bar" },
   projects && h("button", { "class": "boxed", "data-key": "lock", onclick: () => unlock("") },
     "Lock"));
 
-export const titleOf = (inside, projects) => {
+// The window's, by which its tab is found among others: `what` is read there, if not the board.
+export const titleOf = (projects, inside, what) => {
   const waits = waitingIn(inside ? [inside] : projects);
-  return `${waits ? `(${waits}) ` : ""}${inside ? inside.name : "DevKit"}`;
+  return `${waits ? `(${waits}) ` : ""}${what && `${what} – `}${inside ? inside.name : "DevKit"}`;
 };

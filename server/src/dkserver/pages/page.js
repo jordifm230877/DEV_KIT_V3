@@ -51,6 +51,10 @@ function lock() {
     h("div", { "data-form": "code" }));
 }
 
+const NAMES = { lessons: "Lessons", docs: "Documentation", audits: "Audits" };
+const nameOf = ({ page: name, of }) =>
+  NAMES[name] || (name === "job" ? `Job ${of}` : of.split("/").at(-1));
+
 const saying = (...words) => h("div", { class: "text" }, h("p", { class: "lead" }, words));
 
 const overview = (projects, shown, inside) => answered(NUMBERS) && [
@@ -104,6 +108,7 @@ function reveal(one) {
 // ---- Drawing.
 let pressed = "", was = null; // what was pressed to open the paper, and the page last drawn
 const page = () => document.getElementById("page");
+const titled = () => document.getElementById("paper-title");
 
 // With what is left goes what was asked and said there, and each form nobody wrote in.
 function forget(left) {
@@ -133,7 +138,7 @@ function drawPaper(at, projects) {
   seat(paper);
   if (!paper.open) paper.showModal();
   if (!same) {
-    (find("reads") || document.getElementById("paper-title")).focus({ preventScroll: true });
+    (find("reads") || titled()).focus({ preventScroll: true });
   }
 }
 
@@ -163,7 +168,6 @@ function drawPage(at) {
   }
   const { projects } = data, inside = projects.find(({ id }) => id === at.project);
   putBar(projects, inside, at.page);
-  document.title = titleOf(inside, projects);
   if (at.behind !== was) forget(page());
   const main = under(at, projects, inside);
   if (!main) return; // what was there stays until the next is known
@@ -171,6 +175,8 @@ function drawPage(at) {
   arrive(at);
   if (at.paper) drawPaper(at, projects);
   else closePaper();
+  const of = projects.find(({ id }) => id === (paper.open ? at.on : at.project));
+  document.title = titleOf(projects, of, paper.open ? titled().innerText : nameOf(at));
 }
 
 function drawLocked() {
