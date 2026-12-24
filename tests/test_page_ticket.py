@@ -3,6 +3,7 @@ what the user decides. Every test presses and types as a reader does."""
 
 from __future__ import annotations
 
+import json
 import time
 
 import pytest
@@ -670,8 +671,9 @@ def test_a_decision_pressed_again_before_the_page_has_its_news_is_sent_once(
     paper.slow(300)
     approved = SECOND | {"step": "code", "kind": "queued"}
     site_of.does = lambda order: site_of.data.update({"p/1/ticket/251": whole(approved, "Booking")})
-    paper.go("#/p/1/ticket/251").see("Approve the behaviour tests")
-    x, y = paper.middle("document.querySelector('.foot .main')")
+    approve = paper.pressable("Approve the behaviour tests")
+    paper.go("#/p/1/ticket/251").wait(approve, "the approval")
+    x, y = paper.middle(approve)
 
     paper.press_at(x, y)
     site_of.asked()
@@ -876,6 +878,74 @@ def test_a_decision_on_its_way_is_seen_to_be_and_is_not_sent_twice(
 
     assert len(site_of.orders) == 1
     assert not paper.eval("document.querySelector('.foot[aria-busy]')")
+
+
+# ---- Two quick presses, the second of which lands on what the first one put there.
+RESTS = "* { animation-duration: 1h !important; }"  # that half second, for as long as it takes
+
+
+def styled(paper: Tab, rules: str) -> None:
+    """Have the page follow these rules beside its own."""
+    paper.eval(
+        "(() => { const more = new CSSStyleSheet(); document.adoptedStyleSheets = [more];"
+        f" more.replaceSync({json.dumps(rules)}); }})()"
+    )
+
+
+def test_the_second_press_on_a_ticket_decides_nothing_in_its_paper(
+    paper: Tab, site_of: Site
+) -> None:
+    accept = paper.pressable("Accept without behaviour tests")
+    paper.go("#/p/1/ticket/255").wait(accept, "the decision")
+    x, y = paper.middle(accept)
+    paper.press("Escape")
+    paper.shut()
+    there = f".ticket.proposed {{ position: fixed; left: {x - 9}px; top: {y - 9}px; }}"
+    styled(paper, RESTS + there)
+
+    paper.press_at(x, y)
+    paper.see("Accept without behaviour tests")
+    paper.press_at(x, y)
+
+    assert site_of.orders == [] and paper.hash == "#/p/1/ticket/255"
+    styled(paper, "")
+    paper.click("Accept without behaviour tests")
+    assert site_of.asked()[0]["do"] == "approve", "it can be pressed after that"
+
+
+def test_what_can_be_pressed_stays_so_when_the_paper_is_drawn_anew(
+    paper: Tab, site_of: Site
+) -> None:
+    accept = paper.pressable("Accept without behaviour tests")
+    paper.go("#/p/1/ticket/255").wait(accept, "the decision")
+
+    note = {"by": "the user", "at": "", "text": "Two boats at most."}
+    site_of.data["p/1/ticket/255"]["notes"] = [note]
+    paper.look()
+    paper.see("Two boats at most.")
+
+    assert paper.eval(f"Boolean({accept})")
+
+
+@pytest.mark.parametrize("width", [390, 950])
+def test_the_second_press_on_the_cross_does_not_lock_the_page(paper: Tab, width: int) -> None:
+    """In a window that the paper fills, Lock is right under its cross."""
+    paper.resize(width, 844)
+    paper.go("#/p/1/ticket/251").see("What was asked")
+    styled(paper, RESTS)
+    x, y = paper.middle("document.querySelector('dialog .close')")
+
+    paper.press_at(x, y)
+    paper.shut()
+    where = "document.querySelector('[data-key=lock]').getBoundingClientRect()"
+    left, top, right, bottom = paper.eval(
+        f"(({{ left, top, right, bottom }}) => [left, top, right, bottom])({where})"
+    )
+    assert left < x < right and top < y < bottom, "Lock is there"
+    paper.press_at(x, y)
+
+    paper.see("Second boat on one booking")
+    assert paper.eval("localStorage.getItem('code')"), "the browser still knows the code"
 
 
 def test_a_question_on_a_phone_leaves_room_to_read_the_ticket(paper: Tab, site_of: Site) -> None:

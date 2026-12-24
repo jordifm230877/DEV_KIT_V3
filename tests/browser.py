@@ -236,6 +236,9 @@ class Tab:
         return f"{_FIND}({json.dumps(words)}, {nth})"
 
     def has(self, words: str) -> bool:
+        """Whether something can be pressed that goes by these words, once it is there to press:
+        what has just appeared rests at first."""
+        self.wait("!document.getAnimations().length", "an end to what moves")
         return bool(self.eval(f"Boolean({self.pressable(words)})"))
 
     def click(self, words: str, nth: int = 0) -> None:
