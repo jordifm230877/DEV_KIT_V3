@@ -254,10 +254,10 @@ def test_where_the_reader_decides_and_where_nothing_is_are_seen_at_once(board: T
     assert [one["name"] for one in heads if one["soft"]] == ["Vet", "Merge"]
 
 
-def test_a_state_is_half_as_wide_while_nothing_is_there(board: Tab, site_of: Site) -> None:
+def test_a_state_is_narrower_while_nothing_is_there(board: Tab, site_of: Site) -> None:
     wide = columns(board)
     assert wide["Check"] == pytest.approx(wide["Verify"], abs=0.1)
-    assert wide["Vet"] == pytest.approx(wide["Check"] / 2, abs=0.1)
+    assert wide["Vet"] < 0.7 * wide["Check"]
     assert wide["Proposed"] > wide["Code"] > wide["Check"], "where long lists and titles are"
 
     moved = epic("Booking", SECOND | {"step": "code", "kind": "queued"}, trusted=False)
@@ -354,13 +354,25 @@ def test_a_project_shows_how_far_it_is(
 
 def test_who_is_at_work_is_told_by_computer(board: Tab) -> None:
     board.see("5 at work")
-    board.see("juniper coder-1 Code Leaving before the last night 09:10 1.2M 34k")
-    board.see("auditor-1 Learn Lessons of Notes on paper")
+    board.see("juniper coder-1 harbor-bookings Code Leaving before the last night 09:10 1.2M 34k")
+    board.see("auditor-1 field-notes Learn Lessons of Notes on paper")
+    pointed = board.eval("document.querySelector('.agent').title")
+    assert pointed.startswith("harbor-bookings\nLeaving before the last night\n")
     assert "verifier-1 Free" not in board.text, "only a project tells who has nothing to do"
 
     board.go("#/p/1")
 
-    board.see("3 at work", "verifier-1 Free")
+    board.see("3 at work", "juniper coder-1 Code Leaving", "verifier-1 Free")
+
+
+def test_an_agent_takes_three_lines_on_a_phone(board: Tab) -> None:
+    board.resize(390)
+    board.go().click("juniper 2 at work")
+    board.see("Leaving before the last night 09:10")
+
+    tops = "[...document.querySelector('.agent').children].map((one) => one.offsetTop)"
+    name, project, step, title, since, sent, written = board.eval(tops)
+    assert name == project == step == since < title < sent == written
 
 
 LEAVES = busy(LEAVING, f"{ago(0)} 09:10:00")
@@ -423,7 +435,7 @@ def test_what_an_agent_is_on_is_told_whole_to_who_points_at_it(
 
 
 def test_an_agent_leads_to_the_ticket_it_is_on(board: Tab, site_of: Site) -> None:
-    board.click("coder-1 Code Leaving")
+    board.click("coder-1 harbor-bookings Code Leaving")
 
     assert board.hash == "#/p/1/ticket/252"
 

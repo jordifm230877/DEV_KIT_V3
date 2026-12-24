@@ -152,6 +152,9 @@ button {
   display: grid; grid-template-columns: auto auto auto minmax(0, 1fr) auto auto auto;
   column-gap: 10px; align-content: start; font-size: 13.5px;
 }
+.now.several {
+  grid-template-columns: auto auto fit-content(160px) auto minmax(0, 1fr) auto auto auto;
+}
 .now :is(header, .computer, ul, li, .agent) {
   display: grid; grid-column: 1 / -1; grid-template-columns: subgrid;
 }
@@ -164,4 +167,5 @@ button {
 .agent { line-height: 21px; white-space: nowrap; }
 li + li > .agent { border-top: 1px solid var(--hair); }
 .agent b { font-weight: 500; }
+.agent .of { overflow: hidden; text-overflow: ellipsis; }
 .agent .doing, .agent .figure, .free { color: var(--soft); }

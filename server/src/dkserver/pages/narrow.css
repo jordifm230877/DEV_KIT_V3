@@ -108,7 +108,7 @@
   .now h3 button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; }
   .now h3 span { margin-left: auto; color: var(--soft); font-weight: 400; }
   .now [aria-expanded="false"] .mark { transform: rotate(-90deg); }
-  .agent {
+  .now .agent {
     display: flex; flex-wrap: wrap; gap: 0 10px; padding: 5px 0 5px 20px; line-height: 18px;
   }
   .now li:first-child .agent { border-top: 1px solid var(--hair); }

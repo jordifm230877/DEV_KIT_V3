@@ -8,18 +8,20 @@ export const small = matchMedia("(max-width: 599px)");
 
 const spent = (tokens) => (tokens ? short(tokens) : "");
 
-function busyLine(id, one) {
+// `of` is the name of its project where the page shows several: each has a coder of that name.
+function busyLine({ id, one, of }) {
   const since = lately(begun(one.since)), [sent, written] = one.spent.map(spent);
-  const used = sent && `\nTokens: ${sent} in, ${written || 0} out`;
+  const used = sent && `Tokens: ${sent} in, ${written || 0} out`;
   const href = to.ticket(id, one.ticket);
   return h("li", null, h("a", { "class": "agent", href, "data-key": `now/${one.computer}/${href}`,
-    title: `${one.title}\nSince ${since}${used}` },
-  h("b", null, one.name), h("span", { class: "doing" }, capital(one.step)),
+    title: [of, one.title, `Since ${since}`, used].filter(Boolean).join("\n") },
+  h("b", null, one.name), of && h("span", { class: "of" }, of),
+  h("span", { class: "doing" }, capital(one.step)),
   h("span", { class: "cut" }, one.title), h("time", { class: "figure" }, since),
   h("span", { class: "figure in" }, sent), h("span", { class: "figure out" }, written)));
 }
 
-const freeLine = ({ name }) =>
+const freeLine = ({ one: { name } }) =>
   h("li", null, h("p", { class: "agent free" }, h("b", null, name), " Free"));
 
 // On a phone a computer is one line, which opens.
@@ -32,16 +34,18 @@ function computerOf(name, lines) {
     h("h3", null, !small.matches ? name
       : h("button", unfolds, mark("fold"), name, h("span", null, says))),
     (open || !small.matches) && h("ul", null,
-      lines.map(({ id, one }) => (one.ticket ? busyLine(id, one) : freeLine(one)))));
+      lines.map((line) => (line.one.ticket ? busyLine(line) : freeLine(line)))));
 }
 
 export function team(shown, inside) {
-  const all = shown.flatMap(({ id, agents }) => agents.map((one) => ({ id, one })));
+  const several = shown.length > 1;
+  const all = shown.flatMap(({ id, name, agents }) =>
+    agents.map((one) => ({ id, one, of: several && name })));
   const busy = all.filter(({ one }) => one.ticket), lines = inside ? all : busy;
   const says = busy.length ? `${busy.length} at work`
     : inside && !all.length ? "No computer works on it" : "Nobody is at work";
   const computers = [...new Set(lines.map(({ one }) => one.computer))];
-  return h("section", { "class": "now", "aria-label": "Working now" },
+  return h("section", { "class": `now ${several ? "several" : ""}`, "aria-label": "Working now" },
     h("header", null, h("h2", null, says), busy.length > 0
       && ["since", "tokens in", "out"].map((name) => h("span", { class: "figure" }, name))),
     computers.map((name) => computerOf(name, lines.filter(({ one }) => one.computer === name))));
