@@ -649,6 +649,20 @@ def test_the_names_of_many_projects_can_all_be_read(tab: Tab, site_of: Site, wid
     tab.wait(f"{head} === {under}", "the head of the board right under the bar")
 
 
+@pytest.mark.parametrize("width", [1000, 1200])
+def test_each_column_has_room_for_its_name(board: Tab, width: int) -> None:
+    """“verifier” was cut where the shade of the next column begins."""
+    board.resize(width)
+    board.go().see("Second boat on one booking")
+
+    over = """[...document.querySelectorAll('.board thead small')].filter((words) => {
+      const all = document.createRange();
+      all.selectNodeContents(words);
+      const [ends, cell] = [all, words.closest('th')].map((one) => one.getBoundingClientRect());
+      return ends.right > cell.right; }).map((words) => words.closest('th').innerText)"""
+    assert board.eval(over) == []
+
+
 def test_what_a_ticket_says_stays_in_its_column(tab: Tab, site_of: Site) -> None:
     long = ("build-server-with-a-long-name", "verifier-1")
     busy = [ticket(n, "Berths", step, on=long) for n, step in enumerate(("vet", "check", "verify"))]

@@ -13,7 +13,7 @@ const YOURS = ["proposed", "approve"]; // the columns where the reader decides
 const SHARES = { proposed: 6, specify: 3.5, approve: 4, code: 5 };
 const FIRST = ["yours", "stopped", "working", "proposed", "queued", "paused", "held"];
 
-// A state is as wide as its part in the work asks, and gives half of that away while it is
+// A state is as wide as its part in the work asks, and gives a third of that away while it is
 // empty. It opens when a ticket comes to it but closes only when other projects are shown: the
 // columns hold still under the reader's eyes.
 let seen = "", used = new Set();
@@ -21,7 +21,7 @@ function widths(shown) {
   const these = shown.map((one) => one.id).join();
   if (these !== seen) [seen, used] = [these, new Set()];
   shown.flatMap(tickets).forEach(({ ticket }) => used.add(column(ticket)));
-  const share = ({ name }) => (SHARES[name] || 3) / (used.has(name) ? 1 : 2);
+  const share = ({ name }) => (SHARES[name] || 3) / (used.has(name) ? 1 : 1.5);
   return STEPS.map((step) => `minmax(0, ${share(step)}fr)`).join(" ");
 }
 
