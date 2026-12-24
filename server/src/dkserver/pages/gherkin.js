@@ -29,10 +29,10 @@ function startOf(lines, head) {
   return from;
 }
 
-// Where it ends, before the `next` one: after its last words.
-function endOf(lines, head, next) {
+// Where it ends, before the `next` one: after its last words, which are at least the heading.
+function endOf(lines, next) {
   let to = next;
-  while (to > head + 1 && blank(lines[to - 1])) to -= 1;
+  while (blank(lines[to - 1])) to -= 1;
   return to;
 }
 
@@ -44,7 +44,7 @@ function partsOf(lines) {
     if (word) parts.push({ word, title: plain(name), from: startOf(lines, n), head: n });
   });
   parts.forEach((part, n) => {
-    part.to = endOf(lines, part.head, parts[n + 1]?.from ?? lines.length);
+    part.to = endOf(lines, parts[n + 1]?.from ?? lines.length);
   });
   return parts;
 }
@@ -101,7 +101,7 @@ export function added(file, group, at, text, close = false) {
     : `${heading ? lead(file.lines[heading.head]) : ""}  `;
   const after = file.lines.slice(at), apart = close ? [] : [""];
   return joined([...file.lines.slice(0, at), ...apart, ...set(text, space),
-    ...(after.length > 0 && !blank(after[0]) ? apart : []), ...after]);
+    ...(blank(after[0] || "") ? [] : apart), ...after]);
 }
 
 // What a file says when none of its scenarios is left: where the reader's first one goes.
