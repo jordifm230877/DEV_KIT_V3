@@ -124,7 +124,7 @@ button {
 
 /* The band: what was merged and spent, and who is working, on one pitch of 22 pixels */
 .band {
-  display: grid; grid-template-columns: minmax(0, 37fr) minmax(0, 50fr); gap: 20px 28px;
+  display: grid; grid-template-columns: minmax(min-content, 37fr) minmax(0, 50fr); gap: 20px 28px;
   padding: 14px var(--side) 26px;
 }
 .band h2 { font-weight: 600; font-size: 16px; line-height: 20px; }

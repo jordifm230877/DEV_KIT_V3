@@ -46,6 +46,19 @@ def test_the_numbers_of_all_projects_are_added_up(page: Tab) -> None:
     assert line(page) == "Today 4 2M 7k"
 
 
+def test_the_numbers_leave_room_for_who_is_at_work(page: Tab, site_of: Site) -> None:
+    """In the narrowest window that has the two side by side, with figures of a real month."""
+    site_of.data["numbers"] = {
+        "projects": {"1": [[ago(n), 1226, 136_000_000, 106_000_000] for n in range(40)]}
+    }
+    page.resize(1200)
+    page.go().see("Merged and spent")
+
+    left = "document.querySelector('.now').getBoundingClientRect().left"
+    right = "document.querySelector('.numbers table').getBoundingClientRect().right"
+    assert page.eval(f"{left} - {right}") >= 20
+
+
 def test_a_week_a_month_and_a_year_count_from_their_first_day(page: Tab, site_of: Site) -> None:
     today = date.today()
     begins = [
