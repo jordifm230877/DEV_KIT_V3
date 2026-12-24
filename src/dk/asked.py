@@ -1,0 +1,90 @@
+"""What the user asks for from the page: each order by its name and with what it needs, carried
+out as the command of that name would.
+
+A composer: it hands each order to the piece that knows how. It starts nothing.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from dk import behaviour, epics, orders, writing
+from dk.tickets import Tickets
+
+
+@dataclass(frozen=True)
+class _Order:
+    """An order as it came from a browser; each part is asked for as what it must be."""
+
+    parts: dict[object, object]
+
+    def text(self, part: str, needed: str = "") -> str:
+        """What a part says; `needed` is what is answered when it says nothing."""
+        said = str(self.parts.get(part) or "").strip()
+        if needed and not said:
+            raise LookupError(needed)
+        return said
+
+    def line(self, part: str, needed: str = "") -> str:
+        """What a part says, all in one line."""
+        return " ".join(self.text(part, needed).split())
+
+    def yes(self, part: str) -> bool:
+        return self.parts.get(part) is not False
+
+    @property
+    def ticket(self) -> int:
+        number = self.parts.get("ticket")
+        if not isinstance(number, int):
+            raise LookupError("say which ticket, by its number")
+        return number
+
+
+def _scenario(tickets: Tickets, order: _Order) -> None:
+    """The text of the file comes as it is to be, to its last space."""
+    title = order.line("title")
+    done = behaviour.Done(order.text("did"), title, order.line("name") or title, order.line("why"))
+    text = str(order.parts.get("text") or "")
+    behaviour.change(tickets, order.ticket, order.text("file"), text, done)
+
+
+_NO_WORDS = "a ticket needs a title and a description"
+_ORDERS: dict[object, Callable[[Tickets, _Order], None]] = {
+    "approve": lambda tickets, order: orders.decide(
+        tickets, order.ticket, True, "", order.yes("tests")
+    ),
+    "reject": lambda tickets, order: orders.decide(
+        tickets, order.ticket, False, order.text("note", "say what must change")
+    ),
+    "retry": lambda tickets, order: orders.retry(tickets, order.ticket, order.text("note")),
+    "cancel": lambda tickets, order: orders.leave(tickets, order.ticket),
+    "pause": lambda tickets, order: orders.leave(tickets, order.ticket, pause=True),
+    "note": lambda tickets, order: orders.note(
+        tickets, order.ticket, order.text("note", "the note is empty")
+    ),
+    "edit": lambda tickets, order: writing.reword(
+        tickets, order.ticket, order.line("title", _NO_WORDS), order.text("spec", _NO_WORDS)
+    ),
+    "move": lambda tickets, order: writing.move(tickets, order.ticket, order.text("epic"), True),
+    "scenario": _scenario,
+    "trust": lambda tickets, order: epics.trust(
+        tickets, order.text("epic", "say which epic"), order.yes("given")
+    ),
+    "describe": lambda tickets, order: epics.reword(
+        tickets, order.text("epic"), order.line("name", "an epic needs a name"), order.text("spec")
+    ),
+}
+
+
+def carried_out(tickets: Tickets, order: object) -> str:
+    """Carry out what the user asked for. Returns what the command prints; LookupError for
+    what cannot be done."""
+    parts = order if isinstance(order, dict) else {}
+    if parts.get("do") not in _ORDERS:
+        raise LookupError(f"the page cannot ask for {parts.get('do')}")
+    with contextlib.redirect_stdout(io.StringIO()) as printed:
+        _ORDERS[parts["do"]](tickets, _Order(parts))
+    return printed.getvalue().strip()

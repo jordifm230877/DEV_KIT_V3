@@ -11,7 +11,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from dk import agents, audits, briefs, checks, documents, lessons, shown, spent, triage
+from dk import agents, audits, behaviour, briefs, checks, documents, lessons, shown, spent, triage
 from dk.config import PRINCIPAL as PRINCIPAL
 from dk.config import Agent, Config
 from dk.learning import Learning
@@ -19,7 +19,6 @@ from dk.process import DONE, PROCESS, Failed, Lost, Outcome, Passed, Position, S
 from dk.tickets import Asking, Ticket, Tickets
 from dk.workspace import Workspace
 
-BEHAVIOUR_TESTS = "*.feature"
 FORUM = "team_forum"  # where the Principal's look at stopped tickets is shown
 _SENT_BACK = "rejected the work: "  # how a ticket's history says its work was sent back
 
@@ -230,18 +229,19 @@ class Jobs:
         return trouble or Passed()
 
     def specify(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:
+        if ticket.protected:  # sent back, maybe with changes of the user's own
+            behaviour.take_in(self.tickets, self.workspace, ticket.id)
+            ticket = self.tickets.get(ticket.id)
         note = self._fresh(ticket, position.note)
         about = (ticket.id, ticket.title, ticket.spec, note, sorted(ticket.protected))
         brief = briefs.tester(*about, self.learning.given(ticket, agent.role))
         outcome = self._produce(agent, brief, ticket, note=note)
         if not isinstance(outcome, Passed):
             return outcome
-        tests = self.workspace.fingerprints(ticket.id, BEHAVIOUR_TESTS)
-        if not tests:  # nothing a user would see: the ticket goes on as one that takes none
+        if not behaviour.keep(self.tickets, self.workspace, ticket.id):
+            # nothing a user would see: the ticket goes on as one that takes none
             self.tickets.untested(ticket.id)
             self.tickets.record(ticket.id, f"no behaviour tests: {agent.name} found none to write")
-        texts = {name: self.workspace.text(ticket.id, name) for name in tests}
-        self.tickets.protect(ticket.id, tests, texts)
         return Passed()
 
     def code(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:

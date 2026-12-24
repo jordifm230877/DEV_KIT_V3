@@ -11,7 +11,7 @@ from collections.abc import Collection, Iterator, Sequence
 from functools import partial
 from pathlib import Path
 
-from dk import config, paint, process, quality, spent
+from dk import behaviour, config, paint, process, quality, spent
 from dk.jobs import PRINCIPAL
 from dk.tickets import Ticket, Tickets
 from dk.workspace import Workspace
@@ -157,8 +157,10 @@ def show(tickets: Tickets, workspace: Workspace, number: int) -> None:
     print(line(ticket, steps), *epic, ticket.spec, *tickets.history(ticket.id), sep="\n")
     position = process.Position(ticket.step, ticket.attempts, ticket.note, ticket.stopped)
     if process.waiting(process.PROCESS, position):
+        own = behaviour.own(tickets, number).files  # as the user left them on the page
         for name in sorted(ticket.protected):
-            print(f"\n--- {name}", (workspace.prepare(number) / name).read_text(), sep="\n")
+            text = (workspace.prepare(number) / name).read_text()
+            print(f"\n--- {name}", own.get(name, text), sep="\n")
 
 
 def looked(workspace: Workspace, number: int) -> None:

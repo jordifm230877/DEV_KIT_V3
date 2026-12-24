@@ -57,7 +57,9 @@ _ASKED = {
     "file": "UPDATE ticket SET epic = ? WHERE id = ?",
     "follow": "UPDATE ticket SET follows = ? WHERE id = ?",
     "protect": "UPDATE ticket SET protected = ? WHERE id = ?",
-    "tests": "SELECT 1 WHERE ? IS NOT NULL AND ? IS NOT NULL",  # for a page; here there is none
+    # For a page, and what the user makes of them on it; here there is none.
+    "tests": "SELECT 1 WHERE ? IS NOT NULL AND ? IS NOT NULL",
+    "tested": "SELECT 1 WHERE ? IS NULL",
     "assign": "UPDATE ticket SET worker = ?, since = ?, spent = '[0, 0]' WHERE id = ?",
     "claim": "SELECT 1 WHERE ? IS NOT NULL",  # a list in its folder is one computer's
     "spend": "UPDATE ticket SET spent = ? WHERE id = ?",

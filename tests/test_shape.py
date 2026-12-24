@@ -8,6 +8,8 @@ from pathlib import Path
 SOURCE = Path(__file__).parent.parent / "src" / "dk"
 MAX_LINES = 300
 COMPOSERS = {
+    "asked",
+    "behaviour",
     "director",
     "jobs",
     "orders",

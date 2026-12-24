@@ -108,6 +108,18 @@ class Tickets:
         self._ask("protect", json.dumps(files), ticket)
         self._ask("tests", ticket, json.dumps(texts))
 
+    def tested(self, ticket: int) -> tuple[dict[str, str], dict[str, Any]]:
+        """What each file of the ticket's behaviour tests said when it was last protected, and
+        what the user made of them since. Neither, where no server keeps the list; an older
+        server knows the first alone."""
+        kept = [json.loads(part) for row in self._ask("tested", ticket) for part in row]
+        texts, own = [*kept, {}, {}][:2]
+        return texts, own
+
+    def retest(self, ticket: int, own: dict[str, Any]) -> None:
+        """Keep what the user made of the behaviour tests, until they are protected again."""
+        self._ask("retest", json.dumps(own), ticket)
+
     def assign(self, ticket: int, worker: str) -> None:
         """Say which agent is doing a job on the ticket right now; nobody, with "". Either
         way, nothing has been spent on it yet."""
@@ -151,6 +163,10 @@ class Tickets:
     def describe(self, epic: str, description: str) -> None:
         """Say what an epic is for, in place of what was said before."""
         self._ask("describe", epic, description)
+
+    def rename(self, epic: str, name: str) -> None:
+        """Call an epic something else, with all that is in it."""
+        self._ask("rename", epic, name)
 
     def described(self) -> dict[str, str]:
         """What each epic that has a description is for."""

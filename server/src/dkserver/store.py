@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS tests (
     project UUID NOT NULL REFERENCES project, ticket INTEGER NOT NULL, files TEXT NOT NULL,
     PRIMARY KEY (project, ticket)
 );
+ALTER TABLE tests ADD COLUMN IF NOT EXISTS own TEXT NOT NULL DEFAULT '{}';
 CREATE TABLE IF NOT EXISTS team (
     project UUID NOT NULL REFERENCES project, computer TEXT NOT NULL, agents TEXT NOT NULL,
     PRIMARY KEY (project, computer)
@@ -126,6 +127,9 @@ ASKED = {
     "describe": "INSERT INTO epic (project, name, description) VALUES (%(p)s, %(1)s, %(2)s)"
     " ON CONFLICT (project, name) DO UPDATE SET description = EXCLUDED.description",
     "described": "SELECT name, description FROM epic WHERE project = %(p)s",
+    "rename": "WITH inside AS (UPDATE ticket SET epic = %(2)s WHERE project = %(p)s"
+    " AND epic = %(1)s), said AS (UPDATE epic SET name = %(2)s WHERE project = %(p)s"
+    " AND name = %(1)s) UPDATE trusted SET epic = %(2)s WHERE project = %(p)s AND epic = %(1)s",
     "record": "INSERT INTO history (project, ticket, what, by)"
     " VALUES (%(p)s, %(1)s, %(2)s, %(by)s)",
     "history": "SELECT to_char(at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'), what"
@@ -174,8 +178,9 @@ ASKED = {
     " ORDER BY place",
     # What a computer sends for the page, and what the page is shown of it.
     "tests": "INSERT INTO tests (project, ticket, files) VALUES (%(p)s, %(1)s, %(2)s)"
-    " ON CONFLICT (project, ticket) DO UPDATE SET files = EXCLUDED.files",
-    "tested": "SELECT files FROM tests WHERE project = %(p)s AND ticket = %(1)s",
+    " ON CONFLICT (project, ticket) DO UPDATE SET files = EXCLUDED.files, own = '{}'",
+    "tested": "SELECT files, own FROM tests WHERE project = %(p)s AND ticket = %(1)s",
+    "retest": "UPDATE tests SET own = %(1)s WHERE project = %(p)s AND ticket = %(2)s",
     "document": "INSERT INTO document (project, path, text) VALUES (%(p)s, %(1)s, %(2)s)"
     " ON CONFLICT (project, path) DO UPDATE SET text = EXCLUDED.text",
     "undocument": "DELETE FROM document WHERE project = %(p)s AND path = %(1)s",

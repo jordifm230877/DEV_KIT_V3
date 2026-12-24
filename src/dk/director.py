@@ -14,11 +14,12 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from queue import Empty, Queue
 
-from dk import briefs, principal, writing
+from dk import behaviour, briefs, principal, writing
 from dk.config import Agent, Config, ConfigError
 from dk.jobs import PRINCIPAL, Jobs, label
 from dk.process import (
     CANCELLED,
+    CHANGED,
     PROCESS,
     Outcome,
     Passed,
@@ -234,8 +235,11 @@ class Director:
         self, step: Step, ticket: Ticket, position: Position, agent: Agent | None
     ) -> Outcome:
         """Have the step done by an agent of its role, or by the user."""
-        if step.behaviour and not self.tickets.get(ticket.id).behaviour:
+        ticket = self.tickets.get(ticket.id)
+        if step.behaviour and not ticket.behaviour:
             return Skipped()
+        if position.note == CHANGED:
+            return self._approved(ticket)
         if step.role not in self._free:
             if step.required:
                 raise ConfigError(f"no agent has the role '{step.role}'")
@@ -256,7 +260,7 @@ class Director:
         job = jobs.get(step.name, work.review)
         agent = agent or self._free[step.role].get()
         try:
-            return job(agent, self.tickets.get(ticket.id), position)
+            return job(agent, self.tickets.get(ticket.id), position)  # it may have waited for one
         finally:
             self._free[step.role].put(agent)
 
@@ -270,6 +274,13 @@ class Director:
             return Stopped(briefs.approval(ticket.id))
         said = f"behaviour tests approved by a verifier alone: the user trusts {ticket.epic}"
         self.tickets.record(ticket.id, said)
+        return self._approved(ticket)
+
+    def _approved(self, ticket: Ticket) -> Outcome:
+        """The ticket goes on to the coder with its behaviour tests as the user left them."""
+        if not behaviour.take_in(self.tickets, self.workspace, ticket.id):
+            self.tickets.untested(ticket.id)
+            self.tickets.record(ticket.id, "no behaviour tests: the user left none")
         return Passed()
 
     def shown(self) -> dict[str, Path]:

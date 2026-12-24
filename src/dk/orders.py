@@ -1,5 +1,5 @@
 """What the user, or the Principal for them, asks of a ticket with a command or from the
-page: send it on, give it up, pause it, decide on what waits.
+page: send it on, give it up, pause it, add to it, decide on what waits.
 
 A composer: it reads the process and writes the ticket list, and takes out of a ticket's
 copy the behaviour tests it is to go on without. It starts nothing.
@@ -7,18 +7,14 @@ copy the behaviour tests it is to go on without. It starts nothing.
 
 from __future__ import annotations
 
-import contextlib
-import io
 import os
-from collections.abc import Callable
+from dataclasses import replace
 
-from dk import agents, epics, process, writing
-from dk.jobs import BEHAVIOUR_TESTS
+from dk import agents, behaviour, process, writing
 from dk.tickets import Ticket, Tickets
 from dk.workspace import Workspace
 
 _GIVEN_UP = "cancelled; its unmerged work is thrown away on the next run"
-Write = Callable[[str, str], tuple[str, str]]  # the user's editor: a title and a text, changed
 
 
 def _stopped(tickets: Tickets, number: int) -> tuple[Ticket, process.Position]:
@@ -33,6 +29,14 @@ def _said(tickets: Tickets, number: int, what: str, words: str) -> None:
     if words:
         tickets.amend(number, writing.ADDED["the user"] + words)
     tickets.record(number, f"{what} by the user{': ' + words if words else ''}")
+
+
+def note(tickets: Tickets, number: int, words: str) -> None:
+    """Add to what a ticket says, wherever it is, while somebody is to work on it."""
+    if tickets.get(number).step in (process.DONE, process.CANCELLED):
+        raise LookupError(f"#{number} is over: nobody would read it")
+    _said(tickets, number, "noted", words)
+    print(f"#{number} noted; whoever works on it next reads it")
 
 
 def retry(tickets: Tickets, number: int, answer: str, drafts: Workspace | None = None) -> None:
@@ -55,7 +59,7 @@ def _untested(tickets: Tickets, ticket: Ticket, drafts: Workspace) -> None:
             f"#{ticket.id} is past its behaviour tests; "
             f'approved ones change only with: dk reject {ticket.id} --note "..."'
         )
-    drafts.forget(ticket.id, BEHAVIOUR_TESTS)
+    drafts.forget(ticket.id, behaviour.TESTS)
     tickets.untested(ticket.id)
     tickets.protect(ticket.id, {}, {})
     tickets.record(ticket.id, "no behaviour tests: decided when the ticket was sent on")
@@ -129,7 +133,9 @@ def decide(
 
 
 def _behaviour_tests(tickets: Tickets, number: int, approved: bool, reason: str) -> None:
-    """The user's word on behaviour tests: they are approved, or go back to their writer."""
+    """The user's word on behaviour tests: they are approved, or go back to their writer.
+    Those the user changed from the page are first written in the ticket's copy, by the
+    computer that has it: approved, the ticket waits there for that."""
     ticket, position = _stopped(tickets, number)
     if approved and not process.waiting(process.PROCESS, position):
         raise LookupError(
@@ -140,42 +146,10 @@ def _behaviour_tests(tickets: Tickets, number: int, approved: bool, reason: str)
         raise LookupError(f"#{number} has no behaviour tests to send back")
     decide = process.approve if approved else process.send_back
     decided = decide(process.PROCESS, position)
-    _said(tickets, number, "approved" if approved else "rejected", reason)
-    tickets.move(number, *vars(decided).values())
+    changes = behaviour.told(tickets, number)
+    words = "\n".join([*([reason] if reason else []), *changes])
+    _said(tickets, number, "approved" if approved else "rejected", words)
     print(f"#{number} will continue at {decided.step} on the next run")
-
-
-def asked(tickets: Tickets, order: object) -> str:
-    """Carry out what the user asked for from the page, as the command of that name would.
-    Returns what the command prints."""
-    said = order if isinstance(order, dict) else {}
-    do, number, note = said.get("do"), _ticket(said), str(said.get("note") or "").strip()
-    title, spec = (str(said.get(part) or "") for part in ("title", "spec"))
-    orders: dict[object, Callable[[], None]] = {
-        "trust": lambda: epics.trust(
-            tickets, str(said.get("epic")), said.get("given") is not False
-        ),
-        "edit": lambda: writing.edit(tickets, number, title, spec, None),
-        "approve": lambda: decide(tickets, number, True, "", said.get("tests") is not False),
-        "reject": lambda: decide(tickets, number, False, note),
-        "retry": lambda: retry(tickets, number, note),
-        "cancel": lambda: leave(tickets, number),
-        "pause": lambda: leave(tickets, number, pause=True),
-    }
-    if do not in orders:
-        raise LookupError(f"the page cannot ask for {do}")
-    if do == "reject" and not note:
-        raise LookupError("say what must change")
-    with contextlib.redirect_stdout(io.StringIO()) as printed:
-        orders[do]()
-    return printed.getvalue().strip()
-
-
-def _ticket(said: dict[object, object]) -> int:
-    """The number of the ticket an order from the page is about."""
-    number, epic = said.get("ticket"), said.get("epic")
-    if said.get("do") == "trust" and isinstance(epic, str) and epic:
-        return 0  # it is about an epic, not a ticket
-    if not isinstance(number, int):
-        raise LookupError("say which ticket, by its number")
-    return number
+    if approved and changes:
+        decided = replace(position, note=process.CHANGED, stopped=False)
+    tickets.move(number, *vars(decided).values())

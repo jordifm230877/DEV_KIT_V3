@@ -1,5 +1,5 @@
-"""What the user, or the Principal for them, asks about an epic: say what it is for, close
-it, open it again, trust it.
+"""What the user, or the Principal for them, asks about an epic: say what it is for, name it,
+close it, open it again, trust it.
 
 A composer: it reads the process and writes the ticket list. It starts nothing.
 """
@@ -67,6 +67,30 @@ def _taken_up(tickets: Tickets, inside: list[Ticket]) -> None:
         position = process.Position(ticket.step, ticket.attempts, ticket.note, ticket.stopped)
         if process.waiting(process.PROCESS, position):
             tickets.move(ticket.id, ticket.step, ticket.attempts, ticket.note, False)
+
+
+def reword(tickets: Tickets, epic: str, name: str, spec: str) -> None:
+    """The user gives an epic that is open another name, or says anew what it is for."""
+    listed, described, closed = tickets.all(), tickets.described(), tickets.closed()
+    inside = [ticket for ticket in listed if ticket.epic == epic]
+    if epic in closed:
+        raise LookupError(f"epic '{epic}' is closed: nothing in it changes")
+    if not epic or not inside and epic not in described:
+        raise LookupError(f"there is no epic '{epic}'")
+    if name != epic:
+        if (
+            name
+            in {ticket.epic for ticket in listed} | described.keys() | closed | tickets.trusted()
+        ):
+            raise LookupError(f"there is already an epic '{name}'")
+        if any(ticket.step == process.CLOSING[0].name for ticket in inside):
+            raise LookupError(
+                f"wait: the whole test suite that closes '{epic}' knows it by its name"
+            )
+        tickets.rename(epic, name)
+    if spec != described.get(epic, ""):
+        tickets.describe(name, spec)
+    print(f"{name} saved")
 
 
 def describe(tickets: Tickets, name: str, spec: str) -> None:

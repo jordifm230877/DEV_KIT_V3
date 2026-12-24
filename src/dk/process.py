@@ -14,6 +14,7 @@ CANCELLED = "cancelled"  # the user no longer wants the ticket
 PAUSED = "paused by the user"  # the note of a ticket left for later, before what it held
 PROPOSED = "proposed"  # an agent suggests the ticket; nothing happens until the user accepts
 PULL = "waits for its pull request"  # the note of a ticket sent to be merged, before where
+CHANGED = "approved with the user's own changes"  # the note until the ticket's copy has them
 
 
 @dataclass(frozen=True)
@@ -189,6 +190,12 @@ def untouched(position: Position, worker: str) -> bool:
     waits = not position.stopped or position.note == PAUSED  # else an agent stopped it
     fresh = position.step == PROCESS[0].name and waits and not (position.attempts or worker)
     return position.step == PROPOSED or fresh
+
+
+def undecided(position: Position) -> bool:
+    """Whether what the ticket asks for still waits for the user's word: an agent proposed it,
+    or its behaviour tests wait for their approval."""
+    return position.step == PROPOSED or waiting(PROCESS, position)
 
 
 def retry(position: Position) -> Position:

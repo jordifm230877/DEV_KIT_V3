@@ -128,12 +128,53 @@ def test_a_ticket_is_paused_from_the_page_and_sent_on_again(project: Project, si
 
     assert status == 200 and "#1 paused" in answer["said"]
     assert "#1 stopped at specify  Greet  paused by the user" in project.dk("status")
-    assert 'do: "pause"' in site("/ticket.js")
 
     order(project, do="retry", ticket=1)
     project.dk("run")
 
     assert "#1 done" in project.dk("status")
+
+
+def test_a_note_reaches_whoever_works_on_the_ticket_next(project: Project, site: Site) -> None:
+    keeps = f"pathlib.Path(sys.argv[0]).with_name('told.txt').write_text(prompt)\n{HELLO}"
+    project.configure(coder=keeps)
+    project.dk("add", "Greet", "--spec", "Say hello.", "--no-behaviour-tests")
+
+    status, answer = order(project, do="note", ticket=1, note=" In Catalan too. ")
+    ticket = site("/api/ticket/1")
+    project.dk("run")
+
+    assert (status, answer) == (200, {"said": "#1 noted; whoever works on it next reads it"})
+    assert (ticket["spec"], ticket["notes"][0]["text"]) == ("Say hello.", "In Catalan too.")
+    assert "In Catalan too." in (project.root.parent / "tools" / "told.txt").read_text()
+    assert "noted by the user: In Catalan too." in project.dk("show", "1")
+
+
+def test_a_note_that_says_nothing_or_that_nobody_would_read_is_refused(
+    project: Project, site: Site
+) -> None:
+    project.configure(coder=HELLO)
+    project.dk("add", "Greet", "--spec", "Say hello.", "--no-behaviour-tests")
+    empty = order(project, do="note", ticket=1, note=" ")
+    project.dk("run")
+
+    late = order(project, do="note", ticket=1, note="In Catalan too.")
+
+    assert (empty[0], late[0]) == (400, 400)
+    assert "empty" in empty[1]["error"] and "#1 is over" in late[1]["error"]
+
+
+def test_a_proposal_is_put_in_an_epic_from_the_page(project: Project, site: Site) -> None:
+    project.configure(coder=HELLO)
+    project.dk("add", "Greet", "--spec", "Say hello.", "--epic", "Manners")
+    project.dk("propose", "Wave", "--spec", "Wave.")
+
+    refused = order(project, do="approve", ticket=2)
+    moved = order(project, do="move", ticket=2, epic="Manners")
+    accepted = order(project, do="approve", ticket=2)
+
+    assert (refused[0], moved[0], accepted[0]) == (400, 200, 200)
+    assert site("/api/ticket/2")["epic"] == "Manners"
 
 
 @pytest.mark.parametrize("key", [WRONG, " "])

@@ -128,10 +128,25 @@ def edit(tickets: Tickets, number: int, title: str, spec: str, write: Write | No
         raise LookupError(f"#{number} has been worked on; to add to it: dk retry {number} --note")
     title, spec = _words(old, title, spec, write)
     spec = forms.formed(spec, forms.TICKET, agent()) if spec else old.spec
-    tickets.rewrite(number, title or old.title, spec)
+    _rewritten(tickets, old, title or old.title, spec)
+
+
+def reword(tickets: Tickets, number: int, title: str, spec: str) -> None:
+    """The user has a ticket whose text still waits for their word say something else, from
+    the page. What was added to it since it was written stays."""
+    old = tickets.get(number)
+    if not process.undecided(process.Position(old.step, old.attempts, old.note, old.stopped)):
+        raise LookupError(f"#{number} was accepted: its text no longer changes; add a note to it")
+    asked, _ = parted(old.spec)
+    _rewritten(tickets, old, title, spec + old.spec[len(asked) :])
+
+
+def _rewritten(tickets: Tickets, old: Ticket, title: str, spec: str) -> None:
+    """Put a title and a text in place of a ticket's; its history keeps what it said."""
+    tickets.rewrite(old.id, title, spec)
     was = f"edited by {agent() or 'the user'}; it said: {old.title}: {old.spec}"
-    tickets.record(number, " ".join(was.split()))
-    print(f"#{number} edited")
+    tickets.record(old.id, " ".join(was.split()))
+    print(f"#{old.id} edited")
 
 
 def _words(old: Ticket, title: str, spec: str, write: Write | None) -> tuple[str, str]:

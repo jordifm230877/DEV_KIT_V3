@@ -8,7 +8,7 @@ import threading
 from collections.abc import Callable
 from typing import Any
 
-from dk import orders
+from dk import asked
 from dk.tickets import Ask, Tickets
 from dkserver import boards, numbers, papers, written
 from dkserver.store import Store
@@ -55,11 +55,11 @@ def data(store: Store, what: str) -> object:
     raise LookupError(f"there is nothing called {what}")
 
 
-def order(store: Store, by: str, project: str, asked: object) -> str:
+def order(store: Store, by: str, project: str, what: object) -> str:
     """Carry out what a person asked for from the page, as the command of that name would.
     Returns what the command says; ValueError for what cannot be done."""
     with _ONE_AT_A_TIME:
         try:
-            return orders.asked(Tickets(_asking(store, project, by)), asked)
+            return asked.carried_out(Tickets(_asking(store, project, by)), what)
         except LookupError as error:
             raise ValueError(str(error)) from None

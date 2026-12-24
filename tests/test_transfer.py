@@ -6,6 +6,7 @@ from __future__ import annotations
 import fcntl
 import json
 import subprocess
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from urllib.request import Request, urlopen
@@ -110,9 +111,13 @@ def test_the_page_has_a_transferred_project_with_its_behaviour_tests(
     (listed,) = [one for one in page(address, code, "home")["projects"] if one["id"] == mine]
     greet = page(address, code, f"p/{mine}/ticket/2")
     assert (listed["name"], listed["done"], listed["total"]) == ("project", 1, 4)
-    assert greet["tests"] == [{"name": "features/greet.feature", "text": APPROVED_TEXT}]
+    (test,) = greet["tests"]
+    assert (test["name"], test["text"]) == ("features/greet.feature", APPROVED_TEXT)
     shown = project.dk("show", "2")
-    assert greet["history"] and all(line in shown for line in greet["history"])
+    assert greet["history"] and all(
+        f"{datetime.fromisoformat(at).replace(tzinfo=UTC).astimezone():%F %T}  {what}" in shown
+        for at, what in greet["history"]
+    )
 
 
 def test_the_page_has_a_transferred_project_with_its_documents(

@@ -159,13 +159,44 @@ def test_a_ticket_is_rewritten_from_the_page(project: Project, site: Site) -> No
     after = site("/api/ticket/1")
     assert (before, status, answer) == (True, 200, {"said": "#1 edited"})
     assert (after["title"], after["spec"]) == ("Bow", "Bow low.")
-    assert 'do: "edit"' in site("/ticket.js")
 
 
 @on_a_server
-def test_the_page_says_which_tickets_cannot_be_rewritten(project: Project, site: Site) -> None:
-    project.configure(coder=HELLO)
+def test_a_ticket_is_rewritten_from_the_page_while_its_behaviour_tests_wait(
+    project: Project, site: Site
+) -> None:
+    keeps = f"pathlib.Path(sys.argv[0]).with_name('told.txt').write_text(prompt)\n{HELLO}"
+    project.configure(coder=keeps, tester=TESTER)
     project.dk("add", "Greet", "--spec", "Say hello.", "--epic", "Manners")
+    order(project, do="note", ticket=1, note="In Catalan too.")
     project.dk("run")
 
-    assert site("/api/ticket/1")["editable"] is False
+    status, _ = order(project, do="edit", ticket=1, title="Greet", spec="Say hello twice.")
+    ticket = site("/api/ticket/1")
+    order(project, do="approve", ticket=1)
+    project.dk("run")
+
+    assert (status, ticket["spec"], ticket["kind"]) == (200, "Say hello twice.", "yours")
+    assert [note["text"] for note in ticket["notes"]] == ["In Catalan too."]
+    told = (project.root.parent / "tools" / "told.txt").read_text()
+    assert "Say hello twice." in told and "In Catalan too." in told
+    assert "it said: Greet: Say hello. The user added later" in project.dk("show", "1")
+
+
+@on_a_server
+def test_a_ticket_that_was_accepted_is_not_rewritten_from_the_page(
+    project: Project, site: Site
+) -> None:
+    """The user's own rule: once it is approved, only notes are added."""
+    project.configure(coder=HELLO, tester=TESTER)
+    project.dk("add", "Greet", "--spec", "Say hello.", "--epic", "Manners")
+    early = order(project, do="edit", ticket=1, title="Bow", spec="Bow low.")
+    project.dk("run")
+    order(project, do="approve", ticket=1)
+
+    late = order(project, do="edit", ticket=1, title="Bow", spec="Bow low.")
+    empty = order(project, do="edit", ticket=1, title=" ", spec="Bow low.")
+
+    assert [status for status, _ in (early, late, empty)] == [400] * 3
+    assert "add a note" in early[1]["error"] and "add a note" in late[1]["error"]
+    assert site("/api/ticket/1")["title"] == "Greet"
