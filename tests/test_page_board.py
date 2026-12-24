@@ -274,6 +274,7 @@ def test_a_state_is_half_as_wide_while_nothing_is_there(board: Tab, site_of: Sit
 
 def test_the_reader_keeps_only_the_projects_they_want(board: Tab) -> None:
     assert down(board, "Projects on the page") == ["All projects"]
+    assert "Not shown" not in board.text
 
     board.click("field-notes. Nothing")
     board.gone("Second boat on one booking")
