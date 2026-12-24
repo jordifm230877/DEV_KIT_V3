@@ -3,6 +3,8 @@ projects that are shown."""
 
 from __future__ import annotations
 
+from datetime import date, timedelta
+
 import pytest
 from browser import Site, Tab
 from invented import ago, answers
@@ -32,6 +34,28 @@ def test_the_numbers_of_all_projects_are_added_up(page: Tab) -> None:
     page.go().see("Merged and spent", "PRs merged", "Tokens in", "Tokens out")
 
     assert line(page) == "Today 4 2M 7k"
+
+
+def test_a_week_a_month_and_a_year_count_from_their_first_day(page: Tab, site_of: Site) -> None:
+    today = date.today()
+    begins = [
+        today - timedelta(today.weekday()),
+        today.replace(day=1),
+        today.replace(month=1, day=1),
+    ]
+    merged = {today: 1}
+    for first, some in zip(begins, (10, 100, 1000), strict=True):
+        for day, more in ((first, some), (first - timedelta(1), 4 * some)):
+            merged[day] = merged.get(day, 0) + more
+    days = [[f"{day}", some, 0, 0] for day, some in merged.items()]
+    site_of.data["numbers"] = {"projects": {"1": days}}
+
+    page.go("#/p/1").see("Merged and spent")
+
+    sums = [sum(n for day, n in merged.items() if day >= first) for first in begins]
+    names = ("This week", "This month", "This year")
+    said = [line(page, n).split(" 0 ")[0] for n in (1, 2, 3)]
+    assert said == [f"{name} {n}" for name, n in zip(names, sums, strict=True)]
 
 
 def test_they_follow_the_projects_that_are_shown(page: Tab) -> None:

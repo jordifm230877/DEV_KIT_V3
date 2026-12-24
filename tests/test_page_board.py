@@ -95,6 +95,26 @@ def test_an_epic_says_what_is_written_of_it_after_it_was_closed(board: Tab) -> N
     assert said == "Notes on paper 1 of 1 Closed lessons being drawn on heron"
 
 
+@pytest.mark.parametrize(
+    ("kind", "says"),
+    [
+        ("working", "documentation being written on heron"),
+        ("stopped", "documentation stopped, needs your answer"),
+        ("queued", "documentation to come"),
+    ],
+)
+def test_an_epic_says_how_its_documentation_goes(
+    board: Tab, site_of: Site, kind: str, says: str
+) -> None:
+    on = ("heron", "documenter-1") if kind == "working" else ("", "")
+    job = ticket(41, "Documentation", "document", kind=kind, on=on)
+    late = epic("Notes", closed=True, writing=[{"what": "documentation", **job}])
+    site_of.data["projects"] = {"projects": [project("2", "field-notes", late, loose=[job])]}
+    board.look()
+
+    board.see(f"Closed {says}")
+
+
 def test_an_epic_says_that_it_is_trusted_and_what_it_follows(board: Tab) -> None:
     board.see("Prices 0 of 3 Building trusted, after Booking")
 
@@ -109,15 +129,17 @@ def test_what_waits_for_other_tickets_is_folded_until_it_is_asked_for(board: Tab
 
 
 def test_a_long_list_is_cut_after_those_that_matter_first(board: Tab, site_of: Site) -> None:
-    many = [ticket(n, f"Idea {n}", "proposed") for n in range(1, 8)]
-    site_of.data["projects"] = {"projects": [project("1", "harbor-bookings", epic("Ideas", *many))]}
+    many = [ticket(n, f"Work {n}", "code") for n in range(1, 7)]
+    asks = ticket(7, "The one that asks", "code", kind="stopped")
+    harbor = project("1", "harbor-bookings", epic("Ideas", *many, asks))
+    site_of.data["projects"] = {"projects": [harbor]}
     board.look()
-    board.see("Idea 3", "4 more")
-    assert "Idea 4" not in board.text
+    board.see("The one that asks Work 1 Work 2 4 more")
+    assert "Work 3" not in board.text
 
     board.click("4 more")
 
-    board.see("Idea 7", "Show fewer")
+    board.see("Work 6", "Show fewer")
 
 
 def test_the_reader_keeps_only_the_projects_they_want(board: Tab) -> None:
