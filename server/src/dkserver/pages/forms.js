@@ -39,14 +39,8 @@ export function cancel(key) {
   changed();
 }
 
-// A box to write in, or with `choices` a list to choose from. One of a single row holds one
-// line, and Enter there saves it, as it does what is `secret`.
-function boxOf({ value = "", rows = 2, code, choices, secret, caret = 0 }, key) {
-  if (secret) return h("input", { "type": "password", autocomplete: "off", "data-key": key });
-  if (choices) {
-    return h("select", { "data-key": key }, choices.map(([says, words]) =>
-      h("option", { value: says, selected: says === value }, words)));
-  }
+// One of a single row holds one line, and Enter there saves it.
+function writingBox({ value = "", rows = 2, code, caret = 0 }, key) {
   const saves = (event) => {
     const whole = rows === 1 || event.ctrlKey || event.metaKey;
     if (event.key !== "Enter" || !whole || event.isComposing) return;
@@ -59,37 +53,44 @@ function boxOf({ value = "", rows = 2, code, choices, secret, caret = 0 }, key) 
   return box;
 }
 
-// Opens a form, unless it is open, and gives its place. `save` is given what each field says; the
-// form ends when that is done, and stays with the reason when it was refused.
+// A box to write in; what is `secret` is not shown, and `choices` are a list to choose from.
+function boxOf(field, key) {
+  const { value, choices, secret } = field;
+  if (secret) return h("input", { "type": "password", autocomplete: "off", "data-key": key });
+  return !choices ? writingBox(field, key) : h("select", { "data-key": key },
+    choices.map(([says, words]) => h("option", { value: says, selected: says === value }, words)));
+}
+
+// Sends what is written. The form ends when that is done, and stays with the reason when it was
+// refused.
+async function send(key, node, boxes, save) {
+  if (node.hasAttribute("aria-busy")) return;
+  const error = node.querySelector(".error");
+  now.told = null;
+  error.textContent = "";
+  node.setAttribute("aria-busy", "true");
+  try {
+    await save(...boxes.map((box) => box.value));
+    if (forms.get(key)?.node === node) forms.delete(key);
+    now.focus ||= key;
+  } catch (problem) {
+    error.textContent = problem.message;
+    if (!now.focus) (boxes.find((box) => !box.value.trim()) || boxes[0])?.focus();
+  }
+  node.removeAttribute("aria-busy");
+  changed();
+}
+
+// Opens a form, unless it is open, and gives its place. `save` is given what each field says.
 export function form(key, about) {
   if (forms.has(key)) return place(key);
   const { fields = [], says, words, save, quits = "Cancel", look = "save" } = about;
-  const error = h("p", { class: "error", role: "alert" });
   const boxes = fields.map((field, n) => boxOf(field, n ? null : `${key}/box`));
-  let saving = false;
-  const send = async (event) => {
-    event.preventDefault();
-    if (saving) return;
-    saving = true;
-    now.told = null;
-    error.textContent = "";
-    node.setAttribute("aria-busy", "true");
-    try {
-      await save(...boxes.map((box) => box.value));
-      if (forms.get(key)?.node === node) forms.delete(key);
-      now.focus ||= key;
-    } catch (problem) {
-      error.textContent = problem.message;
-      if (!now.focus) (boxes.find((box) => !box.value.trim()) || boxes[0])?.focus();
-    }
-    node.removeAttribute("aria-busy");
-    saving = false;
-    changed();
-  };
+  const error = h("p", { class: "error", role: "alert" });
   const again = () => {
     error.textContent = "";
   };
-  const node = h("form", { class: "writing", onsubmit: send, oninput: again },
+  const node = h("form", { class: "writing", oninput: again },
     fields.map(({ label, note }, n) =>
       h("label", null, label, note && h("small", null, note), boxes[n])),
     says && h("p", null, says),
@@ -98,6 +99,10 @@ export function form(key, about) {
         words),
       quits && h("button", { type: "button", class: "quiet", onclick: () => cancel(key) }, quits),
       error));
+  node.addEventListener("submit", (event) => {
+    event.preventDefault();
+    send(key, node, boxes, save);
+  });
   forms.set(key, { node, unsaved: about.unsaved });
   return place(key);
 }

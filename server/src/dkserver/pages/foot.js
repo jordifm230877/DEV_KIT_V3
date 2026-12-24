@@ -5,7 +5,6 @@ import { drop, form, formsOf, place, unsaved, written } from "./forms.js";
 import { linked } from "./paper.js";
 import { order } from "./server.js";
 import { changed, now } from "./state.js";
-import { over } from "./steps.js";
 import { NO_TESTS, leftOf } from "./tests.js";
 
 // Why a ticket stopped: a question or a block that its agent tells, or whatever else did.
@@ -15,35 +14,43 @@ export function stopOf({ note, attempts }) {
   return { title: attempts > 0 ? "Out of attempts" : "Stopped", words: note, asks: false };
 }
 
-// The decisions there are for a ticket now. `asks` is the question to put before it is carried
-// out, which is `needed` or may be left empty; `sure` what to confirm; `main` the usual one, and
-// `quiet` one to keep out of the way.
-function choicesOf(ticket) {
-  const { kind, behaviour } = ticket, left = leftOf(ticket), stop = stopOf(ticket);
-  const found = {
-    proposed: [
-      { name: "accept", words: "Accept", main: true, order: { do: "approve" } },
-      behaviour && { name: "accept-untested", words: "Accept without behaviour tests",
-        order: { do: "approve", tests: false } },
-      { name: "turn-down", words: "Turn down", order: { do: "reject" }, last: true, needed: true,
-        asks: "Why not? The agents will not propose it again." }],
-    yours: [
+// The decisions there are for a ticket, by what it is. `asks` is the question to put before one
+// is carried out, which is `needed` or may be left empty; `sure` what to confirm; `main` the
+// usual one; `quiet` one to keep out of the way; and after the `last` ones it is over.
+const PAUSE = { name: "pause", words: "Pause", quiet: true, order: { do: "pause" } };
+const GIVE_UP = { name: "give-up", words: "Give up", quiet: true, last: true,
+  order: { do: "cancel" }, sure: "Its unmerged work is thrown away." };
+const CHOICES = {
+  proposed: ({ behaviour }) => [
+    { name: "accept", words: "Accept", main: true, order: { do: "approve" } },
+    behaviour && { name: "accept-untested", words: "Accept without behaviour tests",
+      order: { do: "approve", tests: false } },
+    { name: "turn-down", words: "Turn down", order: { do: "reject" }, last: true, needed: true,
+      asks: "Why not? The agents will not propose it again." }],
+  yours: (ticket) => {
+    const left = leftOf(ticket) > 0;
+    return [
       { name: "approve", main: true, order: { do: "approve" }, sure: !left && NO_TESTS,
         words: left ? "Approve the behaviour tests" : "Approve without behaviour tests" },
       { name: "send-back", words: "Send them back", order: { do: "reject" }, needed: true,
-        asks: "What must the tester change?" }],
-    stopped: [{ name: "retry", main: true, order: { do: "retry" }, needed: stop.asks,
-      words: stop.asks ? "Send it on with this answer" : "Send it on",
-      asks: stop.asks ? "Your answer" : "What whoever goes on should know, if anything" }],
-    paused: [{ name: "retry", words: "Send it on", main: true, order: { do: "retry" } }],
-  }[kind] || (over(ticket) ? [] : [
-    { name: "pause", words: "Pause", quiet: true, order: { do: "pause" } }]);
-  if (!over(ticket) && kind !== "proposed") {
-    found.push({ name: "give-up", words: "Give up", quiet: true, last: true,
-      order: { do: "cancel" }, sure: "Its unmerged work is thrown away." });
-  }
-  return found.filter(Boolean);
-}
+        asks: "What must the tester change?" },
+      GIVE_UP];
+  },
+  stopped: (ticket) => {
+    const { asks } = stopOf(ticket);
+    return [
+      { name: "retry", main: true, order: { do: "retry" }, needed: asks,
+        words: asks ? "Send it on with this answer" : "Send it on",
+        asks: asks ? "Your answer" : "What whoever goes on should know, if anything" },
+      GIVE_UP];
+  },
+  paused: () => [{ name: "retry", words: "Send it on", main: true, order: { do: "retry" } },
+    GIVE_UP],
+  done: () => [],
+  cancelled: () => [],
+};
+const choicesOf = (ticket) =>
+  (CHOICES[ticket.kind]?.(ticket) || [PAUSE, GIVE_UP]).filter(Boolean);
 
 // What is half written stops a decision that would throw it away, and takes the focus. A note
 // can still be added after most of them, and waits.

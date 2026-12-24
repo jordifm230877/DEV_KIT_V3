@@ -12,26 +12,33 @@ import { count } from "./words.js";
 const REMOVED = "removed", WRITTEN = "written";
 const gone = ({ mark }) => mark?.did === REMOVED;
 
-// A file as the reader goes over it: its groups, each with the scenarios there are and, where
-// they were, those the reader removed. One with nothing left is what its writer left of it
-// without the scenarios. `marks` say what the reader did, by the name each scenario has now.
-function overlaid(test) {
-  const was = read(test.was), file = read(test.text || bare(test.was)), { marks } = test;
-  const called = (title) => Object.keys(marks).find((name) =>
-    marks[name].did === "changed" && marks[name].was === title) || title;
-  const groups = file.groups.map((group, n) => {
-    const all = group.scenarios.map((one) => ({ one, lines: file.lines, mark: marks[one.title] }));
-    const before = was.groups[n]?.scenarios || [];
-    before.forEach((one, k) => {
-      const some = { one, lines: was.lines, mark: marks[one.title] };
-      if (!gone(some)) return;
-      const ahead = k > 0 && called(before[k - 1].title);
-      all.splice(all.findIndex((each) => each.one.title === ahead) + 1, 0, some);
-    });
-    return { group, all, n };
+// What a scenario of the test-writer's is called now: the reader may have named it anew.
+const called = (title, marks) => Object.keys(marks).find((name) =>
+  marks[name].did === "changed" && marks[name].was === title) || title;
+
+// The scenarios there are in a group and, where they were in it, those the reader removed.
+function withGone(file, was, n, marks) {
+  const each = ({ lines }) => (one) => ({ one, lines, mark: marks[one.title] });
+  const all = file.groups[n].scenarios.map(each(file));
+  const before = (was.groups[n]?.scenarios || []).map(each(was));
+  before.forEach((some, k) => {
+    if (!gone(some)) return;
+    const ahead = k > 0 && called(before[k - 1].one.title, marks);
+    all.splice(all.findIndex(({ one }) => one.title === ahead) + 1, 0, some);
   });
+  return all;
+}
+
+// A file as the reader goes over it, group by group. One with nothing left is what its writer
+// left of it without the scenarios. `marks` say what the reader did, by the name each scenario
+// has now.
+function overlaid({ name, text, was, marks }) {
+  const file = read(text || bare(was)), before = read(was);
+  const groups = file.groups.map((group, n) =>
+    ({ group, n, all: withGone(file, before, n, marks) }));
+  // What is under no rule is a group too: it shows when something is in it, or there is no other
   const shown = groups.filter(({ all, n }) => n > 0 || all.length > 0 || groups.length < 2);
-  return { name: test.name, file, groups: shown };
+  return { name, file, groups: shown };
 }
 
 const filesOf = (ticket) => ticket.tests.map(overlaid);

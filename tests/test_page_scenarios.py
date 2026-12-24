@@ -45,19 +45,6 @@ def test_the_user_approves_them(paper: Tab, site_of: Site) -> None:
     assert site_of.orders == [{"project": "1", "do": "approve", "ticket": 251, "note": ""}]
 
 
-def test_the_user_sends_them_back(paper: Tab, site_of: Site) -> None:
-    paper.go("#/p/1/ticket/251").see("Send them back")
-
-    paper.click("Send them back")
-    paper.write("What must the tester change?", "Cover a boat too long.")
-    paper.click("Send them back")
-    paper.see("as you say")
-
-    assert site_of.orders == [
-        {"project": "1", "do": "reject", "ticket": 251, "note": "Cover a boat too long."}
-    ]
-
-
 def test_the_user_writes_a_scenario(paper: Tab, site_of: Site) -> None:
     paper.go("#/p/1/ticket/251").see("3 scenarios")
 

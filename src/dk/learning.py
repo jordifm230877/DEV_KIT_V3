@@ -17,22 +17,27 @@ def _kept(tickets: Tickets) -> list[str]:
     return [lesson for lesson, _, _ in tickets.lessons()]
 
 
-def write(tickets: Tickets, old: str, whose: str, text: str, prevents: str) -> None:
-    """The user writes a lesson; given an `old` one, in its place and with its tickets. A
-    line that changes is a new lesson: what the old one was given with no longer counts."""
-    kept = _kept(tickets)
-    if old and old not in kept:
-        raise LookupError("that lesson is no longer kept")
+def _worded(old: str, whose: str, text: str, prevents: str) -> str:
+    """The line of a lesson as the user words it, with the tickets the `old` one came from."""
     if whose not in lessons.WHOSE:
         raise LookupError("say whose the lesson is: the tester, the coder or both")
     _, was, _, came = lessons.parts(old)
     if text != was and text[-1:].isalnum():
         text += "."  # what it prevents may follow it on the line
     line = lessons.written(whose, text, prevents, came)
-    if line in kept and line != old:
-        raise LookupError("the project already keeps that lesson")
     if long := lessons.too_long(line):
         raise LookupError(long)
+    return line
+
+
+def write(tickets: Tickets, old: str, whose: str, text: str, prevents: str) -> None:
+    """The user writes a lesson; given an `old` one, in its place and with its tickets. A
+    line that changes is a new lesson: what the old one was given with no longer counts."""
+    kept, line = _kept(tickets), _worded(old, whose, text, prevents)
+    if old and old not in kept:
+        raise LookupError("that lesson is no longer kept")
+    if line in kept and line != old:
+        raise LookupError("the project already keeps that lesson")
     tickets.learn(line)  # first: cut off here, both are kept
     if old and line != old:
         tickets.unlearn(old)

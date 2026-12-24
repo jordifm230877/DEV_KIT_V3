@@ -26,7 +26,8 @@ const blank = (line) => line.trim() === "";
 function target(href, from) {
   if (/^https?:\/\//i.test(href)) return { href, target: "_blank", rel: "noopener" };
   const [file] = href.split("#");
-  if (/^[a-z][a-z0-9+.-]*:/i.test(href) || file.startsWith("/") || !file.endsWith(".md")) return null;
+  const elsewhere = /^([a-z][a-z0-9+.-]*:|\/)/i.test(href);
+  if (elsewhere || !file.endsWith(".md")) return null;
   const parts = from.split("/").slice(0, -1);
   for (const part of file.split("/")) {
     if (part === "..") parts.pop();
@@ -76,7 +77,8 @@ function deeper(lines, at, indent, depth) {
   const under = [];
   let next = ahead(lines, at);
   while (next !== -1 && lead(lines[at + next]) > indent) {
-    under.push(...lines.slice(at, at + next + 1).map((line) => line.slice(Math.min(lead(line), depth))));
+    under.push(...lines.slice(at, at + next + 1)
+      .map((line) => line.slice(Math.min(lead(line), depth))));
     at += next + 1;
     next = ahead(lines, at);
   }
@@ -122,7 +124,8 @@ function headed(lines, at, from) {
 function quoted(lines, at, from) {
   const end = lines.findIndex((other, where) => where > at && !QUOTE.test(other));
   const said = lines.slice(at, end === -1 ? lines.length : end);
-  return [el("blockquote", blocks(said.map((one) => one.replace(QUOTE, "")), from)), at + said.length];
+  const words = said.map((one) => one.replace(QUOTE, ""));
+  return [el("blockquote", blocks(words, from)), at + said.length];
 }
 
 function paragraph(lines, at, from) {

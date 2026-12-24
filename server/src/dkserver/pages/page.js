@@ -53,21 +53,26 @@ function lock() {
 
 const saying = (...words) => h("div", { class: "text" }, h("p", { class: "lead" }, words));
 
+const overview = (projects, shown, inside) => answered(NUMBERS) && [
+  h("div", { class: "band" }, numbers(shown), team(shown, inside)),
+  board(shown, inside), hidden(projects, inside ? projects : shown)];
+
+function reading(at, inside) {
+  const { ok, data } = answered(readingOf(at)) || {};
+  if (!data) return null;
+  return ok ? READING[at.page](inside, at.of, data) : saying(`${capital(data.error)}.`);
+}
+
 // What is under the bar, or nothing while its answer is on its way.
-function under({ page, project, of }, projects, inside) {
-  if (project && !inside) {
+function under(at, projects, inside) {
+  if (at.project && !inside) {
     return saying("There is no such project. ", h("a", { href: to.all }, "See all projects"));
   }
   if (!projects.length) return saying("No projects yet.");
   const shown = inside ? [inside] : shownOf(projects);
-  if (page === "board") {
-    return answered(NUMBERS) && [h("div", { class: "band" }, numbers(shown), team(shown, inside)),
-      board(shown, inside), hidden(projects, inside ? projects : shown)];
-  }
-  if (page === "lessons") return answered("lessons") && lessons(shown, inside);
-  const { ok, data } = answered(readingOf({ page, project, of })) || {};
-  if (!data) return null;
-  return ok ? READING[page](inside, of, data) : saying(`${capital(data.error)}.`);
+  if (at.page === "board") return overview(projects, shown, inside);
+  if (at.page === "lessons") return answered("lessons") && lessons(shown, inside);
+  return reading(at, inside);
 }
 
 function inPaper({ paper: kind, on, which }, projects, answer) {
@@ -136,25 +141,29 @@ function put(main) {
 }
 const putBar = (...about) => settle(document.getElementById("bar"), bar(...about));
 
+// A page that is opened begins at its top; one that Back returns to is as it was left.
+function arrive({ behind }) {
+  if (!history.state?.seen) {
+    if (was !== null && behind !== was) scrollTo(0, 0);
+    history.replaceState({ ...history.state, seen: true }, "");
+  }
+  was = behind;
+}
+
 function drawPage(at) {
-  const { ok, data } = answered("home") || {}, projects = ok ? data.projects : null;
-  if (!projects) {
+  const { ok, data } = answered("home") || {};
+  if (!ok) {
     if (server.lost) put(saying("The server is not answering."));
     return;
   }
-  const inside = projects.find(({ id }) => id === at.project);
+  const { projects } = data, inside = projects.find(({ id }) => id === at.project);
   putBar(projects, inside, at.page);
   document.title = titleOf(inside, projects);
   if (at.behind !== was) forget(page());
   const main = under(at, projects, inside);
   if (!main) return; // what was there stays until the next is known
   put(main);
-  // A page that is opened begins at its top; one that Back returns to is as it was left.
-  if (!history.state?.seen) {
-    if (was !== null && at.behind !== was) scrollTo(0, 0);
-    history.replaceState({ ...history.state, seen: true }, "");
-  }
-  was = at.behind;
+  arrive(at);
   if (at.paper) drawPaper(at, projects);
   else closePaper();
 }

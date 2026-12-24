@@ -46,17 +46,23 @@ const SAYS = {
   Closed: "Complete. It takes no more tickets.",
 };
 
+const place = (step) => STEPS.findIndex(({ name }) => name === step);
+const isBuilt = (ticket) => ticket.step === "done" || place(column(ticket)) >= place("code");
+
+// What tells each state, by the tickets of the epic and those that are `open`: the first that is.
+const TOLD = [
+  ["Closed", (epic) => epic.closed],
+  [READY, ({ tickets: all }, open) => all.length > 0 && !open.length],
+  ["Closing", (_, open) => open.some((one) => one.step === "suite")],
+  ["Building", ({ tickets: all }) => all.some(isBuilt)],
+  ["Preparing", (_, open) => open.some((one) => one.step !== "proposed")],
+  ["Proposed", () => true],
+];
+
 // The state of an epic: its `title`, what it `says`, and `at` which of STATES it is.
 export function stateOf(epic) {
   const open = epic.tickets.filter((one) => !over(one));
-  const past = STEPS.findIndex((step) => step.name === "code");
-  const built = (one) => one.step === "done"
-    || STEPS.findIndex((step) => step.name === column(one)) >= past;
-  const title = epic.closed ? "Closed"
-    : !open.length && epic.tickets.length ? READY
-      : open.some((one) => one.step === "suite") ? "Closing"
-        : open.every((one) => one.step === "proposed") && !epic.tickets.some(built) ? "Proposed"
-          : epic.tickets.some(built) ? "Building" : "Preparing";
+  const [title] = TOLD.find(([, is]) => is(epic, open));
   return { title, says: SAYS[title], at: STATES.indexOf(title === READY ? "Closing" : title) };
 }
 

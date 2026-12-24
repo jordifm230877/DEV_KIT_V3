@@ -132,10 +132,10 @@ def decide(
         tickets.record(number, f"passed on by {who} in the conversation, on the user's word")
 
 
-def _behaviour_tests(tickets: Tickets, number: int, approved: bool, reason: str) -> None:
-    """The user's word on behaviour tests: they are approved, or go back to their writer.
-    Those the user changed from the page are first written in the ticket's copy, by the
-    computer that has it: approved, the ticket waits there for that."""
+def _judged(
+    tickets: Tickets, number: int, approved: bool
+) -> tuple[process.Position, process.Position]:
+    """Where a ticket is whose behaviour tests the user judges, and where that puts it."""
     ticket, position = _stopped(tickets, number)
     if approved and not process.waiting(process.PROCESS, position):
         raise LookupError(
@@ -145,9 +145,16 @@ def _behaviour_tests(tickets: Tickets, number: int, approved: bool, reason: str)
     if not approved and not ticket.protected:
         raise LookupError(f"#{number} has no behaviour tests to send back")
     decide = process.approve if approved else process.send_back
-    decided = decide(process.PROCESS, position)
+    return position, decide(process.PROCESS, position)
+
+
+def _behaviour_tests(tickets: Tickets, number: int, approved: bool, reason: str) -> None:
+    """The user's word on behaviour tests: they are approved, or go back to their writer.
+    Those the user changed from the page are first written in the ticket's copy, by the
+    computer that has it: approved, the ticket waits there for that."""
+    position, decided = _judged(tickets, number, approved)
     changes = behaviour.told(tickets, number)
-    words = "\n".join([*([reason] if reason else []), *changes])
+    words = "\n".join(filter(None, [reason, *changes]))
     _said(tickets, number, "approved" if approved else "rejected", words)
     print(f"#{number} will continue at {decided.step} on the next run")
     if approved and changes:

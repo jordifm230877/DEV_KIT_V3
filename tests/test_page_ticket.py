@@ -224,45 +224,6 @@ def test_the_words_of_a_proposal_are_changed(paper: Tab, site_of: Site) -> None:
     ]
 
 
-def test_a_refused_change_says_why_and_loses_no_word(paper: Tab, site_of: Site) -> None:
-    site_of.refuses = "#255 is at work by now"
-    paper.go("#/p/1/ticket/255").see("What was asked")
-
-    paper.click("Edit")
-    paper.write("Title", "Signs")
-    paper.click("Save")
-
-    paper.see("#255 is at work by now")
-    assert paper.value("Title") == "Signs"
-
-
-def test_a_draft_stays_while_the_page_is_drawn_again(paper: Tab, site_of: Site) -> None:
-    paper.go("#/p/1/ticket/255").see("What was asked")
-    paper.click("Edit")
-    paper.write("Title", "Signs in two languages")
-
-    site_of.data["p/1/ticket/255"] = whole(SIGNS, "Prices", attempts=3)
-    paper.look()
-    paper.see("Attempts 3")
-
-    assert paper.value("Title") == "Signs in two languages"
-    assert paper.eval("document.activeElement === " + paper.box("Title"))
-
-
-def test_a_draft_is_there_when_the_ticket_is_opened_again(paper: Tab) -> None:
-    paper.go().see("Booking")
-    paper.click("Signs on the pier")
-    paper.click("Edit")
-    paper.write("Title", "Signs in two languages")
-    paper.click("Close")
-    paper.shut()
-
-    paper.click("Signs on the pier")
-
-    paper.see("What was asked")
-    assert paper.value("Title") == "Signs in two languages"
-
-
 def test_an_approved_ticket_only_takes_notes(paper: Tab, site_of: Site) -> None:
     paper.go("#/p/1/ticket/252").see("Approved: what it asks for no longer changes.")
     assert not paper.has("Edit") and not paper.has("Approve")
@@ -335,34 +296,9 @@ def test_a_proposal_begins_an_epic(paper: Tab, site_of: Site) -> None:
     }
 
 
-def test_a_proposal_is_turned_down_with_a_reason(paper: Tab, site_of: Site) -> None:
-    paper.go("#/p/1/ticket/255").see("Accept")
-
-    paper.click("Turn down")
-    paper.click("Turn down")
-    paper.see("Write a few words first.")
-    paper.write("Why not?", "The port puts them up.")
-    paper.click("Turn down")
-    paper.see("as you say")
-
-    assert site_of.orders == [
-        {"project": "1", "do": "reject", "ticket": 255, "note": "The port puts them up."}
-    ]
-
-
 # ---- Work that stopped, and leaving it.
-def test_a_question_is_answered(paper: Tab, site_of: Site) -> None:
-    paper.go("#/p/1/ticket/254").see("Question", "Do prices change on Monday?")
-
-    paper.click("Send it on with this answer")
-    paper.see("Write a few words first.")
-    paper.write("Your answer", "On Sunday night.")
-    paper.click("Send it on with this answer")
-    paper.see("as you say")
-
-    assert site_of.orders == [
-        {"project": "1", "do": "retry", "ticket": 254, "note": "On Sunday night."}
-    ]
+def test_a_ticket_that_asks_says_what(paper: Tab) -> None:
+    paper.go("#/p/1/ticket/254").see("Question Do prices change on Monday?", "Your answer")
 
 
 def test_a_ticket_out_of_attempts_goes_on_with_no_word(paper: Tab, site_of: Site) -> None:

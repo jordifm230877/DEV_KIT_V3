@@ -267,16 +267,11 @@ def test_the_site_lists_the_reports_of_the_audits_by_day_the_latest_first(
     assert site("/api/doc/docs/audits/2026-11-16-security-audit.md")["text"] == "# Findings\n"
 
 
-def test_a_project_never_audited_has_no_days(project: Project, site: Site) -> None:
-    project.configure(coder=HELLO)
-
-    assert site("/api/audits")["days"] == []
-
-
-def test_a_project_without_documents_has_an_empty_list(project: Project, site: Site) -> None:
+def test_a_project_with_nothing_to_read_has_empty_lists(project: Project, site: Site) -> None:
     project.configure(coder=HELLO)
 
     assert site("/api/docs")["files"] == []
+    assert site("/api/audits")["days"] == []
 
 
 def test_a_document_is_handed_out_as_it_was_written(project: Project, site: Site) -> None:

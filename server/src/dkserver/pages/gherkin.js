@@ -20,19 +20,31 @@ function quoted(lines) {
   });
 }
 
-// What a file is made of: each heading with its lines, from the tags above it to its last words.
+// Where what is of a heading begins: at the first of the tags and comments above it.
+function startOf(lines, head) {
+  let from = head;
+  for (let n = head - 1; n >= 0 && (blank(lines[n]) || above(lines[n])); n -= 1) {
+    if (above(lines[n])) from = n;
+  }
+  return from;
+}
+
+// Where it ends, before the `next` one: after its last words.
+function endOf(lines, head, next) {
+  let to = next;
+  while (to > head + 1 && blank(lines[to - 1])) to -= 1;
+  return to;
+}
+
+// What a file is made of: each heading with its lines.
 function partsOf(lines) {
   const parts = [], quotes = quoted(lines);
-  let before = -1;
   lines.forEach((line, n) => {
     const [, word, name] = (!quotes[n] && HEAD.exec(line)) || [];
-    if (word) parts.push({ word, title: plain(name), from: before < 0 ? n : before, head: n });
-    if (word || !(blank(line) || above(line))) before = -1;
-    else if (before < 0 && above(line)) before = n;
+    if (word) parts.push({ word, title: plain(name), from: startOf(lines, n), head: n });
   });
   parts.forEach((part, n) => {
-    part.to = parts[n + 1]?.from ?? lines.length;
-    while (part.to > part.head + 1 && blank(lines[part.to - 1])) part.to -= 1;
+    part.to = endOf(lines, part.head, parts[n + 1]?.from ?? lines.length);
   });
   return parts;
 }
@@ -102,27 +114,31 @@ export function bare(text) {
 export const TEMPLATE = "Scenario: \n  Given \n  When \n  Then ";
 export const titleOf = (text) => partsOf(text.split("\n"))[0]?.title || "";
 
+const isOdd = (line) => ![STEP, TABLE, /^\s*\|/].some((known) => known.test(line));
+const isBare = (line) => STEP.test(line) && !STEP.exec(line)[2];
+
+// What keeps a text from being a scenario, by the parts it has and its `words`, the lines that
+// say something; and what is told of each.
+const FAULTS = [
+  [(parts, words) => !/^(Scenario.*|Example)$/.test(parts[0]?.word) || !HEAD.test(words[0]),
+    "Begin with “Scenario:” and what it shows."],
+  [([one]) => !one.title, "Give the scenario a name after “Scenario:”."],
+  [(parts) => parts.length > 1, "Write one scenario at a time."],
+  [(_, words) => words.slice(1).some(isOdd),
+    (words) => `This line begins with no word of Gherkin: “${plain(words.slice(1).find(isOdd))}”.`],
+  [(_, words) => words.some(isBare), "One line has only its first word."],
+  [(_, words) => !words.some((line) => /^\s*Then\s/.test(line)),
+    "Say what the user sees, in a line that begins with “Then”."],
+  [([one], words) => /(Outline|Template)$/.test(one.word)
+    && !words.some((line) => TABLE.test(line)), "An outline needs its “Examples:” table."],
+];
+
 // Why a text is not one scenario that can be kept, or "".
 export function wrong(text) {
   const lines = text.trim().split("\n"), quotes = quoted(lines), parts = partsOf(lines);
   const words = lines.filter((line, n) => !quotes[n] && !blank(line) && !above(line));
-  const table = (line) => TABLE.test(line) || /^\s*\|/.test(line);
-  const odd = words.slice(1).find((line) => !STEP.test(line) && !table(line));
-  const outline = /^Scenario (Outline|Template)$/.test(parts[0]?.word);
-  const cases = [
-    [!/^(Scenario.*|Example)$/.test(parts[0]?.word) || !HEAD.test(words[0]),
-      "Begin with “Scenario:” and what it shows."],
-    [!parts[0]?.title, "Give the scenario a name after “Scenario:”."],
-    [parts.length > 1, "Write one scenario at a time."],
-    [odd, `This line begins with no word of Gherkin: “${plain(odd || "")}”.`],
-    [words.some((line) => STEP.exec(line) && !STEP.exec(line)[2]),
-      "One line has only its first word."],
-    [!words.some((line) => /^\s*Then\s/.test(line)),
-      "Say what the user sees, in a line that begins with “Then”."],
-    [outline && !words.some((line) => TABLE.test(line)),
-      "An outline needs its “Examples:” table."],
-  ];
-  return (cases.find(([is]) => is) || ["", ""])[1];
+  const [, says] = FAULTS.find(([is]) => is(parts, words)) || ["", ""];
+  return typeof says === "string" ? says : says(words);
 }
 
 // The lines under a heading as the page draws them, each with its `kind` and its words.

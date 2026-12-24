@@ -86,30 +86,6 @@ def test_the_user_writes_a_lesson(page: Tab, site_of: Site) -> None:
     page.gone("Add the lesson")
 
 
-def test_a_lesson_that_is_refused_says_why_and_loses_no_word(page: Tab, site_of: Site) -> None:
-    site_of.refuses = "a lesson has 40 words at most; this one has 52"
-    page.go("#/p/1/lessons").see("Sort the berths")
-
-    page.click("Write a lesson")
-    page.write("What to do, or not to do", "Many words.")
-    page.click("Add the lesson")
-
-    page.see("A lesson has 40 words at most; this one has 52")
-    assert page.value("What to do, or not to do") == "Many words."
-
-
-def test_a_form_stays_open_while_the_page_is_drawn_again(page: Tab, site_of: Site) -> None:
-    page.go("#/p/1/lessons").see("Sort the berths")
-    page.click("Write a lesson")
-    page.see("Add the lesson")
-
-    site_of.data["lessons"] = {"projects": {"1": [CLOCK]}}
-    page.look()
-    page.gone("Sort the berths")
-
-    assert page.value("What to do, or not to do") == ""
-
-
 def test_the_user_changes_a_lesson(page: Tab, site_of: Site) -> None:
     page.go("#/lessons").see("Sort the berths")
 

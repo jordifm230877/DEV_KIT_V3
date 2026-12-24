@@ -56,22 +56,24 @@ function notesPart(at) {
     writing || (!lines.length && h("p", { class: "none" }, "None.")));
 }
 
-// What happened, a line each. A job is one line, at its end, in place of those that say when
-// its agent started, what it used and why it did not do or approve what it was given; those of
-// a job that nobody told the end of stay.
+// Whether a line says that the agent of a job that ended started it, or what it used there.
+function isOfJob({ at, what }, n, lines, jobs) {
+  const [, agent] = /^(\S+) (?:started$|used )/.exec(what) || [];
+  const job = jobs.find((one) => one.agent === agent && one.ended >= at);
+  return job && !lines.slice(n + 1).some((later) =>
+    later.what === `${agent} started` && later.at <= job.ended);
+}
+
+// Whether it says why an agent did not do, or did not approve, what it was given.
+const isAnswer = ({ at, what }, jobs) => jobs.some(({ answer, said, ended }) =>
+  said && answer !== "done" && ended <= at && what.endsWith(`: ${said}`));
+
+// What happened, a line each. A job is one line, at its end, in place of those that tell the
+// same; those of a job that nobody told the end of stay.
 export function storyOf(history, jobs) {
-  const lines = history.map(([at, what]) => ({ at, what }));
-  const answers = jobs.filter(({ answer, said }) => said && answer !== "done");
-  const isAnswer = ({ at, what }) =>
-    answers.some(({ ended, said }) => ended <= at && what.endsWith(`: ${said}`));
-  const isOfJob = ({ at, what }, n) => {
-    const [, agent] = /^(\S+) (?:started$|used )/.exec(what) || [];
-    const job = jobs.find((one) => one.agent === agent && one.ended >= at);
-    return job && !lines.slice(n + 1).some((later) =>
-      later.what === `${agent} started` && later.at <= job.ended);
-  };
-  const ended = jobs.map((job) => ({ at: job.ended, job }));
-  return [...ended, ...lines.filter((line, n) => !isOfJob(line, n) && !isAnswer(line))]
+  const all = history.map(([at, what]) => ({ at, what }));
+  const own = all.filter((line, n) => !isOfJob(line, n, all, jobs) && !isAnswer(line, jobs));
+  return [...jobs.map((job) => ({ at: job.ended, job })), ...own]
     .sort((a, b) => (a.at === b.at ? 0 : a.at < b.at ? -1 : 1));
 }
 
@@ -106,20 +108,22 @@ function happenedPart({ project, ticket, key: of }) {
   return part("What happened", { figure: rows.length }, h("table", { class: "happened" }, rows));
 }
 
-function standing({ project, ticket }) {
-  const { kind, worker, computer, since, spent, note, attempts, waits, step } = ticket;
-  if (kind === "working") {
+// How it is there, beside where it is on its route; what is not here is said as on the board.
+const STANDING = {
+  working({ project }, { worker, computer, since, spent }) {
     const at = computer ? h("a", { href: to.work(project.id, computer, worker),
       title: "What it is writing now" }, `${worker} on ${computer}`) : worker;
     return [at, ` since ${lately(begun(since))}${spent && `, ${spent}`}`];
-  }
-  if (kind === "held") return linked(project, `Waits for ${listed(waits.map((n) => `#${n}`))}`);
-  if (kind === "stopped") return `${stopOf(ticket).title}${attempts ? `, ${attempts} made` : ""}`;
-  if (kind === "queued" && note) {
-    return linked(project, capital(note.replace("the user's", "your"))); // who reads this page
-  }
-  return kind === "done" ? "" : step === "approve" && kind === "paused" ? "Paused" : KINDS[kind];
-}
+  },
+  held: ({ project }, { waits }) =>
+    linked(project, `Waits for ${listed(waits.map((n) => `#${n}`))}`),
+  stopped: (_, ticket) =>
+    `${stopOf(ticket).title}${ticket.attempts ? `, ${ticket.attempts} made` : ""}`,
+  queued: ({ project }, { note }) => // the note is written for whoever reads the list
+    linked(project, capital(note.replace("the user's", "your")) || KINDS.queued),
+  done: () => "",
+};
+const standing = (at) => (STANDING[at.ticket.kind]?.(at, at.ticket) ?? KINDS[at.ticket.kind]);
 
 // The steps it goes through, with the two ends that are no step.
 function stations({ step, steps, behaviour }) {

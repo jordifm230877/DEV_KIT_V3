@@ -44,6 +44,14 @@ def reopen(tickets: Tickets, epic: str) -> None:
     print(f"{epic} open again")
 
 
+def _inside(tickets: Tickets, epic: str) -> list[Ticket]:
+    """The tickets of an epic. LookupError when there is no such epic."""
+    inside = [ticket for ticket in tickets.all() if ticket.epic == epic]
+    if not epic or not inside and epic not in tickets.described():
+        raise LookupError(f"there is no epic '{epic}'")
+    return inside
+
+
 def trust(tickets: Tickets, epic: str, given: bool) -> None:
     """The user trusts an epic, or no longer does; with no epic, say which are trusted.
     Tickets of it that wait for approval are taken up again, to go on as the rest will."""
@@ -51,9 +59,7 @@ def trust(tickets: Tickets, epic: str, given: bool) -> None:
         return print(*sorted(tickets.trusted()) or ["no epic is trusted"], sep="\n")
     if os.environ.get(agents.WHO):
         raise LookupError("only the user can trust an epic; ask them to run this themselves")
-    inside = [ticket for ticket in tickets.all() if ticket.epic == epic]
-    if not inside and epic not in tickets.described():
-        raise LookupError(f"there is no epic '{epic}'")
+    inside = _inside(tickets, epic)
     tickets.trust(epic, given)
     if not given:
         return print(f"behaviour tests of {epic} wait for your approval again")
@@ -69,26 +75,24 @@ def _taken_up(tickets: Tickets, inside: list[Ticket]) -> None:
             tickets.move(ticket.id, ticket.step, ticket.attempts, ticket.note, False)
 
 
+def _rename(tickets: Tickets, epic: str, name: str, inside: list[Ticket]) -> None:
+    """Give an epic and all that is `inside` it a name that no epic has."""
+    named = tickets.described().keys() | tickets.closed() | tickets.trusted()
+    if name in named | {ticket.epic for ticket in tickets.all()}:
+        raise LookupError(f"there is already an epic '{name}'")
+    if any(ticket.step == process.CLOSING[0].name for ticket in inside):
+        raise LookupError(f"wait: the whole test suite that closes '{epic}' knows it by its name")
+    tickets.rename(epic, name)
+
+
 def reword(tickets: Tickets, epic: str, name: str, spec: str) -> None:
     """The user gives an epic that is open another name, or says anew what it is for."""
-    listed, described, closed = tickets.all(), tickets.described(), tickets.closed()
-    inside = [ticket for ticket in listed if ticket.epic == epic]
-    if epic in closed:
+    inside, said = _inside(tickets, epic), tickets.described().get(epic, "")
+    if epic in tickets.closed():
         raise LookupError(f"epic '{epic}' is closed: nothing in it changes")
-    if not epic or not inside and epic not in described:
-        raise LookupError(f"there is no epic '{epic}'")
     if name != epic:
-        if (
-            name
-            in {ticket.epic for ticket in listed} | described.keys() | closed | tickets.trusted()
-        ):
-            raise LookupError(f"there is already an epic '{name}'")
-        if any(ticket.step == process.CLOSING[0].name for ticket in inside):
-            raise LookupError(
-                f"wait: the whole test suite that closes '{epic}' knows it by its name"
-            )
-        tickets.rename(epic, name)
-    if spec != described.get(epic, ""):
+        _rename(tickets, epic, name, inside)
+    if spec != said:
         tickets.describe(name, spec)
     print(f"{name} saved")
 

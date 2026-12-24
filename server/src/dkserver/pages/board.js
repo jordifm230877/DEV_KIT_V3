@@ -44,20 +44,21 @@ const unfolds = (key, attrs, words, on = key) => h("button", { "class": "more", 
   "aria-expanded": String(opened.has(on)), onclick: (event) => flip(opened, on, event), ...attrs },
 words);
 
-// A row's tickets at a state, those that matter first; the ones held by others are folded.
+// A row's tickets at a state, those that matter first. It is folded after so many, and before
+// those held by others: what the buttons that unfold it say stands under them.
 function cell({ id, key, all }, { name, title }, most) {
   const here = all.filter((one) => column(one) === name)
     .sort((a, b) => FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind));
-  const held = here.filter(({ kind }) => kind === "held");
-  const ready = here.filter(({ kind }) => kind !== "held"), whole = opened.has(key);
+  const ready = here.filter(({ kind }) => kind !== "held"), held = here.length - ready.length;
   // Never “1 more”, which takes the room of that one.
-  const more = ready.length > most + 1 ? ready.length - most : 0;
-  const toggle = (words) => unfolds(`${key}/${name}`, {}, words, key);
+  const some = ready.slice(0, ready.length > most + 1 ? most : undefined);
+  const more = ready.length - some.length, whole = opened.has(key);
+  const folds = [more > 0 && `${more} more`,
+    held > 0 && `${count(held, "waits", "wait")} for others`].filter(Boolean);
   return h("td", { "data-state": title },
-    (whole ? here : more ? ready.slice(0, most) : ready).map((one) => ticketLink(id, one)),
-    !whole && more > 0 && toggle(`${more} more`),
-    !whole && held.length > 0 && toggle(`${count(held.length, "waits", "wait")} for others`),
-    whole && (more > 0 || held.length > 0) && toggle("Show fewer"));
+    (whole ? here : some).map((one) => ticketLink(id, one)),
+    (whole && folds.length ? ["Show fewer"] : folds).map((words) =>
+      unfolds(`${key}/${name}`, {}, words, key)));
 }
 
 const figure = (key, some, words) => h("td", { "class": "done", "data-state": "Done" },

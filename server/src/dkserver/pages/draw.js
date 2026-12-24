@@ -41,17 +41,8 @@ const PATHS = {
 export const mark = (name) => h("svg",
   { "class": "mark", viewBox: "0 0 12 12", "aria-hidden": "true" }, h("path", { d: PATHS[name] }));
 
-// Has what is drawn become the fresh drawing. Two elements are the same one when their tag and
-// their key agree. One with `data-form` holds a form, which belongs to who is writing in it.
-export function settle(old, fresh) {
-  if (old.nodeName !== fresh.nodeName || old.dataset?.key !== fresh.dataset?.key) {
-    old.replaceWith(fresh);
-    return;
-  }
-  if (old.nodeType === Node.TEXT_NODE) {
-    if (old.data !== fresh.data) old.data = fresh.data;
-    return;
-  }
+// Has an element look like the fresh one and do what it does.
+function settleItself(old, fresh) {
   for (const { name } of [...old.attributes]) {
     if (!fresh.hasAttribute(name)) old.removeAttribute(name);
   }
@@ -60,9 +51,24 @@ export function settle(old, fresh) {
   }
   const acts = does.get(fresh) || {};
   for (const type of Object.keys({ ...does.get(old), ...acts })) hears(old, type, acts[type]);
-  if (old.dataset.form) return;
+}
+
+function settleInside(old, fresh) {
   const next = [...fresh.childNodes];
   [...old.childNodes].forEach((child, n) => (next[n] ? settle(child, next[n]) : child.remove()));
   old.append(...next.slice(old.childNodes.length));
   for (const name of OWN) if (old[name] !== fresh[name]) old[name] = fresh[name];
+}
+
+// Has what is drawn become the fresh drawing. Two elements are the same one when their tag and
+// their key agree. One with `data-form` holds a form, which belongs to who is writing in it.
+export function settle(old, fresh) {
+  if (old.nodeName !== fresh.nodeName || old.dataset?.key !== fresh.dataset?.key) {
+    old.replaceWith(fresh);
+  } else if (old.nodeType === Node.TEXT_NODE) {
+    if (old.data !== fresh.data) old.data = fresh.data;
+  } else {
+    settleItself(old, fresh);
+    if (!old.dataset.form) settleInside(old, fresh);
+  }
 }

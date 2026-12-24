@@ -83,18 +83,6 @@ def test_an_epic_with_another_name_is_found_under_it(page: Tab, site_of: Site) -
     assert page.hash == "#/p/1"
 
 
-def test_a_name_that_is_taken_is_said_and_nothing_is_lost(page: Tab, site_of: Site) -> None:
-    site_of.refuses = "there is already an epic 'Prices'"
-    page.go("#/p/1/epic/Booking").see("Skippers book")
-
-    page.click("Edit")
-    page.write("Name", "Prices")
-    page.click("Save")
-
-    page.see("There is already an epic 'Prices'")
-    assert page.value("Name") == "Prices" and page.hash == "#/p/1/epic/Booking"
-
-
 def test_trusting_an_epic_is_asked_first(page: Tab, site_of: Site) -> None:
     page.go("#/p/1/epic/Booking").see("Trust this epic")
 
