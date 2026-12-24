@@ -3,6 +3,8 @@ what the user decides. Every test presses and types as a reader does."""
 
 from __future__ import annotations
 
+import time
+
 import pytest
 from browser import Site, Tab
 from invented import (
@@ -537,6 +539,26 @@ def test_a_note_half_written_stops_what_would_end_the_ticket(
     paper.see("Your note is not added yet.")
     assert paper.eval(f"document.activeElement === {paper.box('Add a note')}")
     assert site_of.orders == [] and "This was decided meanwhile" not in paper.text
+
+
+def test_a_decision_pressed_again_before_the_page_has_its_news_is_sent_once(
+    paper: Tab, site_of: Site
+) -> None:
+    """The order was over, but the page still showed the ticket as it was before."""
+    paper.slow(300)
+    approved = SECOND | {"step": "code", "kind": "queued"}
+    site_of.does = lambda order: site_of.data.update({"p/1/ticket/251": whole(approved, "Booking")})
+    paper.go("#/p/1/ticket/251").see("Approve the behaviour tests")
+    x, y = paper.middle("document.querySelector('.foot .main')")
+
+    paper.press_at(x, y)
+    site_of.asked()
+    for _ in range(5):
+        paper.press_at(x, y)
+
+    paper.see("as you say")
+    time.sleep(0.5)  # another would have reached the server by then
+    assert [order["do"] for order in site_of.orders] == ["approve"]
 
 
 # ---- Work that stopped, and leaving it.

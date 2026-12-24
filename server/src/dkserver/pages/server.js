@@ -6,7 +6,8 @@ import { capital } from "./words.js";
 const EVERY = 2000, LONG = 20_000; // milliseconds between two looks, and for one answer to come
 const MOST = 40; // answers kept: what was seen a moment ago is drawn at once when it is back
 const answers = new Map();
-// `lost` while it does not answer, `at` when it last did, `busy` while it carries out an order
+// `lost` while it does not answer, `at` when it last did, `busy` from an order until the page has
+// what it changed
 export const server = { locked: false, refused: false, lost: false, at: null, busy: false };
 
 let code = "", wanted = () => [], last = 0, next = 0;
@@ -86,25 +87,32 @@ export function begin(questions) {
   unlock(code);
 }
 
-// Asks the server to do something in a project. Gives what it says once the page has what
-// it changed, or throws an Error with why it was not done. `moves` goes first to where what
-// was changed is found from now on.
-export async function order(project, what, moves = () => {}) {
+async function carriedOut(project, what) {
+  const about = { method: "POST", body: JSON.stringify(what) };
   let answer, words;
-  server.busy = true;
-  changed();
   try {
-    const about = { method: "POST", body: JSON.stringify(what) };
     answer = await send(`p/${encodeURIComponent(project)}/order`, about);
     words = await answer.json();
   } catch {
     throw new Error("The server did not answer. See whether it was done before you try again.");
-  } finally {
-    server.busy = false;
   }
   if (answer.status === 401) unlock("", true);
   if (!answer.ok) throw new Error(capital(words.error));
-  moves();
-  await look();
   return words.said;
+}
+
+// Asks the server to do something in a project. Gives what it says once the page has what
+// it changed, or throws an Error with why it was not done. `moves` goes first to where what
+// was changed is found from now on.
+export async function order(project, what, moves = () => {}) {
+  server.busy = true;
+  changed();
+  try {
+    const said = await carriedOut(project, what);
+    moves();
+    await look();
+    return said;
+  } finally {
+    server.busy = false;
+  }
 }

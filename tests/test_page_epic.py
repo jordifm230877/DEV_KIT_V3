@@ -5,7 +5,19 @@ from __future__ import annotations
 
 import pytest
 from browser import Site, Tab
-from invented import AUDIT, BOOKING, GOAL, PAPERS, PRICING, answers, epic, paper, ticket
+from invented import (
+    AUDIT,
+    BOOKING,
+    GOAL,
+    HARBOR,
+    NOTES,
+    PAPERS,
+    PRICING,
+    answers,
+    epic,
+    paper,
+    ticket,
+)
 
 
 @pytest.fixture
@@ -82,6 +94,27 @@ def test_an_epic_with_another_name_is_found_under_it(page: Tab, site_of: Site) -
     assert page.hash == "#/p/1/epic/Berths%20%26%20boats"
     page.press("Escape")
     page.shut()
+    assert page.hash == "#/p/1"
+
+
+def test_who_left_an_epic_while_it_was_being_saved_is_not_taken_back(
+    page: Tab, site_of: Site
+) -> None:
+    def saved(order: dict[str, object]) -> None:
+        site_of.data["projects"] = {"projects": [HARBOR | {"name": "harbor-berths"}, NOTES]}
+
+    goes_on, site_of.does = site_of.hold(), saved
+    page.go("#/p/1").click("Booking")
+    page.click("Edit")
+    page.write("Description", "Goal: to book")
+    page.click("Save")
+    site_of.asked()
+
+    page.press("Escape")
+    page.shut()
+    goes_on.set()
+
+    page.see("harbor-berths")
     assert page.hash == "#/p/1"
 
 

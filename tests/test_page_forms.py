@@ -148,17 +148,25 @@ def test_what_is_being_sent_takes_no_more_words(page: Tab, site_of: Site) -> Non
 
 
 @pytest.mark.parametrize("refused", ["", "somebody was faster"])
-@pytest.mark.parametrize("ends", ["a form", "a decision"])
+@pytest.mark.parametrize("ends", ["a form", "a decision", "a scenario put back"])
 def test_an_order_that_ends_leaves_the_reader_where_they_write(
     page: Tab, site_of: Site, ends: str, refused: str
 ) -> None:
     goes_on, site_of.refuses = site_of.hold(), refused
+    gone = {"Cancelling frees both berths": {"did": "removed", "was": "", "why": "By hand."}}
+    if ends == "a scenario put back":
+        left = BOATS[: BOATS.index("    Scenario: Cancelling")]
+        site_of.data["p/1/ticket/251"]["tests"] = [feature(left, BOATS, **gone)]
+        back = whole(SECOND, "Booking", tests=[feature(BOATS)])
+        site_of.does = lambda order: site_of.data.update({"p/1/ticket/251": back})
     page.go("#/p/1/ticket/251").see("Approve the behaviour tests")
     if ends == "a form":
         page.click("Change “A tender shares the berth”")
         words = page.value("The scenario, in Gherkin")
         page.write("The scenario, in Gherkin", words.replace("her tender", "a tender"))
         page.click("Save the scenario")
+    elif ends == "a scenario put back":
+        page.click("Put back “Cancelling frees both berths”")
     else:
         page.click("Approve the behaviour tests")
     site_of.asked()

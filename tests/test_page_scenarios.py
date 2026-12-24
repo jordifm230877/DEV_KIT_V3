@@ -224,6 +224,22 @@ def test_a_removed_scenario_stays_in_sight_and_is_put_back(paper: Tab, site_of: 
     }
 
 
+def test_a_scenario_is_put_back_once_however_often_it_is_pressed(paper: Tab, site_of: Site) -> None:
+    paper.slow(200)
+    site_of.data["p/1/ticket/251"] = without(SCENARIOS[2])
+    back = whole(SECOND, "Booking", tests=[feature(BOATS)])
+    site_of.does = lambda order: site_of.data.update({"p/1/ticket/251": back})
+    paper.go("#/p/1/ticket/251").see("2 scenarios")
+    x, y = paper.middle("document.querySelector('.scenario.gone button')")
+
+    for _ in range(5):
+        paper.press_at(x, y)
+
+    paper.see("3 scenarios")
+    assert [order["did"] for order in site_of.orders] == ["put back"]
+    assert "meanwhile" not in paper.text
+
+
 def test_ones_own_scenario_is_marked_and_goes_without_a_reason(paper: Tab, site_of: Site) -> None:
     mine = "    Scenario: Mine\n      Then it is mine\n"
     marks = {"Mine": {"did": "written", "was": "", "why": ""}}

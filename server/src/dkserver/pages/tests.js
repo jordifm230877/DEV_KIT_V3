@@ -5,7 +5,7 @@ import { isBegun, opener, place, still, wentOn } from "./forms.js";
 import { TEMPLATE, added, bare, blank, changed, flat, linesOf, read, removed, titleOf, wrong }
   from "./gherkin.js";
 import { part } from "./paper.js";
-import { order } from "./server.js";
+import { order, server } from "./server.js";
 import { changed as redraw, now, teller } from "./state.js";
 import { count } from "./words.js";
 
@@ -154,12 +154,14 @@ const TWINS = "Another has this name too: send them back to have them told apart
 function goneScenario(at, name, { one, mark, lines }, key) {
   const back = async () => {
     const tell = teller();
+    if (server.busy) return;
     try {
       await putBack(at, name, one.title);
       now.focus = `${key}/remove`;
     } catch (problem) {
       tell({ words: problem.message, wrong: true });
     }
+    if (wentOn()) now.focus = "";
     redraw();
   };
   return h("article", { class: "scenario gone" },

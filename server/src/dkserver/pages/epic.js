@@ -16,11 +16,12 @@ function aboutPart(project, epic, key) {
   const bare = !epic.tickets.length;
   const fresh = () => answered(`p/${project.id}/epic/${encodeURIComponent(epic.name)}`).data;
   const save = async (name, spec) => {
+    const where = location.hash;
     still(epic, fresh(), "name", "description");
     const said = { do: "describe", epic: epic.name, name, spec };
     const next = bare && !spec.trim() ? to.project(project.id)
       : to.epic(project.id, name.trim().replace(/\s+/g, " "));
-    await order(project.id, said, () => location.replace(next));
+    await order(project.id, said, () => location.hash === where && location.replace(next));
   };
   const how = () => ({
     fields: [{ label: "Name", value: epic.name, rows: 1 },
