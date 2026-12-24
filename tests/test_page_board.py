@@ -199,6 +199,28 @@ def test_who_is_at_work_is_told_by_computer(board: Tab) -> None:
     board.see("3 at work", "verifier-1 Free")
 
 
+LEAVES = busy(LEAVING, f"{ago(0)} 09:10:00")
+
+
+@pytest.mark.parametrize(
+    ("team", "says"),
+    [
+        ([LEAVES, free("juniper", "verifier-1")], "1 at work on juniper"),
+        ([LEAVES, free("basalt", "coder-1")], "1 at work on juniper, basalt free"),
+        ([free("juniper", "coder-1"), free("basalt", "coder-1")], "Nobody at work on juniper and"),
+        ([], "No computer works on it"),
+    ],
+)
+def test_a_project_says_which_computers_are_on_it(
+    board: Tab, site_of: Site, team: list[Any], says: str
+) -> None:
+    site_of.data["projects"] = {"projects": [HARBOR | {"agents": team}, NOTES]}
+
+    board.look()
+
+    board.see(f"2 wait for you 1 proposal {says}")
+
+
 def test_a_project_no_computer_works_on_says_so(board: Tab, site_of: Site) -> None:
     site_of.data["projects"] = {"projects": [project("1", "harbor-bookings", epic("Ideas"))]}
 
