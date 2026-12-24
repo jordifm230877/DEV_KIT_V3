@@ -23,6 +23,16 @@ def test_without_a_code_the_page_is_locked_and_says_how_to_get_one(page: Tab) ->
     assert "harbor-bookings" not in page.text
 
 
+def test_the_page_is_not_opened_with_nothing(page: Tab) -> None:
+    page.code = ""
+    page.go().see("This page is locked")
+    assert "That code is not known" not in page.text
+
+    page.click("Open the page")
+
+    page.see("That code is not known")
+
+
 def test_the_code_the_reader_types_opens_the_page_and_is_kept(page: Tab) -> None:
     page.code = ""
     page.go("#/p/1")

@@ -549,8 +549,7 @@ def test_an_answer_that_a_later_one_overtook_is_not_drawn(tab: Tab, site_of: Sit
       if (late) await late;
       return answer; }; }""")
     tab.go().see("Second boat on one booking")
-    came = "window.late = new Promise((go) => { window.comes = go; }) && undefined"
-    tab.eval(came)
+    tab.eval("window.late = new Promise((go) => { window.comes = go; }); undefined")
     asked = len(site_of.asked_for)
     tab.look()  # this one is held on its way back
     while len(site_of.asked_for) == asked:
