@@ -121,6 +121,15 @@ def test_a_ticket_opened_by_its_address_closes_to_where_the_board_has_it(paper: 
     assert paper.focus.startswith("Second boat on one booking")
 
 
+def test_escape_for_a_word_being_composed_does_not_close_the_ticket(paper: Tab) -> None:
+    paper.go("#/p/1/ticket/251").write("Add a note", "Two boats: ")
+
+    paper.compose("ふね", "Escape")
+
+    paper.look()
+    assert paper.value("Add a note") == "Two boats: ふね"
+
+
 def test_a_ticket_opened_from_who_is_at_work_closes_back_there(paper: Tab, site_of: Site) -> None:
     paper.go().click("coder-1")
     paper.see("What was asked")

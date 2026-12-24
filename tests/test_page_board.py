@@ -611,6 +611,25 @@ def test_back_finds_the_board_where_it_was_left_when_its_answer_comes_late(tall:
     assert tall.eval("scrollY") == 1200
 
 
+def test_a_change_far_above_does_not_take_the_reader_there(tall: Tab, site_of: Site) -> None:
+    """The ticket they looked at last keeps the focus, but is not brought in sight for it."""
+    site_of.data["p/0/ticket/251"] = whole(SECOND, "Booking")
+    tall.click("Second boat")
+    tall.see("What was asked")
+    tall.press("Escape")
+    tall.shut()
+    further_down(tall)
+
+    booking, *others = HARBOR["epics"]
+    more = epic("Booking", ticket(250, "A longer boat", "approve"), *booking["tickets"])
+    site_of.data["projects"]["projects"][0] |= {"epics": [more, *others]}
+    tall.look()
+    tall.see("A longer boat")
+
+    assert tall.focus.startswith("Second boat")
+    assert tall.eval("scrollY") >= 1200, "or more, as what is above has grown"
+
+
 def test_a_page_begins_at_its_top_and_a_ticket_leaves_the_board_where_it_is(
     tall: Tab, site_of: Site
 ) -> None:

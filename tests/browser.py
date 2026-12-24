@@ -304,6 +304,13 @@ class Tab:
             for kind, text in (("keyDown", {"text": letter}), ("keyUp", {})):
                 self._ask("Input.dispatchKeyEvent", type=kind, key=letter, **text)
 
+    def compose(self, words: str, key: str) -> None:
+        """Type as Japanese is typed, and press a key before the words are settled: it is for
+        them, and the page only hears of it, with this number and on a Mac by its own name."""
+        end = {"selectionStart": len(words), "selectionEnd": len(words)}
+        self._ask("Input.imeSetComposition", text=words, **end)
+        self._ask("Input.dispatchKeyEvent", type="keyDown", key=key, windowsVirtualKeyCode=229)
+
     def choose(self, label: str, words: str) -> None:
         """Pick a line of a list."""
         self.wait(self.box(label), label)
