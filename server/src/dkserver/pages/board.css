@@ -70,13 +70,15 @@
 .ticket { display: block; padding: 8px var(--cell); overflow-wrap: anywhere; text-wrap: pretty; }
 .ticket + *, .more + .more { border-top: 1px solid var(--hair); }
 .unfolded .ticket:hover { background: var(--paper); }
-.ticket.yours, .ticket.stopped { background: var(--call); color: var(--on-call); font-weight: 500; }
+.ticket.yours, .ticket.stopped {
+  margin-left: 1px; background: var(--call); color: var(--on-call); font-weight: 500;
+}
 .epic:hover b, .ticket.yours:hover, .ticket.stopped:hover {
   text-decoration: underline; text-underline-offset: 3px;
 }
 .ticket.held, .ticket.done, .ticket.cancelled { color: var(--soft); }
 .ticket.cancelled { text-decoration: line-through; }
-.ticket .on { padding: 0 5px; font-size: 13px; line-height: 16px; }
+.ticket .on { padding: 0 5px; font-size: 13px; line-height: 16px; white-space: normal; }
 .ticket .mark { margin-right: 5px; vertical-align: -1px; }
 .ticket:not(.yours, .stopped) .number { color: var(--soft); }
 .fold:focus-visible, .epic:focus-visible, .ticket:focus-visible, .more:focus-visible {

@@ -1,6 +1,7 @@
 // What the papers of a ticket and of an epic have in common: the head with its route, the parts
 // with an index that leads to them, and what somebody wrote with its #12 as ways to tickets.
 import { leave, to } from "./address.js";
+import { lost } from "./bar.js";
 import { h, mark } from "./draw.js";
 import { tickets } from "./steps.js";
 
@@ -38,7 +39,7 @@ export const route = (names, at, tone) => h("ol", { class: "route" }, names.map(
     "aria-current": n === at && "step" }, name)));
 
 export const head = (trail, title, line, standing) => h("div", { class: "top" },
-  h("p", { class: "trail" }, trail),
+  h("p", { class: "trail" }, trail, lost()),
   h("button", { "class": "close", "data-key": "close", "aria-label": "Close", onclick: leave },
     mark("close")),
   h("h2", { id: "paper-title", tabindex: -1 }, title),

@@ -109,6 +109,24 @@ def test_what_an_agent_writes_is_followed_as_it_is_written(page: Tab, site_of: S
     page.see("Reading Done")
 
 
+def test_the_last_an_agent_wrote_is_in_sight(page: Tab, site_of: Site) -> None:
+    lines = [f"Line {n} of it" for n in range(200)]
+    work = {"computer": "juniper", "agent": "coder-1", "lines": "\n".join(lines)}
+    site_of.data["p/1/work/juniper/coder-1"] = work
+    page.go("#/p/1/work/juniper/coder-1").see("Line 199 of it")
+    last = """(() => { const words = document.createRange(), all = document.querySelector('.tail');
+      words.selectNodeContents(all);
+      const { bottom } = words.getBoundingClientRect(), box = all.getBoundingClientRect();
+      return bottom <= box.bottom && box.bottom <= innerHeight; })()"""
+    assert page.eval(last)
+
+    site_of.data["p/1/work/juniper/coder-1"] = work | {"lines": "\n".join([*lines[30:], "And on"])}
+    page.look()
+    page.see("And on")
+
+    assert page.eval(last)
+
+
 def test_an_agent_with_nothing_to_do_shows_the_last_it_wrote(page: Tab, site_of: Site) -> None:
     work = {"computer": "juniper", "agent": "verifier-1", "lines": ""}
     site_of.data["p/1/work/juniper/verifier-1"] = work

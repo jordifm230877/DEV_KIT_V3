@@ -3,6 +3,9 @@ what the user decides. Every test presses and types as a reader does."""
 
 from __future__ import annotations
 
+import threading
+from typing import Any
+
 import pytest
 from browser import Site, Tab
 from invented import (
@@ -386,6 +389,27 @@ def test_an_answer_that_does_not_come_says_so(paper: Tab, site_of: Site) -> None
     paper.see("The server did not answer. See whether it was done before you try again.")
 
 
+def test_a_decision_on_its_way_is_seen_to_be_and_is_not_sent_twice(
+    paper: Tab, site_of: Site
+) -> None:
+    goes_on = threading.Event()
+
+    def slowly(order: dict[str, Any]) -> None:
+        goes_on.wait(10)
+
+    site_of.does = slowly
+    paper.go("#/p/1/ticket/251").see("Approve the behaviour tests")
+
+    paper.click("Approve the behaviour tests")
+    paper.wait("document.querySelector('.foot[aria-busy=true]')", "a decision on its way")
+    paper.click("Approve the behaviour tests")
+    goes_on.set()
+    paper.see("as you say")
+
+    assert len(site_of.orders) == 1
+    assert not paper.eval("document.querySelector('.foot[aria-busy]')")
+
+
 def test_a_question_on_a_phone_leaves_room_to_read_the_ticket(paper: Tab, site_of: Site) -> None:
     site_of.data["p/1/ticket/254"]["note"] = f"question: {'Do prices change on Monday? ' * 12}"
     paper.resize(390, 844)
@@ -393,6 +417,22 @@ def test_a_question_on_a_phone_leaves_room_to_read_the_ticket(paper: Tab, site_o
     paper.go("#/p/1/ticket/254").see("Question", "Your answer", "What was asked")
 
     assert paper.eval("document.querySelector('.sheet').clientHeight / innerHeight") > 0.6
+
+
+def test_a_low_window_scrolls_the_ticket_whole(paper: Tab) -> None:
+    paper.resize(683, 325)  # a laptop's at twice the size; a phone lying down has little more
+    paper.go("#/p/1/ticket/251").see("What was asked")
+    title = "document.getElementById('paper-title').getBoundingClientRect().top"
+    assert 0 < paper.eval(title) < 100, "it opens at its beginning"
+    paper.click("Send them back")
+    paper.see("What must the tester change?")
+
+    paper.eval("document.querySelector('.part').scrollIntoView()")
+
+    top, bottom = paper.eval("""(({ top, bottom }) => [top, bottom])(
+      document.querySelector('.part').getBoundingClientRect())""")
+    seen = "document.elementFromPoint(300, 320).closest('.part') !== null"
+    assert top == 0 and bottom > 200 and paper.eval(seen), "nothing else is in the way"
 
 
 def test_a_ticket_fits_a_phone(paper: Tab) -> None:

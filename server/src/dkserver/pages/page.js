@@ -132,14 +132,19 @@ function drawPaper(at, projects) {
     "data-at": location.hash, "data-row": row }, inPaper(at, projects, answer)));
   seat(paper);
   if (!paper.open) paper.showModal();
-  if (!same) (find("reads") || document.getElementById("paper-title")).focus();
+  if (!same) {
+    (find("reads") || document.getElementById("paper-title")).focus({ preventScroll: true });
+  }
 }
 
 function put(main) {
   settle(page(), h("main", { id: "page" }, main));
   seat(page());
 }
-const putBar = (...about) => settle(document.getElementById("bar"), bar(...about));
+const top = document.getElementById("bar"), root = document.documentElement;
+const putBar = (...about) => settle(top, bar(...about));
+// What stays in sight on the board stands right under the bar.
+new ResizeObserver(() => root.style.setProperty("--bar", `${top.offsetHeight}px`)).observe(top);
 
 // A page that is opened begins at its top; one that Back returns to is as it was left.
 function arrive({ behind }) {

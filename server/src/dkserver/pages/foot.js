@@ -3,7 +3,7 @@
 import { h } from "./draw.js";
 import { drop, form, formsOf, place, unsaved, written } from "./forms.js";
 import { linked } from "./paper.js";
-import { order } from "./server.js";
+import { order, server } from "./server.js";
 import { changed, now } from "./state.js";
 import { column } from "./steps.js";
 import { NO_TESTS, leftOf } from "./tests.js";
@@ -95,6 +95,7 @@ const asking = (at, choice) => ({
 // A decision asks for words, or for a yes, before it is carried out; the second press is the yes.
 async function press(at, choice) {
   const key = `${at.key}/decide/${choice.name}`;
+  if (server.busy) return;
   now.told = null;
   try {
     finishFirst(at, choice);
@@ -157,10 +158,13 @@ function side(at, some) {
 const says = () => now.told && h("p", { "class": now.told.wrong ? "error" : "told", role: "status",
   tabindex: -1, "data-key": "told" }, now.told.words);
 
+export const footOf = (...inside) =>
+  h("div", { "class": "foot", "aria-busy": server.busy && "true" }, inside);
+
 // What stopped the ticket, and at once the box to answer in.
 function answering(at, answer, quiet) {
   const { title, words } = stopOf(at.ticket);
-  return h("div", { class: "foot" }, h("p", null, h("b", { class: "call" }, title)),
+  return footOf(h("p", null, h("b", { class: "call" }, title)),
     h("p", { class: "stop" }, linked(at.project, words)),
     h("div", { class: "answer" }, form(keyOf(at, answer), { ...asking(at, answer), quits: "" }),
       h("div", { class: "quits" }, says(), side(at, quiet))));
@@ -173,7 +177,7 @@ export function foot(at) {
   if (answer) return answering(at, answer, quiet);
   const writing = usual.map((choice) => place(keyOf(at, choice))).find(Boolean);
   const proposal = at.ticket.kind === "proposed";
-  return (choices.length > 0 || now.told) && h("div", { class: "foot" },
+  return (choices.length > 0 || now.told) && footOf(
     h("div", { class: "acts" }, writing || [proposal && chooser(at), side(at, usual)], says(),
       h("div", { class: "quits" }, side(at, quiet))));
 }

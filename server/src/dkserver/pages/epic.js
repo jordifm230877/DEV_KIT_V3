@@ -3,6 +3,7 @@
 import { to } from "./address.js";
 import { ticketLink } from "./board.js";
 import { h } from "./draw.js";
+import { footOf } from "./foot.js";
 import { opener, place } from "./forms.js";
 import { head, part, prose, route, sheet } from "./paper.js";
 import { order } from "./server.js";
@@ -82,7 +83,7 @@ function trusting(project, epic) {
     changed();
   };
   const says = "Those of its tickets that wait for your approval go on at once.";
-  return h("div", { class: "foot" }, h("div", { class: "acts" },
+  return footOf(h("div", { class: "acts" },
     h("label", { class: "chooser" }, h("input", { type: "checkbox", "data-key": "trust",
       checked: epic.trusted || now.sure === "trust",
       onchange: () => (epic.trusted ? trust(project, epic, false)

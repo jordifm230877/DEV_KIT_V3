@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from browser import Site, Tab
-from invented import HARBOR, NOTES, ago, answers, epic, project, ticket
+from invented import HARBOR, NOTES, SECOND, ago, answers, epic, project, ticket, whole
 
 
 @pytest.fixture
@@ -233,6 +233,23 @@ def test_a_server_that_does_not_answer_is_said_and_what_was_known_stays(
     board.see("Up to date")
 
 
+def test_a_server_that_does_not_answer_is_said_wherever_the_reader_is(
+    board: Tab, site_of: Site
+) -> None:
+    site_of.data["p/1/ticket/251"] = whole(SECOND, "Booking")
+    board.go("#/p/1/ticket/251").see("What was asked")
+    site_of.down = True
+    board.look()
+    board.see("Not answering since")
+
+    board.press("Escape")
+    board.resize(390)
+    board.eval("scrollTo(0, 900)")
+
+    sign = "document.querySelector('.lost').getBoundingClientRect()"
+    board.wait(f"{sign}.top > 0 && {sign}.bottom <= innerHeight", "the sign in the window")
+
+
 def test_a_server_without_projects_says_so(tab: Tab, site_of: Site) -> None:
     site_of.data = {"home": {"projects": []}, "numbers": {"projects": {}}}
 
@@ -260,6 +277,37 @@ def test_nothing_is_wider_than_the_window(tab: Tab, site_of: Site, width: int) -
         tab.go(where).see("Booking")
         over = "document.documentElement.scrollWidth - document.documentElement.clientWidth"
         assert tab.eval(over) <= 0, where
+
+
+@pytest.mark.parametrize("width", [1024, 1440])
+def test_the_names_of_many_projects_can_all_be_read(tab: Tab, site_of: Site, width: int) -> None:
+    names = ["tide-tables", "customer-portal", "price-engine", "website", "signs", "archive"]
+    others = [project(str(n), name) for n, name in enumerate(names, 3)]
+    site_of.data = answers() | {"home": {"projects": [HARBOR, NOTES, *others]}}
+    tab.resize(width)
+    tab.go().see("archive")
+
+    names = "[...document.querySelectorAll('.projects .cut')]"
+    assert not tab.eval(f"{names}.some((one) => one.scrollWidth > one.clientWidth)")
+    tab.eval("scrollTo(0, 500)")
+    under = "document.getElementById('bar').getBoundingClientRect().bottom"
+    head = "document.querySelector('.board thead').getBoundingClientRect().top"
+    tab.wait(f"{head} === {under}", "the head of the board right under the bar")
+
+
+def test_what_a_ticket_says_stays_in_its_column(tab: Tab, site_of: Site) -> None:
+    long = ("build-server-with-a-long-name", "verifier-1")
+    busy = [ticket(n, "Berths", step, on=long) for n, step in enumerate(("vet", "check", "verify"))]
+    one = epic("Booking", *busy, ticket(8, "Signs", "specify", kind="stopped"), SECOND)
+    site_of.data = answers() | {"home": {"projects": [project("1", "harbor-bookings", one)]}}
+    tab.resize(1024)
+    tab.go().see("Berths build-server-with-a-long-name")
+
+    filled = ".board :is(.on, .yours, .stopped)"  # over which no line of the table is seen
+    inside = f"""[...document.querySelectorAll('{filled}')].every((one) => {{
+      const [own, cell] = [one, one.closest('td')].map((each) => each.getBoundingClientRect());
+      return own.left >= cell.left + 1 && own.right <= cell.right; }})"""
+    assert tab.eval(inside), "a line of the table is left between any two"
 
 
 def test_the_reader_chooses_light_or_dark(tab: Tab, site_of: Site) -> None:

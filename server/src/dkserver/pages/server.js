@@ -6,7 +6,8 @@ import { capital } from "./words.js";
 const EVERY = 2000, LONG = 20_000; // milliseconds between two looks, and for one answer to come
 const MOST = 40; // answers kept: what was seen a moment ago is drawn at once when it is back
 const answers = new Map();
-export const server = { locked: false, refused: false, lost: false, at: null };
+// `lost` while it does not answer, `at` when it last did, `busy` while it carries out an order
+export const server = { locked: false, refused: false, lost: false, at: null, busy: false };
 
 let code = "", wanted = () => [], last = 0, next = 0;
 try {
@@ -89,12 +90,16 @@ export function begin(questions) {
 // was changed is found from now on.
 export async function order(project, what, moves = () => {}) {
   let answer, words;
+  server.busy = true;
+  changed();
   try {
     const about = { method: "POST", body: JSON.stringify(what) };
     answer = await send(`p/${encodeURIComponent(project)}/order`, about);
     words = await answer.json();
   } catch {
     throw new Error("The server did not answer. See whether it was done before you try again.");
+  } finally {
+    server.busy = false;
   }
   if (answer.status === 401) unlock("", true);
   if (!answer.ok) throw new Error(capital(words.error));

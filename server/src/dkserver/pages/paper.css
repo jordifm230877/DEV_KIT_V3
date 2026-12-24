@@ -153,6 +153,8 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: v
 
 /* The foot: the decision, always in reach; at its right, away from it, what stops the work */
 .foot { padding: 14px 0; border-top: 1px solid var(--ink); }
+.foot[aria-busy] { opacity: .6; }
+.foot[aria-busy] .writing { opacity: 1; }
 .foot > * { padding: 0 28px; }
 .foot > :only-child { grid-column: 1 / -1; }
 .foot .writing { max-width: 720px; }

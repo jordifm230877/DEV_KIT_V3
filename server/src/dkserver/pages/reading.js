@@ -53,16 +53,17 @@ export function doc({ id }, path, { text }) {
     h("article", { class: "doc" }, markdown(text, path).map(built)));
 }
 
-const written = (title, about, lines) => page(h("p", { class: "lead" }, h("b", null, title), about),
-  lines ? h("pre", { class: "tail" }, lines) : none("It has written nothing yet."));
+const written = (title, about, lines, look) => page(
+  h("p", { class: "lead" }, h("b", null, title), about),
+  lines ? h("pre", { class: `tail ${look}` }, lines) : none("It has written nothing yet."));
 
 export function work({ id, agents }, _, { agent, computer, lines }) {
   const on = agents.find((one) => one.name === agent && one.computer === computer && one.ticket);
   return written(`${agent} on ${computer}`, on ? [", at work on ",
     h("a", { href: to.ticket(id, on.ticket) }, `#${on.ticket} ${on.title}`),
-    ` since ${lately(begun(on.since))}`] : ", free now: this is the last it wrote", lines);
+    ` since ${lately(begun(on.since))}`] : ", free now: this is the last it wrote", lines, "live");
 }
 
 export const job = ({ id }, _, { agent, computer, step, ticket, work: all }) =>
   written(`${agent} at ${step}`, [` on ${computer}, a job of `,
-    h("a", { href: to.ticket(id, ticket) }, `#${ticket}`)], all);
+    h("a", { href: to.ticket(id, ticket) }, `#${ticket}`)], all, "");

@@ -60,5 +60,11 @@
   margin: 12px 0 0; font: 400 13px/20px var(--code); white-space: pre-wrap; overflow-wrap: anywhere;
 }
 
+/* What is being written now is read from its end, and stays there as more comes */
+.live {
+  display: flex; flex-direction: column-reverse; max-height: calc(100dvh - 130px);
+  overflow-y: auto;
+}
+
 .locked { max-width: 560px; margin: 8vh auto 0; }
 .locked > * + * { margin-top: 12px; }

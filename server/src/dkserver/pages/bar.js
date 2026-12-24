@@ -67,12 +67,11 @@ const themes = () => h("div", { "class": "joined", role: "group", "aria-label": 
     "aria-pressed": String(document.documentElement.dataset.theme === name),
     onclick: () => setTheme(name) }, capital(name))));
 
-function fresh() {
-  const at = server.at && hour(server.at);
-  if (!server.lost) return h("span", { class: "fresh" }, at && `Up to date ${at}`);
-  const since = at ? ` since ${at}` : "";
-  return h("span", { "class": "fresh lost", role: "status" }, `Not answering${since}`);
-}
+// That what is shown may be old, wherever the reader is.
+export const lost = () => server.lost && h("span", { "class": "lost", role: "status" },
+  `Not answering${server.at ? ` since ${hour(server.at)}` : ""}`);
+const fresh = () => h("span", { class: "fresh" },
+  lost() || (server.at && `Up to date ${hour(server.at)}`));
 
 // `projects` are all there are, or null while the page is locked.
 export const bar = (projects, inside, page) => h("header", { id: "bar" },
