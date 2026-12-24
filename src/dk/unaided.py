@@ -122,13 +122,19 @@ class Unaided:
         """Bring in what was merged meanwhile, check the two together, then merge; one
         ticket at a time."""
         with self.merging:
-            return self._elsewhere(ticket) or self._merged(ticket, logs)
+            return self._held(ticket) or self._merged(ticket, logs)
 
     def _elsewhere(self, ticket: Ticket) -> Outcome | None:
         """Whether the user moved the ticket while its step waited its turn or went on: they
         gave it up, or sent its behaviour tests back. Its work then joins nothing."""
         still = self.tickets.get(ticket.id).step == ticket.step
         return None if still else Waiting("moved by the user meanwhile")
+
+    def _held(self, ticket: Ticket) -> Outcome | None:
+        """Whether the user moved the ticket or paused it by the time its work would begin to
+        join the project. Once it has begun, a pause does not cut it short."""
+        paused = self.tickets.get(ticket.id).stopped
+        return self._elsewhere(ticket) or (Waiting("") if paused else None)
 
     def _merged(self, ticket: Ticket, logs: Path) -> Outcome:
         if self.config.merge != config.PULL:
@@ -198,6 +204,8 @@ class Unaided:
             )
         if found.pending:
             return Waiting("", _LOOK)
+        if held := self._held(ticket):
+            return held
         pulls.merge(self.workspace.project, f"ticket/{ticket.id}")
         return self._landed(ticket)
 

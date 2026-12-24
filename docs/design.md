@@ -304,7 +304,7 @@ What the product does now, by subject. How each decision was reached is in Git.
   the command, so that no copy is removed under a working agent.
 - `dk pause` leaves a ticket stopped where it is, with its copy and what the next agent was
   to be told, until `dk retry` sends it on. A job in progress ends and its result is kept,
-  but nothing follows it.
+  but nothing follows it; a merge that waits its turn does not begin.
 - `dk edit N` rewrites the title or text of a ticket nobody has worked on yet (with neither
   option, in the user's editor). The user and the Principal may; the history keeps what it
   said before. Once worked on it is refused, as tests or code would be left for a ticket

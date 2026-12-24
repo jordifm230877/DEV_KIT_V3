@@ -349,11 +349,33 @@ def test_a_pull_request_that_cannot_be_merged_stops_its_ticket_with_what_github_
     assert "squash only" in project.dk("show", "1")
 
 
-def test_a_ticket_given_up_while_it_waits_its_turn_to_merge_is_not_merged(
-    project: Project, github: GitHub, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(
+    ("order", "left"), [("cancel", "#1 cancelled"), ("pause", "#1 stopped at merge")]
+)
+def test_a_pull_request_whose_ticket_is_stopped_while_it_is_looked_at_is_not_merged(
+    project: Project, github: GitHub, programs: Programs, order: str, left: str
+) -> None:
+    project.dk("add", "Greet", "--spec", "Say hello.")
+    project.dk("run")
+    asks = [sys.executable, "-m", "dk", "--project", str(project.root), order, "1"]
+    said = "check=True, capture_output=True"
+    looks = f"if sys.argv[1:3] == ['pr', 'view']:\n    subprocess.run({asks}, {said})\n"
+    programs.does("gh", "import subprocess\n" + looks + GH)
+
+    project.dk("run")
+
+    assert github.asked("pr", "merge") == [] and left in project.dk("status")
+    assert project.merged("hello.txt") is None
+
+
+@pytest.mark.parametrize(
+    ("order", "left"), [("cancel", "#2 cancelled"), ("pause", "#2 stopped at merge")]
+)
+def test_a_ticket_stopped_while_it_waits_its_turn_to_merge_is_not_merged(
+    project: Project, github: GitHub, monkeypatch: pytest.MonkeyPatch, order: str, left: str
 ) -> None:
     """Merges take turns, and the checks of the one before may take an hour."""
-    gives_up = [sys.executable, "-m", "dk", "--project", str(project.root), "cancel", "2"]
+    asks = [sys.executable, "-m", "dk", "--project", str(project.root), order, "2"]
     kept = str(project.root.parent / "bin" / "pulls.json")
     check = (
         "import pathlib, subprocess, time\n"
@@ -363,7 +385,7 @@ def test_a_ticket_given_up_while_it_waits_its_turn_to_merge_is_not_merged(
         '    passed = \'"COMPLETED", "conclusion": "SUCCESS"\'\n'
         '    pending = \'"IN_PROGRESS", "conclusion": ""\'\n'
         "    kept.write_text(kept.read_text().replace(pending, passed))\n"
-        f"    subprocess.run({gives_up}, check=True)"
+        f"    subprocess.run({asks}, check=True)"
     )
     (project.root.parent / "tools" / "check.py").write_text(check)
     numbered = "pathlib.Path(prompt.split('Ticket #')[1][0] + '.txt').write_text('x')"
@@ -381,7 +403,7 @@ def test_a_ticket_given_up_while_it_waits_its_turn_to_merge_is_not_merged(
     monkeypatch.setattr("dk.unaided._LOOK", 0.1)
     project.dk("run")
 
-    assert "#2 cancelled" in project.dk("status")
+    assert left in project.dk("status")
     assert "2.txt" not in github.has("ls-tree", "--name-only", "main")
 
 
