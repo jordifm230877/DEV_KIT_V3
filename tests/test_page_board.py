@@ -185,7 +185,7 @@ def test_a_list_is_never_cut_to_say_that_there_is_one_more(
 
     board.look()
 
-    board.see(f"Work 1 Work 2 {last} epic")
+    board.see(f"Work 1 Work 2 {last} epic 1")
 
 
 def test_a_ticket_left_for_later_has_the_mark_of_a_pause(board: Tab, site_of: Site) -> None:
@@ -422,6 +422,7 @@ def test_finished_tickets_and_closed_epics_are_unfolded(board: Tab) -> None:
 
     board.click("1 done")
     board.see("Search by length")
+    board.see("2 closed epics 61")
     board.click("2 closed epics")
     board.see("40 First berths", "21 Sign in")
     wide = """[...document.querySelectorAll(".board tr")].map((row) =>

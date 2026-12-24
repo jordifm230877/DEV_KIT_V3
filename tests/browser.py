@@ -417,7 +417,7 @@ def tab(chromium: Chromium, invented: tuple[Site, str]) -> Iterator[Tab]:
     said = str(opened.eval("document.body?.innerText"))
     opened.close()
     assert not opened.errors
-    assert not re.search(r"undefined|null|NaN|\[object", said), said
+    assert not re.search(r"undefined|null|NaN|\btrue\b|\[object", said), said
 
 
 @pytest.fixture
