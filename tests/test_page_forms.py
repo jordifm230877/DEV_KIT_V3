@@ -147,11 +147,12 @@ def test_what_is_being_sent_takes_no_more_words(page: Tab, site_of: Site) -> Non
     assert page.value("Add a note") == "And the tips."
 
 
+@pytest.mark.parametrize("refused", ["", "somebody was faster"])
 @pytest.mark.parametrize("ends", ["a form", "a decision"])
 def test_an_order_that_ends_leaves_the_reader_where_they_write(
-    page: Tab, site_of: Site, ends: str
+    page: Tab, site_of: Site, ends: str, refused: str
 ) -> None:
-    goes_on = site_of.hold()
+    goes_on, site_of.refuses = site_of.hold(), refused
     page.go("#/p/1/ticket/251").see("Approve the behaviour tests")
     if ends == "a form":
         page.click("Change “A tender shares the berth”")
@@ -169,6 +170,107 @@ def test_an_order_that_ends_leaves_the_reader_where_they_write(
     page.type(" at most")
 
     assert page.value("Add a note") == "Two boats at most"
+
+
+def test_after_a_refusal_one_goes_on_in_the_box_left_empty(page: Tab, site_of: Site) -> None:
+    site_of.refuses = "say what to do"
+    page.go("#/p/1/lessons").click("Write a lesson")
+    page.write("The kind of mistake it prevents", "wrong order")
+
+    page.click("Add the lesson")
+
+    page.see("Say what to do")
+    assert page.eval(f"document.activeElement === {page.box('What to do, or not to do')}")
+
+
+def test_a_yes_that_is_refused_says_why(page: Tab, site_of: Site) -> None:
+    site_of.refuses = "it was taken out already"
+    page.go("#/p/1/lessons").click("Remove “Sort the berths.”")
+
+    page.click("Remove the lesson")
+
+    page.see("It was taken out already", "Keep it")
+
+
+@pytest.mark.parametrize("held", ["Control", "Meta"])
+def test_a_text_of_some_lines_is_sent_from_the_keyboard(
+    page: Tab, site_of: Site, held: str
+) -> None:
+    page.go("#/p/1/ticket/255").write("Add a note", "Remember the tax.")
+    page.press("Enter")
+    page.type("And the tips.")
+    words = "Remember the tax.\nAnd the tips."
+    assert (page.value("Add a note"), site_of.orders) == (words, []), "Enter begins a line"
+
+    page.press("Enter", held)
+
+    (order,) = site_of.asked()
+    assert (order["do"], order["note"]) == ("note", words)
+
+
+def test_what_has_one_line_is_sent_with_enter(page: Tab, site_of: Site) -> None:
+    page.go("#/p/1/ticket/255").click("Edit")
+    page.wait(page.box("Title"), "the title")
+    assert page.eval("document.activeElement.selectionStart") == 0, "one reads it from its start"
+    page.write("Title", "Signs in Japanese")
+    choosing = "new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, cancelable: true })"
+    assert page.eval(f"document.activeElement.dispatchEvent({choosing})"), "a word is being chosen"
+    assert site_of.orders == []
+
+    page.press("Enter")
+
+    (order,) = site_of.asked()
+    assert (order["do"], order["title"]) == ("edit", "Signs in Japanese")
+
+
+def test_gherkin_is_written_in_letters_of_one_width(page: Tab) -> None:
+    page.go("#/p/1/ticket/251").click("Write a scenario")
+    page.wait(page.box("Your scenario, in Gherkin"), "the form")
+
+    def look(label: str) -> list[object]:
+        box = page.box(label)
+        one = f"[getComputedStyle({box}).fontFamily.includes('Mono'), {box}.spellcheck]"
+        said: list[object] = page.eval(one)
+        return said
+
+    assert look("Your scenario, in Gherkin") == [True, False]
+    assert look("Add a note") == [False, True]
+
+
+def test_escape_takes_back_only_a_form_with_nothing_written_in_it(page: Tab) -> None:
+    page.go("#/p/1").click("Signs on the pier")
+    page.click("Edit")
+    page.wait(page.box("Title"), "the title")
+    page.press("Escape")
+    page.gone("Save")
+    assert page.hash == "#/p/1/ticket/255"
+
+    page.click("Edit")
+    page.write("Title", "Signs in two languages")
+    page.press("Escape")
+    page.shut()
+
+    page.click("Signs on the pier")
+    assert page.value("Title") == "Signs in two languages"
+
+
+def test_a_form_is_kept_when_only_its_list_was_changed(page: Tab) -> None:
+    def there_and_back() -> None:
+        page.click("Board")
+        page.see("Booking")
+        page.click("Lessons 2")
+        page.see("Sort the berths.")
+
+    page.go("#/p/1/lessons").click("Write a lesson")
+    page.wait(page.box("Who is given it"), "the form")
+    there_and_back()
+    assert page.has("Write a lesson"), "one that nobody wrote in goes"
+
+    page.click("Write a lesson")
+    page.choose("Who is given it", "The tester")
+    there_and_back()
+
+    assert page.value("Who is given it") == "tester"
 
 
 def test_a_draft_is_there_when_its_ticket_is_opened_again(page: Tab) -> None:

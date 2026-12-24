@@ -302,8 +302,9 @@ class Tab:
         said = self.eval(f"{one}.getAttribute('aria-label') || {one}.innerText")
         return re.sub(r"\s+", " ", said)
 
-    def press(self, key: str) -> None:
+    def press(self, key: str, held: str = "") -> None:
         about = {"key": key, "code": key, "windowsVirtualKeyCode": _KEYS.get(key, 8)}
+        about["modifiers"] = {"": 0, "Control": 2, "Meta": 4}[held]
         text = {"text": "\r"} if key == "Enter" else {}
         self._ask("Input.dispatchKeyEvent", type="keyDown", **about, **text)
         self._ask("Input.dispatchKeyEvent", type="keyUp", **about)

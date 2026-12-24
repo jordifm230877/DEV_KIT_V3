@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 from browser import Site, Tab
-from invented import answers
+from invented import LEAVING, answers, whole
 
 KEPT = "localStorage.getItem('code')"
 
@@ -70,6 +70,20 @@ def test_locking_the_page_forgets_the_code_and_what_was_shown(page: Tab) -> None
     page.see("This page is locked")
     assert "Second boat" not in page.text and page.eval(KEPT) is None
     assert page.title == "DevKit"
+
+
+def test_locking_the_page_forgets_what_was_being_written(page: Tab, site_of: Site) -> None:
+    site_of.data["p/1/ticket/252"] = whole(LEAVING, "Booking")
+    page.go("#/p/1/ticket/252").write("Add a note", "Between us.")
+    page.click("Close")
+    page.shut()
+
+    page.click("Lock")
+    page.write("Your code", "the-code")
+    page.press("Enter")
+    page.click("Leaving before the last night")
+
+    assert page.value("Add a note") == ""
 
 
 def test_locking_one_tab_locks_the_others(page: Tab) -> None:
