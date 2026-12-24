@@ -2,19 +2,23 @@
 
 from __future__ import annotations
 
+import os
+
 from conftest import Project
 
 HELLO = "pathlib.Path('greeting.txt').write_text('hello\\n')\nprint('RESULT: done')"
 
 
+ASKS = (
+    "if 'Catalan' in prompt:\n"
+    "    pathlib.Path('greeting.txt').write_text('hola\\n'); print('RESULT: done')\n"
+    "else:\n"
+    "    print('RESULT: question: which language?')"
+)
+
+
 def test_an_answer_to_a_question_reaches_the_agent_that_asked(project: Project) -> None:
-    asks = (
-        "if 'Catalan' in prompt:\n"
-        "    pathlib.Path('greeting.txt').write_text('hola\\n'); print('RESULT: done')\n"
-        "else:\n"
-        "    print('RESULT: question: which language?')"
-    )
-    project.configure(coder=asks)
+    project.configure(coder=ASKS)
     project.dk("add", "Greet", "--spec", "Say hello.")
     project.dk("run")
 
@@ -102,6 +106,23 @@ def test_a_ticket_sent_on_again_sees_what_the_user_committed_meanwhile(project: 
     project.dk("retry", "1")
     project.dk("run")
 
+    assert project.merged("greeting.txt") == "hola\n"
+
+
+def test_a_file_named_in_an_older_alphabet_stops_no_work(project: Project) -> None:
+    """Its name was read as if it had to be UTF-8, and every `dk run` ended at once."""
+    project.configure(coder=ASKS)
+    project.dk("add", "Greet", "--spec", "Say hello.")
+    project.dk("run")
+    (project.root / os.fsdecode(b"caf\xe9.txt")).write_text("an old file\n")
+    named = project.refused("check")
+    project.git("add", "-A")
+    project.git("commit", "-qm", "what an old computer had")
+
+    project.dk("retry", "1", "--note", "Catalan")
+    project.dk("run")
+
+    assert "not committed, so agents will not see them: caf" in named
     assert project.merged("greeting.txt") == "hola\n"
 
 

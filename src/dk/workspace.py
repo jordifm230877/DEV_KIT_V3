@@ -15,7 +15,8 @@ from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 
-_SAFE = ("-c", "core.hooksPath=/dev/null", "-c", "core.quotePath=false")  # names as they are
+# Names are given as they are, and one that is not UTF-8, as old computers left, is still read.
+_SAFE = ("-c", "core.hooksPath=/dev/null", "-c", "core.quotePath=false")
 _AUTHOR = ("-c", "user.name=DevKit", "-c", "user.email=devkit@localhost")
 
 
@@ -26,9 +27,8 @@ class Workspace:
         self._alone = threading.RLock()  # one at a time on the project's own checkout
 
     def _git(self, cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
-            ["git", *_SAFE, *_AUTHOR, *args], cwd=cwd, capture_output=True, text=True
-        )
+        command = ["git", *_SAFE, *_AUTHOR, *args]
+        return subprocess.run(command, cwd=cwd, capture_output=True, errors="replace")
 
     def _must(self, cwd: Path, *args: str) -> str:
         done = self._git(cwd, *args)
