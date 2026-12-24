@@ -419,25 +419,23 @@ def test_what_happened_is_told_once_with_the_way_to_each_job(paper: Tab, site_of
 def test_what_happened_is_told_in_the_order_it_did(paper: Tab, site_of: Site) -> None:
     job = {
         **{"id": 7, "step": "code", "agent": "coder-1", "computer": "juniper", "took": 60},
-        **{"answer": "done", "said": "", "spent": [0, 0], "ended": "2026-12-20 08:21:00"},
+        **{"answer": "done", "said": "See #12.", "spent": [0, 0], "ended": "2026-12-20 08:21:00"},
     }
+    vetted = {"id": 6, "step": "vet", "answer": "approved", "said": "", "spent": [10, 2_000]}
     site_of.data["p/1/ticket/252"] |= {
         "history": [
             ["2026-12-20 08:00:00", "added"],
-            ["2026-12-20 08:21:00", "code finished"],
+            ["2026-12-20 08:21:00", "coder-1 noted: See #12."],
             ["2026-12-20 08:25:00", "paused by the user"],
         ],
-        "jobs": [
-            job,
-            job | {"id": 6, "step": "vet", "ended": "2026-12-20 08:10:00", "spent": [10, 2_000]},
-        ],
+        "jobs": [job, job | vetted | {"ended": "2026-12-20 08:10:00"}],
     }
     paper.go("#/p/1/ticket/252").see("Paused by the user")
 
     told = "[...document.querySelectorAll('.happened td:nth-child(2)')].map((one) => one.innerText)"
     assert paper.eval(told) == [
-        *("Added", "coder-1 at vet: done", "coder-1 at code: done"),
-        *("Code finished", "Paused by the user"),
+        *("Added", "coder-1 at vet: approved", "coder-1 at code: done"),
+        *("Coder-1 noted: See #12.", "Paused by the user"),
     ]
     spent = "[...document.querySelectorAll('.happened td:last-child')].map((one) => one.innerText)"
     assert paper.eval(spent) == ["", "10 in, 2k out", "", "", ""]
