@@ -45,18 +45,19 @@ def test_its_tickets_lead_to_their_papers_and_back(page: Tab, site_of: Site) -> 
     page.see("1 of 4 done")
 
 
-def test_an_epic_is_described_anew(page: Tab, site_of: Site) -> None:
+@pytest.mark.parametrize("words", ["Goal: to book", ""])
+def test_an_epic_is_described_anew(page: Tab, site_of: Site, words: str) -> None:
     page.go("#/p/1/epic/Booking").see("Skippers book")
 
     page.click("Edit")
     assert (page.value("Name"), page.value("Description")) == ("Booking", GOAL)
-    page.write("Description", "Goal: to book")
+    page.write("Description", words)
     page.click("Save")
 
     assert site_of.asked() == [
         {
             **{"project": "1", "do": "describe", "epic": "Booking", "name": "Booking"},
-            "spec": "Goal: to book",
+            "spec": words,
         }
     ]
     page.gone("Save")
@@ -73,7 +74,7 @@ def test_an_epic_with_another_name_is_found_under_it(page: Tab, site_of: Site) -
     page.click("Booking")
     page.click("Edit")
     page.write("Name", "  Berths  &  boats ")
-    page.click("Save")
+    page.press("Enter")
 
     page.see("Berths & boats", "Its tickets are being built.")
     page.gone("Save")

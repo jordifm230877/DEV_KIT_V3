@@ -33,7 +33,8 @@ def test_every_project_tells_its_lessons_and_how_many_there_are(page: Tab) -> No
     page.go().see("Lessons 3")
     page.click("Lessons 3")
 
-    page.see("3 lessons in 2 projects", "harbor-bookings 2 lessons", "field-notes 1 lesson")
+    page.see("Lock 3 lessons in 2 projects")
+    page.see("harbor-bookings 2 lessons", "field-notes 1 lesson")
     assert rows(page) == [
         "Coder Sort the berths before you compare them. Prevents: tests that fail now and then"
         " #12, #31 1 Dec 14 tickets Change Remove",
@@ -48,7 +49,8 @@ def test_the_lessons_of_the_projects_picked_and_of_one(page: Tab) -> None:
 
     page.click("field-notes")
     page.gone("harbor-bookings 2 lessons")
-    page.see("1 lesson")
+    page.see("Lock 1 lesson")
+    assert "in 1 project" not in page.text
     page.click("field-notes", 1)
     page.see("Documentation")
 
