@@ -43,7 +43,7 @@ const CHOICES = {
   stopped: (ticket) => {
     const { asks } = stopOf(ticket);
     return [
-      { name: "retry", main: true, order: { do: "retry" }, needed: asks,
+      { name: asks ? "answer" : "retry", main: true, order: { do: "retry" }, needed: asks,
         words: asks ? "Send it on with this answer" : "Send it on",
         asks: asks ? "Your answer" : "What whoever goes on should know, if anything" },
       GIVE_UP];
@@ -55,6 +55,8 @@ const CHOICES = {
 };
 const choicesOf = (ticket) =>
   (CHOICES[ticket.kind]?.(ticket) || [PAUSE, GIVE_UP]).filter(Boolean);
+const keyOf = (at, { name }) => `${at.key}/decide/${name}`;
+const keysOf = (at) => choicesOf(at.ticket).map((choice) => keyOf(at, choice));
 
 // What is half written stops a decision that would throw it away, and takes the focus. A note
 // can still be added after most of them, and waits.
@@ -91,7 +93,7 @@ async function decide(at, choice, note = "") {
   }
   const words = await order(project.id, { ...choice.order, ticket: ticket.id, note });
   tell({ words, after: at.fresh().history.length }, { sure: "", focus: "told" });
-  drop(formsOf(key).filter((one) => !one.endsWith("/note")));
+  drop([...keysOf(at), ...formsOf(key).filter((one) => !isBegun(one))]);
   filed.delete(key);
 }
 
@@ -104,7 +106,7 @@ const asking = (at, choice) => ({
 
 // A decision asks for words, or for a yes, before it is carried out; the second press is the yes.
 async function press(at, choice) {
-  const key = `${at.key}/decide/${choice.name}`, tell = teller();
+  const key = keyOf(at, choice), tell = teller();
   if (server.busy) return;
   now.told = null;
   try {
@@ -144,8 +146,6 @@ function chooser(at) {
       "data-key": `${key}/epic/new`, oninput: ({ target }) => pick(target.value, true) }))];
 }
 
-const keyOf = (at, { name }) => `${at.key}/decide/${name}`;
-
 const button = (at, choice) => h("button", { "class": choice.quiet ? "quiet"
   : `button ${choice.main ? "main" : ""}`, "data-key": keyOf(at, choice),
 onclick: () => press(at, choice) }, choice.words);
@@ -173,10 +173,9 @@ function says({ ticket }) {
 }
 
 // What was half written for a decision that somebody took first: the reader may want the words.
-function late(at, choices) {
-  const asked = choices.map((choice) => keyOf(at, choice));
+function late(at) {
   const left = formsOf(at.key).filter((key) =>
-    key.includes("/decide/") && !asked.includes(key) && isBegun(key));
+    key.includes("/decide/") && !keysOf(at).includes(key) && isBegun(key));
   return left.length > 0 && [
     h("p", { class: "none" }, "This was decided meanwhile. What you wrote is still here:"),
     left.map(place)];
@@ -197,7 +196,7 @@ function answering(at, answer, quiet) {
 export function foot(at) {
   const choices = choicesOf(at.ticket), usual = choices.filter(({ quiet }) => !quiet);
   const quiet = choices.filter((choice) => choice.quiet);
-  const answer = usual.find((choice) => choice.main && choice.asks), unsent = late(at, choices);
+  const answer = usual.find((choice) => choice.main && choice.asks), unsent = late(at);
   if (answer) return footOf(answering(at, answer, quiet), unsent);
   const writing = usual.map((choice) => place(keyOf(at, choice))).find(Boolean);
   const proposal = at.ticket.kind === "proposed", said = says(at);

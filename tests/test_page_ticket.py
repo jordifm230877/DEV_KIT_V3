@@ -491,6 +491,50 @@ def test_an_answer_being_written_outlives_the_question(
     assert "Your answer" not in paper.text
 
 
+def test_an_answer_that_came_late_outlives_the_next_decision(paper: Tab, site_of: Site) -> None:
+    paper.go("#/p/1/ticket/254").write("Your answer", "Only on Monday.")
+    goes_on = {"kind": "working", "worker": "coder-2", "computer": "basalt"}
+    site_of.data["p/1/ticket/254"] = whole(PRICES | goes_on, "Prices")
+    paper.look()
+    paper.see("This was decided meanwhile.")
+
+    def paused(order: dict[str, object]) -> None:
+        held = PRICES | {"kind": "paused"}
+        site_of.data["p/1/ticket/254"] = whole(held, "Prices", note="paused by the user")
+
+    site_of.does = paused
+    paper.click("Pause")
+    paper.see("Paused by you", "What you wrote is still here:")
+
+    assert paper.value("Your answer") == "Only on Monday."
+
+
+ASKS, FAILED = "question: Do prices change on Monday?", "the check failed three times"
+
+
+@pytest.mark.parametrize(
+    ("first", "then", "box"),
+    [
+        (ASKS, {"note": FAILED}, "What whoever goes on should know, if anything"),
+        (FAILED, {"note": ASKS}, "Your answer"),
+        (ASKS, {"note": "paused by the user", "kind": "paused"}, ""),
+    ],
+    ids=["failed", "asks", "paused"],
+)
+def test_a_ticket_that_stops_again_is_asked_about_what_stops_it_now(
+    paper: Tab, site_of: Site, first: str, then: dict[str, str], box: str
+) -> None:
+    """Left open meanwhile, its paper kept the box of what had stopped it before."""
+    site_of.data["p/1/ticket/254"]["note"] = first
+    paper.go("#/p/1/ticket/254").see("Send it on")
+
+    site_of.data["p/1/ticket/254"] |= then
+    paper.look()
+
+    boxes = "[...document.querySelectorAll('.foot label')].map((one) => one.innerText)"
+    paper.wait(f"{boxes}.join() === {box!r}", box or "no box")
+
+
 def test_what_was_to_go_back_with_the_tests_is_there_beside_a_later_question(
     paper: Tab, site_of: Site
 ) -> None:
@@ -818,6 +862,19 @@ def test_what_came_of_a_decision_is_told_in_no_other_ticket(
     paper.wait("!document.querySelector('[aria-busy]')", "the end of it")
 
     assert "as you say" not in paper.text and "Somebody was faster" not in paper.text
+
+
+def test_an_answer_goes_with_the_ticket_its_writer_gives_up(paper: Tab, site_of: Site) -> None:
+    ended = whole(PRICES | {"step": "cancelled", "kind": "cancelled"}, "Prices")
+    site_of.does = lambda order: site_of.data.update({"p/1/ticket/254": ended})
+    paper.go("#/p/1/ticket/254").write("Your answer", "Only on Monday.")
+
+    paper.click("Give up")
+    paper.see("Its unmerged work is thrown away.")
+    paper.click("Give up")
+
+    paper.see("Finished: nothing in it changes any more.")
+    assert "What you wrote is still here" not in paper.text
 
 
 def test_what_a_decision_did_is_told_when_the_ticket_ends_with_it(
