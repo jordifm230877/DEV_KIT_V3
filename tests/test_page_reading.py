@@ -28,7 +28,9 @@ def test_the_documents_are_listed_by_their_folder(page: Tab, site_of: Site) -> N
 
     page.click("Documentation")
 
-    page.see("3 documents", "howto/deep")
+    page.see("3 documents")
+    folders = "[...document.querySelectorAll('.folders h2')].map((one) => one.innerText)"
+    assert page.eval(folders) == ["docs", "howto", "howto/deep"]
     assert links(page, ".folders a") == [
         ["design", "#/p/1/doc/docs/design.md"],
         ["a boat", "#/p/1/doc/docs/howto/a%20boat.md"],
@@ -86,12 +88,20 @@ def test_the_audits_say_what_is_being_made_and_what_was_found(page: Tab, site_of
     page.go("#/p/1").see("Audits")
     page.click("Audits")
 
-    page.see("3 audit reports", "27 November 2026", "2 January 2025")
+    page.see("Lock 3 audit reports", "27 November 2026", "2 January 2025")
     page.see("Audit: security by auditor-1 on juniper", "Audit: tests, not begun yet")
     page.see("Audit: code, its report waits to be merged", "Audit: speed, paused by you")
     page.see("Audit: names, stopped: it needs your answer")
     page.click("Security audit")
     page.see("There is no p/1/doc/docs/audits/2026-11-27-security-audit.md.")
+
+
+def test_the_first_audit_of_a_project_is_said_while_it_is_made(page: Tab, site_of: Site) -> None:
+    site_of.data["p/1/audits"] = {"days": []}
+
+    page.go("#/p/1/audits").see("Being made now Audit: security by auditor-1 on juniper")
+
+    page.see("No audit has left a report yet.")
 
 
 def test_a_project_with_nothing_to_read_says_so(page: Tab, site_of: Site) -> None:

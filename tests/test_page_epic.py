@@ -24,11 +24,12 @@ def test_an_epic_opens_over_the_board_and_says_all_of_itself(page: Tab) -> None:
 
     page.click("Booking")
 
-    page.see("Its tickets are being built.", "Skippers book without calling.", "1 of 4 done")
+    page.see("Closed Its tickets are being built. Description Tickets 4 Followed by Prices")
+    page.see("Skippers book without calling.", "1 of 4 done")
     assert page.hash == "#/p/1/epic/Booking"
     here = "document.querySelector('.route [aria-current=step]').innerText"
     assert page.eval(here) == "Building"
-    page.see("Followed by Prices", "Approve #251 Second boat on one booking")
+    page.see("Approve #251 Second boat on one booking")
     states = "[...document.querySelectorAll('.states dt')].map((one) => one.innerText)"
     assert page.eval(states) == ["Approve", "Code", "Done"]
 
@@ -138,7 +139,7 @@ def test_the_tickets_in_no_epic_are_listed_together(page: Tab) -> None:
 
     page.click("7 done in no epic")
 
-    page.see("In no epic", "Code #260 Audit: security")
+    page.see("In no epic", "Open 1 Ended 3", "Code #260 Audit: security")
     page.see("Done #11 Audit: code #9 Audit: tests", "Given up #8 Old idea")  # the last ones first
     assert page.hash == "#/p/1/epic/" and not page.has("Edit")
 

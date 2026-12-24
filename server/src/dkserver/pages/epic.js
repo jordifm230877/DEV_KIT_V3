@@ -74,7 +74,7 @@ async function trust(project, epic, given) {
   try {
     await order(project.id, { do: "trust", epic: epic.name, given });
   } catch (problem) {
-    tell({ words: problem.message, wrong: true });
+    tell({ words: problem.message });
   }
   changed();
 }
