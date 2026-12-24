@@ -94,7 +94,7 @@ function epicRow(id, epic, most) {
   const words = `${done} done${ended.length > done ? `, ${ended.length - done} given up` : ""}`;
   return [
     h("tr", { class: "row" }, h("th", { scope: "row" }, epicHead(id, epic)),
-      STEPS.map((step) => cell(row, step, most)), figure(list, ended.length && done, words)),
+      STEPS.map((step) => cell(row, step, most)), figure(list, done, words)),
     opened.has(list) && listRow("Done", ended.map((one) => h("li", null, ticketLink(id, one))))];
 }
 

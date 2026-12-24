@@ -403,6 +403,20 @@ def test_a_single_closed_epic_is_told_as_one(board: Tab, site_of: Site) -> None:
     assert board.eval(figure) == "1 closed epic, 1 ticket"
 
 
+def test_what_was_given_up_is_told_apart_from_what_is_done(board: Tab, site_of: Site) -> None:
+    done, left = ticket(1, "One", "done"), ticket(2, "Two", "cancelled")
+    more = ticket(3, "Three", "done")
+    epics = [epic("Both", done, more, left), epic("Finished", done), epic("Left", left, SECOND)]
+    site_of.data["projects"] = {"projects": [project("1", "harbor-bookings", *epics)]}
+
+    board.look()
+    board.see("Both 2 of 2")
+
+    figures = "[...document.querySelectorAll('.row .done')].map((one) =>"
+    told = " [one.innerText, one.querySelector('button')?.getAttribute('aria-label') || ''])"
+    assert board.eval(figures + told) == [["2", "2 done, 1 given up"], ["1", "1 done"], ["", ""]]
+
+
 def test_finished_tickets_and_closed_epics_are_unfolded(board: Tab) -> None:
     assert "Search by length" not in board.text and "First berths" not in board.text
 
@@ -410,6 +424,9 @@ def test_finished_tickets_and_closed_epics_are_unfolded(board: Tab) -> None:
     board.see("Search by length")
     board.click("2 closed epics")
     board.see("40 First berths", "21 Sign in")
+    wide = """[...document.querySelectorAll(".board tr")].map((row) =>
+      [...row.cells].reduce((sum, one) => sum + one.colSpan, 0))"""
+    assert len(set(board.eval(wide))) == 1, "as a table is read to who does not see it"
     board.click("First berths")
 
     assert board.hash == "#/p/1/epic/First%20berths"
