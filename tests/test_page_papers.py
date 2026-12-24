@@ -73,12 +73,15 @@ def test_a_ticket_says_the_steps_it_goes_through(project: Project, site: Site) -
     project.configure(coder=HELLO, auditor=auditor)
     project.dk("add", "Greet", "--spec", "Say hello.")
     project.dk("audit", "security")
+    project.dk("add", "Security audit", "--spec", "A page that shows them.", "--epic", "Safety")
     project.dk("cancel", "2")
+    project.dk("cancel", "3")
 
-    greet, audit = site("/api/ticket/1"), site("/api/ticket/2")
+    greet, audit, page = (site(f"/api/ticket/{number}") for number in (1, 2, 3))
 
     ordinary = ["specify", "vet", "approve", "code", "check", "verify", "merge"]
     assert (greet["steps"], audit["steps"]) == (ordinary, ["audit", "report"])
+    assert page["steps"] == ordinary, "it is no audit, for all its title says"
 
 
 def test_only_what_waits_for_the_reader_can_be_rewritten(project: Project, site: Site) -> None:

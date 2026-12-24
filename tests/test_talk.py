@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from pathlib import Path
 
 import pytest
 from conftest import Herdr, Project, on_a_server
@@ -35,6 +36,15 @@ def wait_for(text, ticket="1"):
     notes.write_text(f"never saw: {text}")
     sys.exit(0)
 """
+
+
+def until(there: Path) -> str:
+    """Has the stand-in Principal stay in the conversation until this file is there."""
+    return (
+        "for _ in range(400):\n"
+        f"    if pathlib.Path({str(there)!r}).exists(): break\n"
+        "    time.sleep(0.05)\n"
+    )
 
 
 def notes(project: Project) -> str:
@@ -218,6 +228,39 @@ def test_closing_the_conversation_stops_the_work_without_judging_it(project: Pro
     assert "#1 code" in status and "attempt" not in status and "stopped" not in status
 
 
+def test_closing_the_conversation_does_not_judge_a_merge_still_being_checked(
+    project: Project,
+) -> None:
+    """What two tickets did is checked together before the second is merged. Cut short, that
+    check says nothing of the work, which is not sent back to its coder."""
+    top = str(project.root.parent)
+    both = f"two, began = (pathlib.Path({top!r}, name) for name in ('two', 'began'))\n"
+    coder = both + (
+        "import time\nnumber = prompt.split('Ticket #')[1][0]\n"
+        "if number == '2': two.touch()\n"
+        "while not two.exists(): time.sleep(0.05)\n"
+        f"while number == '2' and not pathlib.Path({str(project.root)!r}, '1.txt').exists():\n"
+        "    time.sleep(0.05)\n"
+        "pathlib.Path(number + '.txt').write_text('x')\nprint('RESULT: done')"
+    )
+    check = both + (
+        "import time\n"
+        "if pathlib.Path('1.txt').exists() and pathlib.Path('2.txt').exists():\n"
+        "    began.touch(); time.sleep(60)"
+    )
+    leaves = PRINCIPAL + (
+        "for one in ('One', 'Two'): dk('add', one, '--spec', spec('x'), '--no-behaviour-tests')\n"
+        + until(project.root.parent / "began")
+    )
+    project.configure(coder=coder, check=check, principal=leaves, coders=2)
+
+    project.dk("talk")
+
+    status = project.dk("status")
+    assert "#1 done" in status and "#2 merge" in status
+    assert "attempt" not in status and "stopped" not in status
+
+
 @on_a_server
 def test_work_that_joins_the_project_as_the_conversation_closes_is_done(project: Project) -> None:
     """Its merge was not judged: the list still said `merge`, its copy was gone, and every run
@@ -227,10 +270,7 @@ def test_work_that_joins_the_project_as_the_conversation_closes_is_done(project:
     slow.chmod(0o755)
     leaves = PRINCIPAL + (
         "dk('add', 'Greet', '--spec', spec('x'), '--no-behaviour-tests')\n"
-        f"joined = pathlib.Path({str(project.root.parent)!r}, 'joined')\n"
-        "for _ in range(400):\n"
-        "    if joined.exists(): break\n"
-        "    time.sleep(0.05)\n"
+        + until(project.root.parent / "joined")
     )
     project.configure(coder=HELLO, principal=leaves)
 
