@@ -56,8 +56,8 @@ class Jobs:
             agent.program, agent.model, writes, self.config.web, session, agent.reasoning
         )
         copy = self.workspace.prepare(ticket.id)
-        self.tickets.record(ticket.id, f"{agent.name} started")
         self.tickets.assign(ticket.id, agent.name)
+        self.tickets.record(ticket.id, f"{agent.name} started")
         count, show = spent.counter(agent.program), shown.reader(agent.program)
         used, said, began = [(0, 0)], [""], time.monotonic()
         reply = agents.Reply("unclear")
