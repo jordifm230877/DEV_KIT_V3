@@ -429,7 +429,7 @@ def test_what_an_agent_is_on_is_told_whole_to_who_points_at_it(
     team = [busy(LEAVING, f"{ago(0)} 09:10:00", spent)]
     site_of.data["projects"] = {"projects": [HARBOR | {"agents": team}]}
 
-    board.go().see("1 at work")
+    board.go().see("1 at work since tokens in out")
 
     said = board.eval("document.querySelector('.agent').title")
     assert said == f"Leaving before the last night\nSince 09:10{says}"
