@@ -6,7 +6,7 @@ import { TEMPLATE, added, bare, blank, changed, flat, linesOf, read, removed, ti
   from "./gherkin.js";
 import { part } from "./paper.js";
 import { order } from "./server.js";
-import { now } from "./state.js";
+import { changed as redraw, now, teller } from "./state.js";
 import { count } from "./words.js";
 
 const REMOVED = "removed", WRITTEN = "written";
@@ -34,12 +34,12 @@ function withGone(file, was, n, marks) {
 // has now.
 function overlaid({ name, text, was, marks }) {
   const file = read(text || bare(was)), before = read(was);
-  if (!file.feature) return { name, file, groups: [], whole: true };
+  if (!file.feature) return { name, text, file, groups: [], whole: true };
   const groups = file.groups.map((group, n) =>
     ({ group, n, all: withGone(file, before, n, marks) }));
   // What is under no rule is a group too: it shows when something is in it, or there is no other
   const shown = groups.filter(({ all, n }) => n > 0 || all.length > 0 || groups.length < 2);
-  return { name, file, groups: shown };
+  return { name, text, file, groups: shown };
 }
 
 const filesOf = (ticket) => ticket.tests.map(overlaid);
@@ -50,7 +50,8 @@ const isLeft = (files) => left(files).length > 0 || files.some(says);
 export const areLeft = (ticket) => isLeft(filesOf(ticket));
 
 // ---- What the reader does to a file. It is done to the file as it is by then, which may no
-// longer be what it was when the form was opened; the order has all that it is to say.
+// longer be what it was when the form was opened; the order has all that it is to say, and all
+// that it said, so that what was done meanwhile is not undone.
 function check(why) {
   if (why) throw new Error(why);
 }
@@ -63,7 +64,8 @@ function found(at, name, title) {
 }
 
 const send = (at, file, did, title, text, more) => order(at.project.id,
-  { do: "scenario", ticket: at.ticket.id, file: file.name, did, title, text, ...more });
+  { do: "scenario", ticket: at.ticket.id, file: file.name, was: file.text, did, title, text,
+    ...more });
 
 // Refuses what cannot stand in this file: names tell the scenarios of a file apart.
 function fits(file, text, own = "") {
@@ -149,12 +151,14 @@ const TWINS = "Another has this name too: send them back to have them told apart
 
 function goneScenario(at, name, { one, mark, lines }, key) {
   const back = async () => {
-    now.focus = `${key}/remove`;
+    const tell = teller();
     try {
       await putBack(at, name, one.title);
+      now.focus = `${key}/remove`;
     } catch (problem) {
-      at.says(problem);
+      tell({ words: problem.message, wrong: true });
     }
+    redraw();
   };
   return h("article", { class: "scenario gone" },
     h("header", null, h("h5", null, h("span", null, "–"), " ", one.title), at.ticket.approval
@@ -216,8 +220,8 @@ function none({ behaviour, step, steps: all }) {
     : "None were kept with this ticket.";
 }
 
-// `at` is what the paper is of: the `project`, the `ticket`, how to get it `fresh`, the `key`
-// its forms begin with, and `says`, where what went wrong is told.
+// `at` is what the paper is of: the `project`, the `ticket`, how to get it `fresh` and the `key`
+// its forms begin with.
 export function testsPart(at) {
   const files = filesOf(at.ticket), some = left(files);
   const numbers = new Map(some.map((each, n) => [each, n + 1]));

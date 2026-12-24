@@ -194,7 +194,9 @@ drawnBy(() => {
   else drawPage(at);
   const next = find(now.focus);
   if (next) reveal(next);
-  else if (!held.isConnected) find(key)?.focus({ preventScroll: true });
+  else if (document.activeElement === document.body) { // it went with what moved, or is gone
+    (held.isConnected ? held : find(key))?.focus({ preventScroll: true });
+  }
   now.focus = "";
 });
 
@@ -206,14 +208,14 @@ addEventListener("hashchange", () => {
 addEventListener("focus", look); // a page left in the background asks seldom
 narrow.addEventListener("change", changed);
 small.addEventListener("change", changed);
-// Escape takes back a question first, if nothing was written in answer to it; then it closes.
+// Escape takes back a question first, unless something was written in answer; then it closes.
 // The key is taken here because a browser lets a dialog refuse to close only once or twice.
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape" || event.isComposing || !paper.open) return;
   event.preventDefault();
-  const writing = idle();
-  if (now.sure) paper.querySelector('[data-key$="/no"]').click();
-  else if (writing && !writing.endsWith("/note")) cancel(writing);
+  const writing = idle(), no = now.sure && paper.querySelector('[data-key$="/no"]');
+  if (no) no.click();
+  else if (writing) cancel(writing);
   else leave();
 });
 paper.addEventListener("close", () => { if (here().paper) leave(); }); // by the browser itself

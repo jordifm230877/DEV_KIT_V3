@@ -3,7 +3,8 @@
 import { h } from "./draw.js";
 import { changed, now } from "./state.js";
 
-const forms = new Map(); // by key: the form's `node`, and `unsaved`, what to say when it is left
+// By key: the form's `node`, `unsaved`, what to say when it is left, and whether one `quits` it
+const forms = new Map();
 
 export const place = (key) => forms.has(key) && h("div", { "data-form": key });
 export const formsOf = (at) => [...forms.keys()].filter((key) => key.startsWith(`${at}/`));
@@ -12,11 +13,10 @@ export const drop = (keys) => keys.forEach((key) => forms.delete(key));
 
 const isWritten = (box) => (box.tagName === "SELECT" ? !box.selectedOptions[0].defaultSelected
   : box.tagName !== "BUTTON" && box.value !== box.defaultValue);
+export const isBegun = (key) =>
+  forms.has(key) && [...forms.get(key).node.elements].some(isWritten);
 // Only what stands on the page counts: what a form was about may be gone meanwhile.
-export function written(key) {
-  const { node } = forms.get(key);
-  return node.isConnected && [...node.elements].some(isWritten);
-}
+export const written = (key) => isBegun(key) && forms.get(key).node.isConnected;
 
 // Those in a part of the page that is left, unless something is written in them.
 export const dropUnwritten = (within) =>
@@ -31,10 +31,20 @@ export function seat(within) {
   }
 }
 
-// The form somebody is writing in, unless they already wrote: its key, to take it back.
-export function idle() {
-  const key = [...forms.keys()].find((one) => forms.get(one).node.contains(document.activeElement));
-  return key && !written(key) ? key : "";
+// The form somebody is in and can take back, as nothing is written in it yet: its key.
+export const idle = () => [...forms.keys()].find((key) => {
+  const { node, quits } = forms.get(key);
+  return quits && node.contains(document.activeElement) && !isBegun(key);
+});
+
+// Whether the reader went on to write somewhere else than in a form: there the focus stays.
+export const wentOn = (node) => document.activeElement.matches("textarea, input, select")
+  && !node?.contains(document.activeElement);
+
+// Stops what a form would write over what somebody else wrote since it was opened on `before`.
+export function still(before, is, ...parts) {
+  if (parts.every((part) => is[part] === before[part])) return;
+  throw new Error("Somebody changed it since you began. Cancel to see what it says now.");
 }
 
 export function cancel(key) {
@@ -65,6 +75,13 @@ function boxOf(field, key) {
     choices.map(([says, words]) => h("option", { value: says, selected: says === value }, words)));
 }
 
+// While what is written is on its way nothing is added to it.
+function busy(node, boxes, is) {
+  if (is) node.setAttribute("aria-busy", "true");
+  else node.removeAttribute("aria-busy");
+  for (const box of boxes) box.readOnly = is;
+}
+
 // Sends what is written. The form ends when that is done, and stays with the reason when it was
 // refused.
 async function send(key, node, boxes, save) {
@@ -72,16 +89,17 @@ async function send(key, node, boxes, save) {
   const error = node.querySelector(".error");
   now.told = null;
   error.textContent = "";
-  node.setAttribute("aria-busy", "true");
+  busy(node, boxes, true);
   try {
     await save(...boxes.map((box) => box.value));
     if (forms.get(key)?.node === node) forms.delete(key);
     now.focus ||= key;
   } catch (problem) {
     error.textContent = problem.message;
-    if (!now.focus) (boxes.find((box) => !box.value.trim()) || boxes[0])?.focus();
+    if (!now.focus && !wentOn(node)) (boxes.find((box) => !box.value.trim()) || boxes[0])?.focus();
   }
-  node.removeAttribute("aria-busy");
+  if (wentOn(node)) now.focus = "";
+  busy(node, boxes, false);
   changed();
 }
 
@@ -107,7 +125,7 @@ export function form(key, about) {
     event.preventDefault();
     send(key, node, boxes, save);
   });
-  forms.set(key, { node, unsaved: about.unsaved });
+  forms.set(key, { node, unsaved: about.unsaved, quits });
   return place(key);
 }
 

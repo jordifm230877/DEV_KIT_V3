@@ -3,6 +3,8 @@ decision that needs words is not sent without them."""
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 from browser import Site, Tab
 from invented import (
@@ -67,6 +69,87 @@ def test_a_form_stays_while_the_page_is_drawn_again(
 
     assert page.value(box) == words
     assert page.eval(f"document.activeElement === {page.box(box)}")
+
+
+def test_who_writes_in_a_form_goes_on_when_it_moves(page: Tab, site_of: Site) -> None:
+    page.go("#/p/1/lessons").click("Change “Sort the berths.”")
+    page.write("What to do, or not to do", "Sort the berths by")
+
+    newer = [lesson("Bow low."), lesson("Sort the berths.")]
+    site_of.data["lessons"] = {"projects": {"1": newer}}  # the newest goes first
+    page.look()
+    page.see("Bow low.")
+    page.type(" name")
+
+    assert page.value("What to do, or not to do") == "Sort the berths by name"
+
+
+@pytest.mark.parametrize(
+    ("form", "what", "anew", "seen"),
+    [
+        (TICKET, "p/1/ticket/255", {"spec": "Anew.", "follows": [SECOND]}, "Follows #251"),
+        (EPIC, "p/1/epic/Booking", {"description": "Anew.", "leads": ["Tides"]}, "Tides"),
+    ],
+    ids=["ticket", "epic"],
+)
+def test_what_somebody_wrote_since_a_form_was_opened_is_not_written_over(
+    page: Tab, site_of: Site, form: Form, what: str, anew: dict[str, Any], seen: str
+) -> None:
+    """An agent wrote a proposal anew while its title was being changed: saved, the title took
+    the old description along."""
+    where, opens, box, saves = form
+    page.go(where).click(opens)
+    page.write(box, "Some words")
+
+    site_of.data[what] |= anew
+    page.look()
+    page.see(seen)
+    page.click(saves)
+
+    page.see("Somebody changed it since you began. Cancel to see what it says now.")
+    assert (site_of.orders, page.value(box)) == ([], "Some words")
+    page.click("Cancel")
+    page.see("Anew.")
+
+
+def test_what_is_being_sent_takes_no_more_words(page: Tab, site_of: Site) -> None:
+    """They were thrown away with the form when the answer came."""
+    goes_on = site_of.hold()
+    page.go("#/p/1/ticket/255").write("Add a note", "Remember the tax.")
+    page.click("Add the note")
+    site_of.asked()
+
+    page.write("Add a note", "And the tips.")
+
+    assert page.value("Add a note") == "Remember the tax."
+    goes_on.set()
+    page.empty("Add a note")
+    page.write("Add a note", "And the tips.")
+    assert page.value("Add a note") == "And the tips."
+
+
+@pytest.mark.parametrize("ends", ["a form", "a decision"])
+def test_an_order_that_ends_leaves_the_reader_where_they_write(
+    page: Tab, site_of: Site, ends: str
+) -> None:
+    goes_on = site_of.hold()
+    page.go("#/p/1/ticket/251").see("Approve the behaviour tests")
+    if ends == "a form":
+        page.click("Change “A tender shares the berth”")
+        words = page.value("The scenario, in Gherkin")
+        page.write("The scenario, in Gherkin", words.replace("her tender", "a tender"))
+        page.click("Save the scenario")
+    else:
+        page.click("Approve the behaviour tests")
+    site_of.asked()
+
+    page.write("Add a note", "Two boats")
+    goes_on.set()
+    page.wait("!document.querySelector('[aria-busy]')", "the end of it")
+    page.look()
+    page.type(" at most")
+
+    assert page.value("Add a note") == "Two boats at most"
 
 
 def test_a_draft_is_there_when_its_ticket_is_opened_again(page: Tab) -> None:

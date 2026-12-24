@@ -4,17 +4,19 @@ import { to } from "./address.js";
 import { ticketLink } from "./board.js";
 import { h } from "./draw.js";
 import { footOf } from "./foot.js";
-import { opener, place } from "./forms.js";
+import { opener, place, still } from "./forms.js";
 import { head, part, prose, route, sheet } from "./paper.js";
-import { order } from "./server.js";
-import { changed, now } from "./state.js";
+import { answered, order } from "./server.js";
+import { changed, now, teller } from "./state.js";
 import { STATES, STEPS, column, over, progress, stateOf, writing } from "./steps.js";
 import { capital, listed } from "./words.js";
 
 function aboutPart(project, epic, key) {
   const form = place(key);
   const bare = !epic.tickets.length;
+  const fresh = () => answered(`p/${project.id}/epic/${encodeURIComponent(epic.name)}`).data;
   const save = async (name, spec) => {
+    still(epic, fresh(), "name", "description");
     const said = { do: "describe", epic: epic.name, name, spec };
     const next = bare && !spec.trim() ? to.project(project.id)
       : to.epic(project.id, name.trim().replace(/\s+/g, " "));
@@ -67,22 +69,23 @@ const writings = ({ id }, epic) => epic.writing.map((one) => h("a",
   { href: to.ticket(id, one.id) }, h("b", null, `#${one.id}`), ` ${capital(writing(one))}`));
 
 async function trust(project, epic, given) {
-  Object.assign(now, { told: null, sure: "", focus: "trust" });
+  const tell = teller();
+  tell(null, { sure: "", focus: "trust" });
   try {
     await order(project.id, { do: "trust", epic: epic.name, given });
   } catch (problem) {
-    now.told = { words: problem.message, wrong: true };
+    tell({ words: problem.message, wrong: true });
   }
   changed();
 }
 
-// Trust is given after a yes, because what waits for the reader goes on at once.
+// Trust is given after a yes, because what waits for the reader goes on without them.
 function trusting(project, epic) {
   const ask = (sure, focus) => {
     Object.assign(now, { sure, focus, told: null });
     changed();
   };
-  const says = "Those of its tickets that wait for your approval go on at once.";
+  const says = "From now on a verifier alone approves them, also those that wait for you now.";
   return footOf(h("div", { class: "acts" },
     h("label", { class: "chooser" }, h("input", { type: "checkbox", "data-key": "trust",
       checked: epic.trusted || now.sure === "trust",

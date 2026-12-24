@@ -1,10 +1,10 @@
 // The foot of a ticket's paper: what the reader can decide about it now, as the commands of
 // those names would, and what came of the last decision.
 import { h } from "./draw.js";
-import { drop, form, formsOf, place, unsaved, written } from "./forms.js";
+import { drop, form, formsOf, place, unsaved, wentOn, written } from "./forms.js";
 import { linked } from "./paper.js";
 import { order, server } from "./server.js";
-import { changed, now } from "./state.js";
+import { changed, now, teller } from "./state.js";
 import { column } from "./steps.js";
 import { NO_TESTS, areLeft } from "./tests.js";
 import { capital } from "./words.js";
@@ -74,7 +74,7 @@ function epicOf({ key, ticket }) {
 }
 
 async function decide(at, choice, note = "") {
-  const { project, ticket, key } = at;
+  const { project, ticket, key } = at, tell = teller();
   finishFirst(at, choice);
   if (choice.needed && !note.trim()) throw new Error("Write a few words first.");
   const accepts = ticket.kind === "proposed" && choice.order.do === "approve", epic = epicOf(at);
@@ -83,7 +83,7 @@ async function decide(at, choice, note = "") {
     await order(project.id, { do: "move", ticket: ticket.id, epic });
   }
   const words = await order(project.id, { ...choice.order, ticket: ticket.id, note });
-  Object.assign(now, { told: { words }, sure: "", focus: "told" });
+  tell({ words }, { sure: "", focus: "told" });
   drop(formsOf(key).filter((one) => !one.endsWith("/note")));
   filed.delete(key);
 }
@@ -97,7 +97,7 @@ const asking = (at, choice) => ({
 
 // A decision asks for words, or for a yes, before it is carried out; the second press is the yes.
 async function press(at, choice) {
-  const key = `${at.key}/decide/${choice.name}`;
+  const key = `${at.key}/decide/${choice.name}`, tell = teller();
   if (server.busy) return;
   now.told = null;
   try {
@@ -109,8 +109,9 @@ async function press(at, choice) {
       Object.assign(now, { sure: choice.name, focus: `${key}/no` });
     } else await decide(at, choice);
   } catch (problem) {
-    now.told = { words: problem.message, wrong: true };
+    tell({ words: problem.message, wrong: true });
   }
+  if (wentOn()) now.focus = "";
   changed();
 }
 

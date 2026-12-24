@@ -274,6 +274,13 @@ class Tab:
         else:
             self.press("Backspace")
 
+    def type(self, words: str) -> None:
+        """Press the key of each letter, wherever the reader is by then: `write` finds its box
+        again, and a browser given a text whole puts it in the last box there was."""
+        for letter in words:
+            for kind, text in (("keyDown", {"text": letter}), ("keyUp", {})):
+                self._ask("Input.dispatchKeyEvent", type=kind, key=letter, **text)
+
     def choose(self, label: str, words: str) -> None:
         """Pick a line of a list."""
         self.wait(self.box(label), label)
@@ -315,8 +322,14 @@ class Site:
         self.orders: list[dict[str, Any]] = []
         self.refuses = ""  # why the next orders are not carried out
         self.does: Callable[[dict[str, Any]], None] = lambda order: None
+        self._goes_on: threading.Event | None = None
         self.down = False
         self.drops: list[str] = []  # the parts of the page that get lost on the way, once each
+
+    def hold(self) -> threading.Event:
+        """Have the orders that come wait until this is set, as on a slow server."""
+        self._goes_on = threading.Event()
+        return self._goes_on
 
     def asked(self, number: int = 1) -> list[dict[str, Any]]:
         """The orders that came, once there are so many."""
@@ -339,6 +352,8 @@ class Site:
         if self.down:
             raise ConnectionError("the server is down")
         self.orders.append({"project": project, **what})
+        if self._goes_on:
+            self._goes_on.wait(PATIENCE)
         if self.refuses:
             raise LookupError(self.refuses)
         self.does(what)

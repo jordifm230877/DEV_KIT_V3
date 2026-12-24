@@ -137,7 +137,9 @@ const FAULTS = [
 
 // Why a text is not one scenario that can be kept, or "".
 export function wrong(text) {
-  const lines = text.trim().split("\n"), quotes = quoted(lines), parts = partsOf(lines);
+  const lines = text.trim().split("\n"), parts = partsOf(lines);
+  const quotes = quoted([...lines, ""]);
+  if (quotes.at(-1)) return "A quoted text has no end: close it with the marks that begin it.";
   const words = lines.filter((line, n) => !quotes[n] && !blank(line) && !above(line));
   const [, says] = FAULTS.find(([is]) => is(parts, words)) || ["", ""];
   return typeof says === "string" ? says : says(words);

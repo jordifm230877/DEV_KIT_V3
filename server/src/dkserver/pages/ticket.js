@@ -3,10 +3,10 @@
 import { to } from "./address.js";
 import { h } from "./draw.js";
 import { foot, stopOf } from "./foot.js";
-import { form, opener, place } from "./forms.js";
+import { form, isBegun, opener, place, still } from "./forms.js";
 import { head, linked, narrow, part, prose, route, sheet, ways } from "./paper.js";
 import { answered, order } from "./server.js";
-import { changed, flip, now, opened } from "./state.js";
+import { flip, opened } from "./state.js";
 import { KINDS, column, over } from "./steps.js";
 import { testsPart } from "./tests.js";
 import { begun, capital, day, hour, lasted, lately, listed, short, told } from "./words.js";
@@ -32,7 +32,10 @@ function askedPart(at) {
       { label: "Description", value: ticket.spec, rows: 8 }],
     words: "Save",
     unsaved: "The title and description have changes you have not saved.",
-    save: (title, spec) => order(project.id, { do: "edit", ticket: ticket.id, title, spec }),
+    save: (title, spec) => {
+      still(ticket, at.fresh(), "title", "spec");
+      return order(project.id, { do: "edit", ticket: ticket.id, title, spec });
+    },
   });
   const act = ticket.editable && !writing && opener("Edit", key, how, "the title and description");
   return part("What was asked", { open: Boolean(writing), act },
@@ -40,11 +43,12 @@ function askedPart(at) {
 }
 
 function notesPart(at) {
-  const { ticket, project } = at;
+  const { ticket, project } = at, key = `${at.key}/note`;
   const when = (moment) => (moment ? `, ${lately(told(moment))}` : "");
   const lines = ticket.notes.map(({ by, at: moment, text }) => h("li", null,
     h("b", null, `${by === YOU ? "You" : capital(by)}${when(moment)}`), linked(project, text)));
-  const writing = !over(ticket) && form(`${at.key}/note`, {
+  // One that is half written stays when the ticket ends, for the reader to take the words
+  const writing = (!over(ticket) || isBegun(key)) && form(key, {
     fields: [{ label: "Add a note", note: "Whoever works on it next reads it." }],
     words: "Add the note",
     quits: "",
@@ -114,9 +118,12 @@ function happenedPart({ project, ticket, key: of }) {
 // How it is there, beside where it is on its route; what is not here is said as on the board.
 const STANDING = {
   working({ project }, { worker, computer, since, spent }) {
-    const at = computer ? h("a", { href: to.work(project.id, computer, worker),
-      title: "What it is writing now" }, `${worker} on ${computer}`) : worker;
-    return [at, ` since ${lately(begun(since))}`, used(spent) && `, tokens ${used(spent)}`];
+    // The program does some steps itself, and then nobody writes
+    const agent = project.agents.some(({ name, role }) => role && name === worker);
+    const at = computer ? `${worker} on ${computer}` : worker;
+    return [agent && computer ? h("a", { href: to.work(project.id, computer, worker),
+      title: "What it is writing now" }, at) : at,
+    ` since ${lately(begun(since))}`, used(spent) && `, tokens ${used(spent)}`];
   },
   held: ({ project }, { waits }) =>
     linked(project, `Waits for ${listed(waits.map((n) => `#${n}`))}`),
@@ -139,14 +146,9 @@ function trail({ project, ticket: { epic, id } }) {
     h("a", { href: to.epic(project.id, epic) }, epic || "In no epic"), h("span", null, `#${id}`)];
 }
 
-// What goes wrong outside of a form is told at the foot.
 export function ticketPaper(project, which, data) {
   const at = { project, ticket: data, key: `${project.id}/${which}`,
-    fresh: () => answered(`p/${project.id}/ticket/${which}`)?.data,
-    says: (problem) => {
-      now.told = { words: problem.message, wrong: true };
-      changed();
-    } };
+    fresh: () => answered(`p/${project.id}/ticket/${which}`).data };
   const steps = stations(data), known = steps.indexOf(data.step);
   const attempts = data.attempts > 0 && !over(data) && String(data.attempts);
   // Where there is room for one column only, a question is read, and answered, as its first part.
@@ -156,7 +158,7 @@ export function ticketPaper(project, which, data) {
       route(steps.map(capital), known < 0 ? steps.indexOf(column(data)) : known, data.kind),
       standing(at)),
     sheet([askedPart(at), notesPart(at)], [testsPart(at), happenedPart(at)],
-      [["Follows", ways(project.id, data.follows)], ["Holds back", ways(project.id, data.leads)],
+      [["Follows", ways(project.id, data.follows)], ["Followed by", ways(project.id, data.leads)],
         ["Computer", data.computer], ["Attempts", attempts]], leads && decision),
     !leads && decision];
 }

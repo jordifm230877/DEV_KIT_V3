@@ -57,7 +57,7 @@ def test_the_user_writes_a_scenario(paper: Tab, site_of: Site) -> None:
     added = "".join(f"    {line}\n" for line in mine.split("\n"))
     assert order == {
         **{"project": "1", "do": "scenario", "ticket": 251, "file": NAME, "did": "written"},
-        **{"title": "A refund for both", "text": f"{BOATS}\n{added}"},
+        **{"title": "A refund for both", "was": BOATS, "text": f"{BOATS}\n{added}"},
     }
 
 
@@ -71,6 +71,7 @@ def test_the_user_writes_a_scenario(paper: Tab, site_of: Site) -> None:
         ("Scenario: One\n  Then it ends\nScenario: Two\n  Then it ends", "one scenario at a time"),
         (f"Scenario: {SCENARIOS[0]}\n  Then it ends", "has a scenario of that name"),
         ("Scenario Outline: It ends\n  Then it <ends>", "needs its “Examples:” table"),
+        ('Scenario: It ends\n  Then it says\n    """\n    all', "A quoted text has no end"),
     ],
 )
 def test_what_is_no_scenario_is_not_sent(paper: Tab, site_of: Site, words: str, why: str) -> None:
@@ -97,7 +98,7 @@ def test_the_user_changes_a_scenario(paper: Tab, site_of: Site) -> None:
     assert order == {
         **{"project": "1", "do": "scenario", "ticket": 251, "file": NAME, "did": "changed"},
         **{"title": SCENARIOS[0], "name": "Her tender shares the berth"},
-        "text": BOATS.replace("A tender shares", "Her tender shares"),
+        **{"was": BOATS, "text": BOATS.replace("A tender shares", "Her tender shares")},
     }
 
 
@@ -123,6 +124,11 @@ def test_the_reader_goes_on_from_the_scenario_that_changed(paper: Tab, site_of: 
     paper.click("Remove the scenario")
     paper.see("Removed by you: By hand.")
     assert paper.focus == "Put back “Cancelling frees both berths”"
+
+    shown = whole(SECOND, "Booking", tests=[feature(BOATS)])
+    paper.click("Put back “Cancelling frees both berths”")
+    paper.gone("Removed by you")
+    assert paper.focus == "Remove “Cancelling frees both berths”"
 
 
 def test_the_user_removes_a_scenario_and_says_why(paper: Tab, site_of: Site) -> None:
@@ -158,7 +164,7 @@ def test_a_removed_scenario_stays_in_sight_and_is_put_back(paper: Tab, site_of: 
     (order,) = site_of.asked()
     assert order == {
         **{"project": "1", "do": "scenario", "ticket": 251, "file": NAME, "did": "put back"},
-        **{"title": SCENARIOS[2], "text": BOATS},
+        **{"title": SCENARIOS[2], "was": without(SCENARIOS[2])["tests"][0]["text"], "text": BOATS},
     }
 
 
@@ -191,6 +197,25 @@ def test_with_no_scenario_left_the_approval_asks_twice(paper: Tab, site_of: Site
     paper.see("as you say")
 
     assert [order["do"] for order in site_of.asked()] == ["approve"]
+
+
+@pytest.mark.parametrize("does", ["puts it back", "writes one"])
+def test_with_no_scenario_left_the_file_is_still_one(paper: Tab, site_of: Site, does: str) -> None:
+    one = "Feature: A\n  Scenario: Only\n    Then it is\n"
+    marks = {"Only": {"did": "removed", "was": "Only", "why": "no"}}
+    site_of.data["p/1/ticket/251"] = whole(SECOND, "Booking", tests=[feature("", one, **marks)])
+    paper.go("#/p/1/ticket/251").see("No scenario is left")
+
+    if does == "puts it back":
+        paper.click("Put back “Only”")
+    else:
+        paper.click("Write a scenario")
+        paper.write("Your scenario, in Gherkin", "Scenario: Other\n  Then it is not")
+        paper.click("Add the scenario")
+
+    (order,) = site_of.asked()
+    other = "Feature: A\n\n  Scenario: Other\n    Then it is not\n"
+    assert order["text"] == (one if does == "puts it back" else other)
 
 
 def test_a_half_written_scenario_stops_the_approval(paper: Tab, site_of: Site) -> None:

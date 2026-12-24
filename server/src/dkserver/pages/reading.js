@@ -28,8 +28,9 @@ export function audits({ id, loose }, _, { days }) {
   const going = loose.filter(({ step }) => ["audit", "report"].includes(step));
   const reports = days.reduce((sum, { reports: some }) => sum + some.length, 0);
   const full = { weekday: "long", day: "numeric", month: "long", year: "numeric" };
-  const state = ({ worker, computer, kind }) => (worker ? ` by ${worker} on ${computer}`
-    : kind === "stopped" ? ", stopped: it needs your answer" : ", not begun yet");
+  const waits = { stopped: ", stopped: it needs your answer", paused: ", paused by you" };
+  const state = ({ worker, computer, kind, step }) => (worker ? ` by ${worker} on ${computer}`
+    : waits[kind] || (step === "report" ? ", its report waits to be merged" : ", not begun yet"));
   return page(
     h("p", { class: "lead" }, h("b", null, count(reports, "audit report"))),
     going.length > 0 && h("section", { "class": "going", "aria-label": "Being made now" },

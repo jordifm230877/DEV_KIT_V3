@@ -74,8 +74,9 @@ def _marked(marks: Marks, done: Done) -> Marks:
     return left
 
 
-def change(tickets: Tickets, number: int, file: str, text: str, done: Done) -> None:
-    """The user has a file of behaviour tests that waits for their approval say `text`."""
+def change(tickets: Tickets, number: int, file: str, was: str, text: str, done: Done) -> None:
+    """The user has a file of behaviour tests that waits for their approval say `text`, made
+    from what it said when they read it, `was`."""
     ticket = tickets.get(number)
     position = process.Position(ticket.step, ticket.attempts, ticket.note, ticket.stopped)
     if not process.waiting(process.PROCESS, position):
@@ -84,6 +85,8 @@ def change(tickets: Tickets, number: int, file: str, text: str, done: Done) -> N
         raise LookupError(f"#{number} has no behaviour test {file}")
     if done.what not in (WRITTEN, CHANGED, REMOVED, BACK) or not done.name:
         raise LookupError("say what was done, and to which scenario")
+    if was != texts(tickets, number).get(file, ""):
+        raise LookupError("these tests changed meanwhile: look at them, and save it again")
     now, (written, _) = own(tickets, number), tickets.tested(number)
     files, marks = (
         now.files | {file: text},

@@ -104,9 +104,9 @@ def test_trusting_an_epic_is_asked_first(page: Tab, site_of: Site) -> None:
     page.go("#/p/1/epic/Booking").see("Trust this epic")
 
     page.click("Trust this epic")
-    page.see("Those of its tickets that wait for your approval go on at once.")
+    page.see("From now on a verifier alone approves them, also those that wait for you now.")
     page.click("Cancel")
-    page.gone("go on at once")
+    page.gone("a verifier alone")
     assert site_of.orders == []
     assert page.eval("document.querySelector('dialog [type=checkbox]').checked") is False
 

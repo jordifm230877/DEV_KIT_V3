@@ -3,9 +3,6 @@ what the user decides. Every test presses and types as a reader does."""
 
 from __future__ import annotations
 
-import threading
-from typing import Any
-
 import pytest
 from browser import Site, Tab
 from invented import (
@@ -201,6 +198,23 @@ def test_a_ticket_at_work_leads_to_what_its_agent_is_writing(paper: Tab, site_of
     paper.see("Reading the berths…", "at work on #252 Leaving before the last night")
 
 
+def test_a_check_of_the_program_leads_to_no_agents_work(paper: Tab, site_of: Site) -> None:
+    checking = LEAVING | {"step": "check", "worker": "check unit"}
+    site_of.data["p/1/ticket/252"] = whole(checking, "Booking")
+
+    paper.go("#/p/1/ticket/252").see("check unit on juniper since 09:10")
+
+    assert not paper.has("check unit on juniper")
+
+
+def test_a_ticket_leads_to_those_before_and_after_it(paper: Tab, site_of: Site) -> None:
+    site_of.data["p/1/ticket/252"] |= {"follows": [SEARCH], "leads": [REFUND]}
+
+    paper.go("#/p/1/ticket/252")
+
+    paper.see("Follows #248 Search by length", "Followed by #253 Give back the unused nights")
+
+
 def test_what_happened_is_told_once_with_the_way_to_each_job(paper: Tab, site_of: Site) -> None:
     site_of.data["p/1/ticket/252"] |= {
         "history": [
@@ -282,6 +296,32 @@ def test_an_approved_ticket_only_takes_notes(paper: Tab, site_of: Site) -> None:
     assert site_of.orders == [
         {"project": "1", "do": "note", "ticket": 252, "note": "Remember the tax."}
     ]
+
+
+def test_the_words_of_a_ticket_are_changed_while_its_tests_wait(paper: Tab, site_of: Site) -> None:
+    paper.go("#/p/1/ticket/251").see("What was asked")
+
+    paper.click("Edit")
+    paper.write("Title", "Two boats on one booking")
+    paper.click("Save")
+
+    (order,) = site_of.asked()
+    assert (order["do"], order["title"]) == ("edit", "Two boats on one booking")
+    assert order["spec"] == SPEC
+
+
+def test_a_note_being_written_outlives_its_ticket(paper: Tab, site_of: Site) -> None:
+    paper.go("#/p/1/ticket/252").write("Add a note", "Remember the tax.")
+
+    over = {"step": "done", "kind": "done", "worker": "", "computer": ""}
+    site_of.data["p/1/ticket/252"] = whole(LEAVING | over, "Booking")
+    paper.look()
+    paper.see("Finished: nothing in it changes any more.")
+    assert paper.value("Add a note") == "Remember the tax."
+
+    paper.write("Add a note", "")
+    paper.look()
+    paper.gone("Add a note")
 
 
 def test_the_notes_say_whose_they_are(paper: Tab, site_of: Site) -> None:
@@ -418,6 +458,62 @@ def test_giving_up_asks_first(paper: Tab, site_of: Site) -> None:
     assert site_of.orders == [{"project": "1", "do": "cancel", "ticket": 252, "note": ""}]
 
 
+def test_escape_closes_the_ticket_from_an_empty_answer(paper: Tab) -> None:
+    paper.go("#/p/1/ticket/254").click_at(paper.box("Your answer"))
+
+    paper.press("Escape")
+
+    paper.shut()
+
+
+def test_escape_closes_the_ticket_when_what_was_asked_is_no_longer_there(
+    paper: Tab, site_of: Site
+) -> None:
+    paper.go("#/p/1/ticket/252").click("Give up")
+    paper.see("Its unmerged work is thrown away.")
+    over = {"step": "done", "kind": "done", "worker": "", "computer": ""}
+    site_of.data["p/1/ticket/252"] = whole(LEAVING | over, "Booking")
+    paper.look()
+    paper.see("Finished: nothing in it changes any more.")
+
+    paper.press("Escape")
+
+    paper.shut()
+
+
+@pytest.mark.parametrize("refused", ["", "somebody was faster"])
+def test_what_came_of_a_decision_is_told_in_no_other_ticket(
+    paper: Tab, site_of: Site, refused: str
+) -> None:
+    goes_on, site_of.refuses = site_of.hold(), refused
+    paper.go().click("Second boat on one booking")
+    paper.click("Approve the behaviour tests")
+    site_of.asked()
+    paper.press("Escape")
+    paper.shut()
+
+    paper.click("Leaving before the last night")
+    paper.see("What was asked")
+    goes_on.set()
+    paper.wait("!document.querySelector('[aria-busy]')", "the end of it")
+
+    assert "as you say" not in paper.text and "Somebody was faster" not in paper.text
+
+
+def test_what_a_decision_did_is_told_when_the_ticket_ends_with_it(
+    paper: Tab, site_of: Site
+) -> None:
+    over = {"step": "cancelled", "kind": "cancelled", "worker": "", "computer": ""}
+    ended = whole(LEAVING | over, "Booking")
+    site_of.does = lambda order: site_of.data.update({"p/1/ticket/252": ended})
+    paper.go("#/p/1/ticket/252").click("Give up")
+    paper.see("Its unmerged work is thrown away.")
+
+    paper.click("Give up")
+
+    paper.see("Finished: nothing in it changes any more.", "as you say")
+
+
 def test_an_answer_that_does_not_come_says_so(paper: Tab, site_of: Site) -> None:
     paper.go("#/p/1/ticket/252").see("Pause")
     site_of.down = True
@@ -430,12 +526,7 @@ def test_an_answer_that_does_not_come_says_so(paper: Tab, site_of: Site) -> None
 def test_a_decision_on_its_way_is_seen_to_be_and_is_not_sent_twice(
     paper: Tab, site_of: Site
 ) -> None:
-    goes_on = threading.Event()
-
-    def slowly(order: dict[str, Any]) -> None:
-        goes_on.wait(10)
-
-    site_of.does = slowly
+    goes_on = site_of.hold()
     paper.go("#/p/1/ticket/251").see("Approve the behaviour tests")
 
     paper.click("Approve the behaviour tests")

@@ -11,6 +11,8 @@ from conftest import Project, Site, on_a_server
 from test_behaviour_tests import APPROVED_TEXT, HELLO, TESTER
 from test_page_orders import order
 
+from dk import behaviour
+
 pytestmark = on_a_server
 FILE = "features/greet.feature"
 RUDE = "  Scenario: Rude\n    Then it says nothing\n"
@@ -45,6 +47,7 @@ def waiting(project: Project, **others: str) -> None:
 def changed(project: Project, did: str, text: str, title: str, **more: Any) -> tuple[int, str]:
     """What the page asks when the user leaves the file saying `text`."""
     asked = {"do": "scenario", "ticket": 1, "file": FILE, "text": text, "title": title}
+    asked["was"] = behaviour.texts(project.tickets(), 1).get(FILE, "")
     status, answer = order(project, **{"did": did, **asked, **more})
     return status, answer.get("said") or answer["error"]
 
@@ -143,6 +146,20 @@ def test_a_new_scenario_is_not_taken_for_a_removed_one_that_had_its_name(
     changed(project, "removed", RUDE.replace("Rude", "Polite"), "Kind", why="not asked for")
 
     assert file_of(site)["marks"] == {"Polite": {"did": "written", "was": "", "why": ""}}
+
+
+def test_a_change_made_to_what_the_file_no_longer_says_is_refused(
+    project: Project, site: Site
+) -> None:
+    """The page sends the file whole: of two scenarios saved one right after the other, the
+    second order had been made without the first, and took it out of the file."""
+    waiting(project)
+    changed(project, "written", APPROVED_TEXT + RUDE, "Rude")
+
+    late = changed(project, "written", APPROVED_TEXT + WARM, "Warm", was=APPROVED_TEXT)
+
+    assert late == (400, "these tests changed meanwhile: look at them, and save it again")
+    assert (file_of(site)["text"], [*file_of(site)["marks"]]) == (APPROVED_TEXT + RUDE, ["Rude"])
 
 
 @pytest.mark.parametrize("undone", ["put back", "taken back", "as it was"])

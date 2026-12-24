@@ -33,7 +33,8 @@ const writes = (project, one, words, says) => ({
 });
 
 const NEW = { lesson: "", whose: "coder", text: "", prevents: "" };
-const LONG = "A lesson has 40 words at most, its tickets and what it prevents among them.";
+const LONG = "A lesson is one line of 40 words at most, with who is given it, what it prevents and"
+  + " the tickets it came from.";
 const ANEW = `${LONG} One that changes is a new lesson: whether it helps is counted from now on.`;
 
 function acts(project, one, key) {

@@ -10,6 +10,15 @@ export const picked = new Set(recall("picked", [])); // the only projects to sho
 // said, which decision waits for a yes, and the period the numbers are read at.
 export const now = { focus: "", told: null, sure: "", period: null };
 
+// Gives the way to tell what came of a decision, in the paper it was taken in and in no other:
+// by the time the server answers the reader may have left it.
+export function teller() {
+  const where = location.hash;
+  return (told, more = {}) => {
+    if (location.hash === where) Object.assign(now, { told, ...more });
+  };
+}
+
 let draw = () => {}, waiting = false;
 export const drawnBy = (whole) => { draw = whole; };
 

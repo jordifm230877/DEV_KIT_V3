@@ -74,8 +74,13 @@ def test_the_audits_say_what_is_being_made_and_what_was_found(page: Tab, site_of
     two = {"path": "docs/audits/2026-11-27-security-audit.md", "name": "security audit"}
     days = [{"day": "2026-11-27", "reports": [two, one]}, {"day": "2025-01-02", "reports": [one]}]
     site_of.data["p/1/audits"] = {"days": days}
-    waiting = ticket(261, "Audit: tests", "audit")
-    harbor = HARBOR | {"loose": [*HARBOR["loose"], waiting]}
+    more = [
+        ticket(261, "Audit: tests", "audit"),
+        ticket(262, "Audit: code", "report"),
+        ticket(263, "Audit: speed", "audit", kind="paused"),
+        ticket(264, "Audit: names", "audit", kind="stopped"),
+    ]
+    harbor = HARBOR | {"loose": [*HARBOR["loose"], *more]}
     site_of.data["projects"] = {"projects": [harbor, NOTES]}
 
     page.go("#/p/1").see("Audits")
@@ -83,6 +88,8 @@ def test_the_audits_say_what_is_being_made_and_what_was_found(page: Tab, site_of
 
     page.see("3 audit reports", "27 November 2026", "2 January 2025")
     page.see("Audit: security by auditor-1 on juniper", "Audit: tests, not begun yet")
+    page.see("Audit: code, its report waits to be merged", "Audit: speed, paused by you")
+    page.see("Audit: names, stopped: it needs your answer")
     page.click("Security audit")
     page.see("There is no p/1/doc/docs/audits/2026-11-27-security-audit.md.")
 

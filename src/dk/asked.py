@@ -50,7 +50,8 @@ class _Order:
 def _scenario(tickets: Tickets, order: _Order) -> None:
     title = order.line("title")
     done = behaviour.Done(order.text("did"), title, order.line("name") or title, order.line("why"))
-    behaviour.change(tickets, order.ticket, order.as_sent("file"), order.as_sent("text"), done)
+    file, was, text = (order.as_sent(part) for part in ("file", "was", "text"))
+    behaviour.change(tickets, order.ticket, file, was, text, done)
 
 
 _NO_WORDS = "a ticket needs a title and a description"
