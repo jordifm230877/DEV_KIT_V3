@@ -22,7 +22,7 @@ export const to = {
 const PAPERS = ["ticket", "epic"];
 const PAGES = ["lessons", "docs", "audits", "doc", "work", "job"];
 
-function read(text) {
+export function decoded(text) {
   try {
     return decodeURIComponent(text);
   } catch {
@@ -35,7 +35,7 @@ function read(text) {
 export function named(hash) {
   const [, first, ...parts] = hash.split("/");
   const inside = first === "p" && parts.length > 0;
-  const [project, what, ...rest] = inside ? parts.map(read) : ["", first];
+  const [project, what, ...rest] = inside ? parts.map(decoded) : ["", first];
   const about = { project, page: "board", of: rest.join("/"), paper: "" };
   if (inside && PAPERS.includes(what)) return { ...about, paper: what };
   if (PAGES.includes(what) && (inside || what === "lessons")) return { ...about, page: what };

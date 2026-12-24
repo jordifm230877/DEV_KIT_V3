@@ -16,7 +16,9 @@ dress();
 night.addEventListener("change", dress);
 
 // A browser drops what it is fetching when the networks of its computer change, as they do
-// whenever a container starts there: without one of its parts the page stayed blank.
+// whenever a container starts there: without one of its parts the page stayed blank. It does
+// without its letters, which some readers have their browser refuse.
 addEventListener("error", ({ target }) => {
-  if (target !== window) setTimeout(() => location.reload(), 1000);
+  const needed = target.localName === "script" || target.rel === "stylesheet";
+  if (needed) setTimeout(() => location.reload(), 1000);
 }, true);

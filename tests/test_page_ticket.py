@@ -160,6 +160,18 @@ def test_the_lists_and_the_code_of_a_description_are_drawn_as_such(
     assert paper.eval("document.querySelector('.prose code').innerText") == "core/#12.rs"
 
 
+def test_a_web_address_leads_where_it_says(paper: Tab, site_of: Site) -> None:
+    text = """See "https://a.org/q?x=1&y=2", <https://a.org/z> or (https://a.org/w).
+Also https://a.org/Berth_(moorings), https://a.org/end."""
+    site_of.data["p/1/ticket/255"] = whole(SIGNS, "Prices", spec=text)
+
+    paper.go("#/p/1/ticket/255").see("moorings")
+
+    leads = "[...document.querySelectorAll('.prose a')].map((one) => one.getAttribute('href'))"
+    ends = ["q?x=1&y=2", "z", "w", "Berth_(moorings)", "end"]
+    assert paper.eval(leads) == [f"https://a.org/{end}" for end in ends]
+
+
 def test_what_somebody_wrote_is_never_read_as_markup(paper: Tab, site_of: Site) -> None:
     trick = "<img src=x onerror='window.tricked = 1'> <b>bold</b>"
     site_of.data["p/1/ticket/255"] = whole(
@@ -329,6 +341,15 @@ def test_a_proposal_begins_an_epic(paper: Tab, site_of: Site) -> None:
     assert site_of.orders[0] == {
         **{"project": "1", "do": "move", "ticket": 255, "epic": "Signposting"}
     }
+
+
+def test_a_proposal_stays_in_its_epic_whatever_its_name(paper: Tab, site_of: Site) -> None:
+    site_of.data["p/1/ticket/255"]["epic"] = " Prices "
+    paper.go("#/p/1/ticket/255").click("Accept")
+
+    paper.see("as you say")
+
+    assert [order["do"] for order in site_of.orders] == ["approve"]
 
 
 # ---- Work that stopped, and leaving it.

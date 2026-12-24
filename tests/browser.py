@@ -127,7 +127,7 @@ class Tab:
                 self._awaited[about["requestId"]] = about["request"]["url"]
             case "Network.loadingFinished":
                 self._awaited.pop(about["requestId"], None)
-            case "Network.loadingFailed":
+            case "Network.loadingFailed" if about["requestId"] in self._awaited:
                 self._awaited[about["requestId"]] += f": {about['errorText']}"
 
     def _ask(self, method: str, **params: Any) -> dict[str, Any]:
@@ -148,6 +148,10 @@ class Tab:
         """What the computer prefers, not what the reader chose on the page."""
         features = [{"name": "prefers-color-scheme", "value": name}]
         self._ask("Emulation.setEmulatedMedia", features=features)
+
+    def without(self, *parts: str) -> None:
+        """Have the browser not fetch some parts, as some readers tell theirs."""
+        self._ask("Network.setBlockedURLs", urls=[*parts])
 
     def first(self, script: str) -> None:
         """Have something run in every page that is opened from now on, before its own."""

@@ -21,7 +21,7 @@ LOOKS = """
 from urllib.request import Request, urlopen
 here = pathlib.Path(sys.argv[0]).parent
 code = {"X-Code": (here / "code.txt").read_text()}
-home = (here / "site.txt").read_text().partition("p/")[0] + "home"
+home = (here / "site.txt").read_text().partition("p/")[0] + "projects"
 with urlopen(Request(home, headers=code)) as answer:
     (here / "home.json").write_bytes(answer.read())
 pathlib.Path('greeting.txt').write_text('hello\\n')
@@ -31,7 +31,7 @@ print('RESULT: done')
 
 def board(project: Project, site: Site, home: Any = None) -> dict[str, Any]:
     """This project as the page shows it among all."""
-    every = (home or site("/api/home"))["projects"]
+    every = (home or site("/api/projects"))["projects"]
     found: dict[str, Any] = next(one for one in every if one["id"] == project.number)
     return found
 
@@ -362,7 +362,7 @@ here = pathlib.Path(sys.argv[0]).parent
 code = {"X-Code": (here / "code.txt").read_text()}
 def asked(what):
     mine = (here / "site.txt").read_text()
-    address = mine.partition("p/")[0] + what if what == "home" else mine + what
+    address = mine.partition("p/")[0] + what if what == "projects" else mine + what
     try:
         with urlopen(Request(address, headers=code)) as answer:
             return json.loads(answer.read())
@@ -374,7 +374,7 @@ for _ in range(100):
     if "thinking about the greeting" in seen.get("lines", ""):
         break
     time.sleep(0.2)
-(here / "seen.json").write_text(json.dumps([seen, asked("home")]))
+(here / "seen.json").write_text(json.dumps([seen, asked("projects")]))
 pathlib.Path('greeting.txt').write_text('hello\\n')
 print('RESULT: done')
 """
@@ -436,13 +436,14 @@ def test_the_page_shows_nothing_and_changes_nothing_without_a_code(
     retry = json.dumps({"do": "retry", "ticket": 1, "note": "any"}).encode()
 
     for wrong in ("", "not-the-code", key):  # a computer's key, which its agents can read
-        assert ask(f"{address}/api/home", wrong) == 401, wrong
+        assert ask(f"{address}/api/projects", wrong) == 401, wrong
         assert ask(f"{mine}/docs", wrong) == 401, wrong
         assert ask(f"{mine}/order", wrong, retry) == 401, wrong
     assert "stopped at code" in project.dk("status"), "nobody sent it on"
     assert ask(f"{address}/", "") == 200, "the page itself, which then asks for the code"
-    assert ask(f"{address}/api/home", code) == 200
-    assert code not in site("/page.js") + json.dumps(site("/api/home"))
+    assert ask(f"{address}/api/projects", code) == 200
+    assert ask(f"{address}/api/home", code) == 404, "an older page left open draws no old list"
+    assert code not in site("/page.js") + json.dumps(site("/api/projects"))
 
 
 def test_a_code_does_not_let_a_program_in_as_a_computer(

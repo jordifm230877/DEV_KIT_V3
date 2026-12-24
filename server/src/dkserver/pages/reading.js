@@ -1,6 +1,6 @@
 // What a project has to read: its documents, the reports of its audits, what one of its agents
 // is writing now and all that one wrote in a job.
-import { to } from "./address.js";
+import { decoded, to } from "./address.js";
 import { h } from "./draw.js";
 import { markdown } from "./markdown.js";
 import { begun, capital, count, lately } from "./words.js";
@@ -46,7 +46,8 @@ export function audits({ id, loose }, _, { days }) {
 // A document. Its links to others are written `#/doc/…` by the reader of Markdown, which knows
 // of no project: here they are kept inside this one.
 export function doc({ id }, path, { text }) {
-  const inside = (href) => (href?.startsWith("#/doc/") ? to.doc(id, href.slice(6)) : href);
+  const inside = (href) =>
+    (href?.startsWith("#/doc/") ? to.doc(id, decoded(href.slice(6))) : href);
   const built = (node) => (typeof node === "string" ? node
     : h(node.tag, { ...node.attrs, href: inside(node.attrs.href) }, node.children.map(built)));
   return page(h("p", { class: "file" }, path),

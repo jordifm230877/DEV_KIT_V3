@@ -108,7 +108,7 @@ def test_the_page_has_a_transferred_project_with_its_behaviour_tests(
     project.dk("transfer", address)
 
     mine = number(project)
-    (listed,) = [one for one in page(address, code, "home")["projects"] if one["id"] == mine]
+    (listed,) = [one for one in page(address, code, "projects")["projects"] if one["id"] == mine]
     greet = page(address, code, f"p/{mine}/ticket/2")
     assert (listed["name"], listed["done"], listed["total"]) == ("project", 1, 4)
     (test,) = greet["tests"]
@@ -146,7 +146,7 @@ def test_a_transfer_cut_off_is_finished_by_doing_it_again(
     project: Project, address: str, code: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     before = everything(project)
-    known = {one["id"] for one in page(address, code, "home")["projects"]}
+    known = {one["id"] for one in page(address, code, "projects")["projects"]}
     asked, calls = central.Project.__call__, [0]
 
     def cut(self: central.Project, what: str, *values: object) -> list[Any]:
@@ -164,7 +164,7 @@ def test_a_transfer_cut_off_is_finished_by_doing_it_again(
 
     project.dk("transfer", address)
 
-    new = [one for one in page(address, code, "home")["projects"] if one["id"] not in known]
+    new = [one for one in page(address, code, "projects")["projects"] if one["id"] not in known]
     assert [one["id"] for one in new] == [number(project)], "one project, not two"
     assert "#6 specify  Thank" in project.dk("status") and everything(project) == before
 

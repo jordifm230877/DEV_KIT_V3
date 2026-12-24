@@ -72,6 +72,19 @@ def test_locking_the_page_forgets_the_code_and_what_was_shown(page: Tab) -> None
     assert page.title == "DevKit"
 
 
+def test_locking_one_tab_locks_the_others(page: Tab) -> None:
+    page.go().see("Second boat on one booking")
+
+    # As the browser does in every other tab of the page
+    page.eval("""localStorage.removeItem('code');
+      dispatchEvent(new StorageEvent('storage', { key: 'code', newValue: null })) && undefined""")
+    page.see("This page is locked")
+    page.eval("""localStorage.setItem('code', 'the-code');
+      dispatchEvent(new StorageEvent('storage', { key: 'code', newValue: 'the-code' }))""")
+
+    page.see("Second boat on one booking")
+
+
 def test_a_browser_that_keeps_nothing_holds_the_code_while_the_page_is_open(page: Tab) -> None:
     refuses = "Object.defineProperty(window, 'localStorage', { get() { throw new Error('no'); } })"
     page.first(refuses)

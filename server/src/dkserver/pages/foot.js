@@ -68,7 +68,10 @@ function finishFirst(at, { last }) {
 
 // A proposal goes in an epic before it is accepted: the one it is in, or the one picked here.
 const filed = new Map(); // by the key of its ticket: the epic picked, and whether it is a new one
-const epicOf = ({ key, ticket }) => (filed.get(key) || { name: ticket.epic }).name.trim();
+function epicOf({ key, ticket }) {
+  const { name, fresh } = filed.get(key) || { name: ticket.epic };
+  return fresh ? name.trim() : name;
+}
 
 async function decide(at, choice, note = "") {
   const { project, ticket, key } = at;

@@ -47,7 +47,7 @@ def test_documents_with_numbers_are_listed_as_one_counts(page: Tab, site_of: Sit
 
 
 def test_a_document_is_drawn_and_its_links_stay_in_the_project(page: Tab, site_of: Site) -> None:
-    text = "# A\n\n[B](b.md), [C](../c.md) and [the web](https://example.org/#/doc/x.md)"
+    text = "# A\n\n[B](b.md), [C](../c.md), [D](a%20d%C3%A9.md) and [the web](https://example.org/#/doc/x.md)"
     site_of.data["p/1/doc/docs/howto/a.md"] = {"path": "docs/howto/a.md", "text": text}
     site_of.data["p/1/doc/docs/howto/b.md"] = {"path": "docs/howto/b.md", "text": "The *second*."}
 
@@ -55,6 +55,7 @@ def test_a_document_is_drawn_and_its_links_stay_in_the_project(page: Tab, site_o
     assert links(page, ".doc a") == [
         ["B", "#/p/1/doc/docs/howto/b.md"],
         ["C", "#/p/1/doc/docs/c.md"],
+        ["D", "#/p/1/doc/docs/howto/a%20d%C3%A9.md"],
         ["the web", "https://example.org/#/doc/x.md"],
     ]
     page.click("B")
@@ -75,7 +76,7 @@ def test_the_audits_say_what_is_being_made_and_what_was_found(page: Tab, site_of
     site_of.data["p/1/audits"] = {"days": days}
     waiting = ticket(261, "Audit: tests", "audit")
     harbor = HARBOR | {"loose": [*HARBOR["loose"], waiting]}
-    site_of.data["home"] = {"projects": [harbor, NOTES]}
+    site_of.data["projects"] = {"projects": [harbor, NOTES]}
 
     page.go("#/p/1").see("Audits")
     page.click("Audits")
@@ -87,7 +88,7 @@ def test_the_audits_say_what_is_being_made_and_what_was_found(page: Tab, site_of
 
 
 def test_a_project_with_nothing_to_read_says_so(page: Tab, site_of: Site) -> None:
-    site_of.data["home"] = {"projects": [project("3", "quay")]}
+    site_of.data["projects"] = {"projects": [project("3", "quay")]}
     site_of.data["p/3/docs"], site_of.data["p/3/audits"] = {"files": []}, {"days": []}
 
     page.go("#/p/3/docs").see("This project has no documents under docs/.")

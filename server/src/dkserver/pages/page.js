@@ -27,7 +27,7 @@ const paperOf = ({ paper: kind, on, which }) => asked("p", on, kind, which);
 const readingOf = ({ page, project, of }) =>
   asked("p", project, page) + (of && `/${of.split("/").map(encodeURIComponent).join("/")}`);
 function questions() {
-  const at = here(), all = [["home", 0]];
+  const at = here(), all = [["projects", 0]];
   if (at.page === "board") all.push([NUMBERS, MINUTE]);
   else if (at.page === "lessons") all.push(["lessons", 0]);
   else all.push([readingOf(at), at.page === "job" ? Infinity : 0]);
@@ -161,7 +161,7 @@ function arrive({ behind }) {
 }
 
 function drawPage(at) {
-  const { ok, data } = answered("home") || {};
+  const { ok, data } = answered("projects") || {};
   if (!ok) {
     if (server.lost) put(saying("The server is not answering."));
     return;

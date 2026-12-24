@@ -170,4 +170,4 @@ NUMBERS = {
 
 def answers() -> Facts:
     """What the page finds when it is opened on these two projects."""
-    return {"home": {"projects": [HARBOR, NOTES]}, "numbers": NUMBERS}
+    return {"projects": {"projects": [HARBOR, NOTES]}, "numbers": NUMBERS}

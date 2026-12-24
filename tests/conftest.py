@@ -308,7 +308,7 @@ def team(project: Project, program: str, *roles: str, settings: str = "", each: 
 
 
 Site = Callable[[str], Any]
-ALL = ("home", "lessons", "numbers/")  # what the page asks of every project at once
+ALL = ("projects", "lessons", "numbers/")  # what the page asks of every project at once
 on_a_server = pytest.mark.parametrize("project", ["server"], indirect=True)  # only they have a page
 
 

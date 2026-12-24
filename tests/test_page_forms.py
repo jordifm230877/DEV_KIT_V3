@@ -61,7 +61,7 @@ def test_a_form_stays_while_the_page_is_drawn_again(
     page.go(where).click(opens)
     page.write(box, words)
 
-    site_of.data["home"] = {"projects": [HARBOR | {"name": "harbor-berths"}, NOTES]}
+    site_of.data["projects"] = {"projects": [HARBOR | {"name": "harbor-berths"}, NOTES]}
     page.look()
     page.see("harbor-berths")
 

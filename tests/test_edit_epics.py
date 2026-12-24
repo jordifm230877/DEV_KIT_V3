@@ -69,6 +69,17 @@ def test_an_epic_does_not_take_the_name_of_another(project: Project, site: Site)
     assert site("/api/epic/Manners")["description"] == "Goal: be kind."
 
 
+def test_the_epic_trusted_is_the_one_that_was_named(project: Project, site: Site) -> None:
+    project.configure(coder=HELLO)
+    for epic in ("Port", "Port "):  # as an agent once wrote it
+        project.dk("add", "Greet", "--spec", "Say hello.", "--epic", epic)
+
+    assert order(project, do="trust", epic="Port ", given=True)[0] == 200
+
+    epics = board(project, site)["epics"]
+    assert {one["name"]: one["trusted"] for one in epics} == {"Port": False, "Port ": True}
+
+
 def test_an_epic_with_no_ticket_goes_when_nothing_is_said_of_it(
     project: Project, site: Site
 ) -> None:

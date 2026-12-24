@@ -38,13 +38,13 @@ def _asking(store: Store, project: str, by: str) -> Ask:
 
 
 def data(store: Store, what: str) -> object:
-    """What the page asks for: `home`, every project with its board; `lessons`, those each
+    """What the page asks for: `projects`, each with its board; `lessons`, those each
     keeps; `numbers/ZONE`, what each merged and spent by the days of a time zone; or
     `p/PROJECT/...`, something of one project. LookupError for what there is not; ValueError
     for what cannot be asked so."""
     projects = [(number, name, _asking(store, number, "")) for number, name in store.projects()]
     about, _, rest = what.partition("/")
-    if what == "home":
+    if what == "projects":  # `home` once: a page left open then would take this for the old one
         return {"projects": [boards.project(ask, number, name) for number, name, ask in projects]}
     if about == "numbers":
         return {"projects": {number: numbers.by_day(ask, rest) for number, _, ask in projects}}

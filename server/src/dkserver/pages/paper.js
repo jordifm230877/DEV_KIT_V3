@@ -65,9 +65,11 @@ export function sheet(first, second, facts, before) {
 
 // A text with its `code` as code and each #12 as the way to that ticket. The numbers go up one by
 // one, so that every one up to the last on the board is a ticket, also those of closed epics.
+const PIECES = new RegExp("(`[^`\\n]+`|#\\d+\\b"
+  + "|https?://(?:\\([^\\s()]*\\)|[^\\s()\"<>])+(?<![.,;:!?']))");
 export function linked(project, text) {
   const last = Math.max(0, ...tickets(project).map(({ ticket }) => ticket.id));
-  return text.split(/(`[^`\n]+`|#\d+\b|https?:\/\/[^\s)]*[^\s).,;:])/).map((piece) => {
+  return text.split(PIECES).map((piece) => {
     if (/^`.+`$/.test(piece)) return h("code", null, piece.slice(1, -1));
     if (/^https?:/.test(piece)) {
       return h("a", { href: piece, target: "_blank", rel: "noopener" }, piece);

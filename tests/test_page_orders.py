@@ -40,7 +40,7 @@ def test_the_user_is_given_a_code_that_nobody_could_guess(project: Project, site
     project.configure(coder=HELLO)
     code = (project.root.parent / "tools" / "code.txt").read_text()
 
-    assert len(code) >= 20 and code not in site("/page.js") + json.dumps(site("/api/home"))
+    assert len(code) >= 20 and code not in site("/page.js") + json.dumps(site("/api/projects"))
 
 
 def test_behaviour_tests_are_approved_from_the_page(project: Project, site: Site) -> None:

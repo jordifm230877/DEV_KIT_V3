@@ -48,7 +48,7 @@ tools = here.parent / "tools"
 code = {"X-Code": (tools / "code.txt").read_text()}
 every, _, mine = (tools / "site.txt").read_text().strip("/").rpartition("/p/")
 for _ in range(100):  # each count takes a moment to reach whoever keeps the list
-    with urlopen(Request(f"{every}/home", headers=code)) as answer:
+    with urlopen(Request(f"{every}/projects", headers=code)) as answer:
         seen = [one for one in json.load(answer)["projects"] if one["id"] == mine]
     if seen[0]["agents"][0]["spent"][1] == WRITTEN:
         break

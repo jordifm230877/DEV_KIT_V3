@@ -3,6 +3,7 @@ the state they are in, who works on them, and only the projects the reader wants
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 import pytest
@@ -64,7 +65,7 @@ def test_an_epic_says_where_it_is(board: Tab, site_of: Site) -> None:
         "Closing": epic("D", done, ticket(5, "Whole suite", "suite")),
         "Ready to close": epic("E", done, ticket(6, "Six", "cancelled")),
     }
-    site_of.data["home"] = {"projects": [project("1", "harbor-bookings", *states.values())]}
+    site_of.data["projects"] = {"projects": [project("1", "harbor-bookings", *states.values())]}
     board.look()
 
     rows = (
@@ -79,7 +80,7 @@ def test_an_epic_says_where_it_is(board: Tab, site_of: Site) -> None:
 
 
 def test_an_epic_that_has_no_ticket_yet_says_so(board: Tab, site_of: Site) -> None:
-    site_of.data["home"] = {"projects": [project("1", "harbor-bookings", epic("Winter"))]}
+    site_of.data["projects"] = {"projects": [project("1", "harbor-bookings", epic("Winter"))]}
 
     board.look()
     board.see("Winter no tickets Proposed")
@@ -109,7 +110,7 @@ def test_what_waits_for_other_tickets_is_folded_until_it_is_asked_for(board: Tab
 
 def test_a_long_list_is_cut_after_those_that_matter_first(board: Tab, site_of: Site) -> None:
     many = [ticket(n, f"Idea {n}", "proposed") for n in range(1, 8)]
-    site_of.data["home"] = {"projects": [project("1", "harbor-bookings", epic("Ideas", *many))]}
+    site_of.data["projects"] = {"projects": [project("1", "harbor-bookings", epic("Ideas", *many))]}
     board.look()
     board.see("Idea 3", "4 more")
     assert "Idea 4" not in board.text
@@ -162,7 +163,7 @@ def test_who_is_at_work_is_told_by_computer(board: Tab) -> None:
 
 
 def test_a_project_no_computer_works_on_says_so(board: Tab, site_of: Site) -> None:
-    site_of.data["home"] = {"projects": [project("1", "harbor-bookings", epic("Ideas"))]}
+    site_of.data["projects"] = {"projects": [project("1", "harbor-bookings", epic("Ideas"))]}
 
     board.go("#/p/1")
 
@@ -209,10 +210,23 @@ def test_a_part_of_the_page_that_is_lost_on_the_way_is_asked_for_again(
     tab.wait(f"{row} && getComputedStyle({row}).display === 'grid'", "the board with its styles")
 
 
+def test_a_browser_that_takes_no_letters_from_a_page_shows_it_in_its_own(
+    tab: Tab, site_of: Site
+) -> None:
+    site_of.data = answers()
+    tab.without("*.woff2")
+    tab.go().see("Second boat on one booking")
+    tab.eval("window.mine = 1")
+
+    time.sleep(1.5)  # after one, the page used to load again
+
+    assert tab.eval("window.mine") == 1
+
+
 def test_what_changes_is_drawn_without_a_reload(board: Tab, site_of: Site) -> None:
     board.eval("document.querySelector('table.board').mine = 1")
     moved = epic("Tides", ticket(31, "Tide tables offline", "done"))
-    site_of.data["home"] = {"projects": [HARBOR, NOTES | {"epics": [moved]}]}
+    site_of.data["projects"] = {"projects": [HARBOR, NOTES | {"epics": [moved]}]}
 
     board.see("Ready to close")
 
@@ -251,7 +265,7 @@ def test_a_server_that_does_not_answer_is_said_wherever_the_reader_is(
 
 
 def test_a_server_without_projects_says_so(tab: Tab, site_of: Site) -> None:
-    site_of.data = {"home": {"projects": []}, "numbers": {"projects": {}}}
+    site_of.data = {"projects": {"projects": []}, "numbers": {"projects": {}}}
 
     tab.go().see("No projects yet")
 
@@ -283,7 +297,7 @@ def test_nothing_is_wider_than_the_window(tab: Tab, site_of: Site, width: int) -
 def test_the_names_of_many_projects_can_all_be_read(tab: Tab, site_of: Site, width: int) -> None:
     names = ["tide-tables", "customer-portal", "price-engine", "website", "signs", "archive"]
     others = [project(str(n), name) for n, name in enumerate(names, 3)]
-    site_of.data = answers() | {"home": {"projects": [HARBOR, NOTES, *others]}}
+    site_of.data = answers() | {"projects": {"projects": [HARBOR, NOTES, *others]}}
     tab.resize(width)
     tab.go().see("archive")
 
@@ -299,7 +313,7 @@ def test_what_a_ticket_says_stays_in_its_column(tab: Tab, site_of: Site) -> None
     long = ("build-server-with-a-long-name", "verifier-1")
     busy = [ticket(n, "Berths", step, on=long) for n, step in enumerate(("vet", "check", "verify"))]
     one = epic("Booking", *busy, ticket(8, "Signs", "specify", kind="stopped"), SECOND)
-    site_of.data = answers() | {"home": {"projects": [project("1", "harbor-bookings", one)]}}
+    site_of.data = answers() | {"projects": {"projects": [project("1", "harbor-bookings", one)]}}
     tab.resize(1024)
     tab.go().see("Berths build-server-with-a-long-name")
 

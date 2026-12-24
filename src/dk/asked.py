@@ -21,12 +21,16 @@ class _Order:
 
     parts: dict[object, object]
 
-    def text(self, part: str, needed: str = "") -> str:
-        """What a part says; `needed` is what is answered when it says nothing."""
-        said = str(self.parts.get(part) or "").strip()
-        if needed and not said:
+    def as_sent(self, part: str, needed: str = "") -> str:
+        """What a part says, to its last space, as a name may have one there; `needed` is
+        what is answered when it says nothing."""
+        said = str(self.parts.get(part) or "")
+        if needed and not said.strip():
             raise LookupError(needed)
         return said
+
+    def text(self, part: str, needed: str = "") -> str:
+        return self.as_sent(part, needed).strip()
 
     def line(self, part: str, needed: str = "") -> str:
         """What a part says, all in one line."""
@@ -44,11 +48,9 @@ class _Order:
 
 
 def _scenario(tickets: Tickets, order: _Order) -> None:
-    """The text of the file comes as it is to be, to its last space."""
     title = order.line("title")
     done = behaviour.Done(order.text("did"), title, order.line("name") or title, order.line("why"))
-    text = str(order.parts.get("text") or "")
-    behaviour.change(tickets, order.ticket, order.text("file"), text, done)
+    behaviour.change(tickets, order.ticket, order.as_sent("file"), order.as_sent("text"), done)
 
 
 _NO_WORDS = "a ticket needs a title and a description"
@@ -68,13 +70,14 @@ _ORDERS: dict[object, Callable[[Tickets, _Order], None]] = {
     "edit": lambda tickets, order: writing.reword(
         tickets, order.ticket, order.line("title", _NO_WORDS), order.text("spec", _NO_WORDS)
     ),
-    "move": lambda tickets, order: writing.move(tickets, order.ticket, order.text("epic"), True),
+    "move": lambda tickets, order: writing.move(tickets, order.ticket, order.as_sent("epic"), True),
     "scenario": _scenario,
     "trust": lambda tickets, order: epics.trust(
-        tickets, order.text("epic", "say which epic"), order.yes("given")
+        tickets, order.as_sent("epic", "say which epic"), order.yes("given")
     ),
     "describe": lambda tickets, order: epics.reword(
-        tickets, order.text("epic"), order.line("name", "an epic needs a name"), order.text("spec")
+        *(tickets, order.as_sent("epic")),
+        *(order.line("name", "an epic needs a name"), order.text("spec")),
     ),
     "learn": lambda tickets, order: learning.write(
         *(tickets, order.text("lesson"), order.text("whose")),

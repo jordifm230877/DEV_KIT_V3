@@ -81,8 +81,9 @@ export async function look() {
 // milliseconds an answer to it is good for].
 export function begin(questions) {
   wanted = questions;
-  if (code) unlock(code);
-  else unlock("");
+  // Locked, or opened, in one tab of the browser it is so in all of them
+  addEventListener("storage", ({ key, newValue }) => key === "code" && unlock(newValue || ""));
+  unlock(code);
 }
 
 // Asks the server to do something in a project. Gives what it says once the page has what
