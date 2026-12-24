@@ -219,20 +219,22 @@ the user's projects have moved; then the one in the folder goes.
   the user is not listed apart, as the user asked: it is marked on the board, comes first in
   its column, and the title of the browser's tab counts it.
 - **What is done there**: approve behaviour tests or send them back, and first write, change
-  or take out a scenario; accept, turn down or move a proposal; answer, give up, pause or add
-  a note to a ticket; rewrite one that still waits for the user's word; name and describe an
-  epic, trust it or withdraw that; write, change and take out lessons. The server carries
-  these out with the same code as the commands, and still touches no Git, agent or check.
+  or take out a scenario; accept a proposal, in the epic it is in or in another, or turn it
+  down; answer, give up, pause or add a note to a ticket; rewrite one that still waits for the
+  user's word; name and describe an epic, trust it or withdraw that; write, change and take
+  out lessons. The server carries these out with the same code as the commands, and still
+  touches no Git, agent or check.
 - **The numbers** are the tickets merged and the tokens sent and written, by day, week, month
   and year, of the projects shown. They are read from the tickets' histories, where each job
   leaves what it spent and, since this page, the merge its moment: a ticket finished before
   that counts on the day of the last thing that happened to it. One that merges nothing (the
   whole test suite, lessons, documentation found up to date) is not counted. The days are
   those of the time zone the browser is in.
-- **It keeps itself up to date.** Every two seconds the page asks for what it shows and draws
-  it over what is there: what is being written, where the reader is and what they unfolded
-  stay. What is written and not saved is kept, for each ticket and epic, while the page is
-  open; a title or a description that somebody else changed meanwhile is not written over.
+- **It keeps itself up to date.** Every two seconds the page asks for what it shows, and once
+  a minute for the numbers, and draws it over what is there: what is being written, where the
+  reader is and what they unfolded stay. What is written and not saved is kept, for each
+  ticket and epic, while the page is open, also when the ticket went on without it; a title or
+  a description that somebody else changed meanwhile is not written over.
 - **Tried in a real browser.** `tests/test_page_*.py` press and read the page in a Chromium
   (`tests/browser.py` starts it and speaks to it) with invented projects, and in
   `test_page_whole.py` with a real server and `dk` behind it. They are skipped where there is

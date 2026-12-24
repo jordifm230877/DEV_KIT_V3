@@ -252,6 +252,20 @@ def test_a_half_written_scenario_stops_the_approval(paper: Tab, site_of: Site) -
     assert paper.eval("document.activeElement === " + paper.box("The scenario, in Gherkin"))
 
 
+def test_a_scenario_being_written_outlives_the_approval(paper: Tab, site_of: Site) -> None:
+    """Approved in another window, the words went from under the reader who was writing them."""
+    paper.go("#/p/1/ticket/251").click("Write a scenario")
+    paper.write("Your scenario, in Gherkin", "Scenario: It ends\n  Then it ends")
+
+    over = {"step": "code", "kind": "queued"}
+    site_of.data["p/1/ticket/251"] = whole(SECOND | over, "Booking", tests=[feature(BOATS)])
+    paper.look()
+    paper.see("Approved: what it asks for no longer changes")
+
+    assert paper.value("Your scenario, in Gherkin").startswith("Scenario: It ends")
+    assert not paper.has("Write a scenario under this rule")
+
+
 def test_what_was_written_of_a_scenario_that_is_gone_stops_nothing(
     paper: Tab, site_of: Site
 ) -> None:

@@ -145,6 +145,18 @@ def test_a_ticket_says_where_it_is_and_what_it_was_asked(paper: Tab) -> None:
     assert paper.has("#12")
 
 
+def test_a_number_leads_to_its_ticket_when_the_board_has_none_that_late(
+    paper: Tab, site_of: Site
+) -> None:
+    """Between two phases of the work every epic is closed, and the board has no ticket."""
+    site_of.data["projects"]["projects"][0] = HARBOR | {"epics": [], "loose": [], "last": 255}
+    site_of.data["p/1/ticket/248"]["spec"] = "As in #12 and #255, not #256."
+
+    paper.go("#/p/1/ticket/248").see("not #256")
+
+    assert [paper.has(number) for number in ("#12", "#255", "#256")] == [True, True, False]
+
+
 def test_the_lists_and_the_code_of_a_description_are_drawn_as_such(
     paper: Tab, site_of: Site
 ) -> None:
@@ -203,8 +215,10 @@ def test_a_check_of_the_program_leads_to_no_agents_work(paper: Tab, site_of: Sit
     checking = LEAVING | {"step": "check", "worker": "check unit"}
     site_of.data["p/1/ticket/252"] = whole(checking, "Booking")
 
-    paper.go("#/p/1/ticket/252").see("check unit on juniper since 09:10")
+    paper.go("#/p/1/ticket/252").see("What was asked")
 
+    standing = paper.eval("document.querySelector('.standing').innerText")
+    assert standing == "check unit on juniper since 09:10"
     assert not paper.has("check unit on juniper")
 
 
@@ -325,6 +339,48 @@ def test_a_note_being_written_outlives_its_ticket(paper: Tab, site_of: Site) -> 
     paper.gone("Add a note")
 
 
+@pytest.mark.parametrize(
+    ("then", "seen"),
+    [
+        ({"kind": "working", "worker": "coder-2", "computer": "basalt"}, "coder-2 on basalt"),
+        ({"kind": "cancelled", "step": "cancelled"}, "Finished: nothing in it changes any more."),
+    ],
+    ids=["sent on", "given up"],
+)
+def test_an_answer_being_written_outlives_the_question(
+    paper: Tab, site_of: Site, then: dict[str, str], seen: str
+) -> None:
+    """The Principal answered first, and it went from under the reader who was writing it."""
+    paper.go("#/p/1/ticket/254").write("Your answer", "Only on Monday.")
+    paper.look()
+    assert "This was decided meanwhile" not in paper.text
+
+    site_of.data["p/1/ticket/254"] = whole(PRICES | then, "Prices")
+    paper.look()
+    paper.see(seen, "This was decided meanwhile. What you wrote is still here:")
+    assert paper.value("Your answer") == "Only on Monday."
+
+    paper.write("Your answer", "")
+    paper.look()
+    paper.gone("This was decided meanwhile")
+    assert "Your answer" not in paper.text
+
+
+def test_what_was_to_go_back_with_the_tests_is_there_beside_a_later_question(
+    paper: Tab, site_of: Site
+) -> None:
+    paper.go("#/p/1/ticket/251").click("Send them back")
+    paper.write("What must the tester change?", "One bill for both.")
+
+    asks = SECOND | {"step": "code", "kind": "stopped"}
+    site_of.data["p/1/ticket/251"] = whole(asks, "Booking", note="question: One bill or two?")
+    paper.look()
+
+    paper.see("One bill or two?", "This was decided meanwhile. What you wrote is still here:")
+    assert paper.value("What must the tester change?") == "One bill for both."
+    assert paper.value("Your answer") == ""
+
+
 def test_the_notes_say_whose_they_are(paper: Tab, site_of: Site) -> None:
     site_of.data["p/1/ticket/252"]["notes"] = [
         {"by": "the user", "at": "", "text": "Two boats at most."},
@@ -339,6 +395,7 @@ def test_the_notes_say_whose_they_are(paper: Tab, site_of: Site) -> None:
 def test_a_finished_ticket_takes_nothing_more(paper: Tab) -> None:
     paper.go("#/p/1/ticket/248").see("Finished: nothing in it changes any more.")
 
+    assert not paper.eval("document.querySelectorAll('.foot').length")
     assert not any(paper.has(words) for words in ("Edit", "Add the note", "Give up", "Pause"))
 
 
@@ -393,10 +450,32 @@ def test_the_epic_of_a_proposal_is_the_one_picked_or_the_one_it_is_in(
     assert paper.eval(epic) == "=Prices"
 
 
+def test_the_epic_picked_is_asked_for_again_when_there_is_none_of_that_name(
+    paper: Tab, site_of: Site
+) -> None:
+    """Named anew meanwhile, it was begun again under the name it had."""
+    site_of.data["p/1/ticket/255"]["epic"] = ""
+    paper.go("#/p/1/ticket/255").choose("Epic", "Booking")
+    assert paper.eval(f"{paper.box('Epic')}.value") == "=Booking"
+
+    booking, prices = HARBOR["epics"]
+    named = HARBOR | {"epics": [booking | {"name": "Berths"}, prices]}
+    site_of.data["projects"]["projects"][0] = named
+    paper.look()
+    paper.see("Choose an epic Berths Prices A new epic")
+    assert paper.eval(f"{paper.box('Epic')}.value") == "="
+    paper.click("Accept")
+
+    paper.see("Put it in an epic first.")
+    assert site_of.orders == []
+
+
 def test_a_proposal_begins_an_epic(paper: Tab, site_of: Site) -> None:
     paper.go("#/p/1/ticket/255").see("Accept")
 
+    assert "Choose an epic" not in paper.text, "it is in one"
     paper.choose("Epic", "A new epic")
+    paper.wait(f"document.activeElement === {paper.box('Its name')}", "the reader in its name")
     paper.write("Its name", "Signposting")
     paper.click("Accept")
     paper.see("as you say")
@@ -413,6 +492,51 @@ def test_a_proposal_stays_in_its_epic_whatever_its_name(paper: Tab, site_of: Sit
     paper.see("as you say")
 
     assert [order["do"] for order in site_of.orders] == ["approve"]
+
+
+def test_a_proposal_in_no_epic_is_turned_down_as_it_is(paper: Tab, site_of: Site) -> None:
+    site_of.data["p/1/ticket/255"]["epic"] = ""
+    paper.go("#/p/1/ticket/255").click("Turn down")
+
+    paper.write("Why not?", "The pier has signs.")
+    paper.click("Turn down")
+    paper.see("as you say")
+
+    assert [order["do"] for order in site_of.orders] == ["reject"]
+
+
+@pytest.mark.parametrize(
+    ("number", "kind", "main", "apart"),
+    [
+        (251, "yours", ["Approve the behaviour tests"], ["Give up"]),
+        (252, "working", [], ["Pause", "Give up"]),
+        (252, "paused", ["Send it on"], ["Give up"]),
+        (254, "stopped", ["Send it on with this answer"], ["Give up"]),
+        (255, "proposed", ["Accept"], []),
+    ],
+)
+def test_one_decision_stands_out_and_what_stops_the_work_is_away_from_it(
+    paper: Tab, site_of: Site, number: int, kind: str, main: list[str], apart: list[str]
+) -> None:
+    site_of.data[f"p/1/ticket/{number}"]["kind"] = kind
+    paper.go(f"#/p/1/ticket/{number}").see("What was asked")
+
+    words = "[...document.querySelectorAll('.foot %s')].map((one) => one.innerText)"
+    assert paper.eval(words % "button.main") == main
+    assert paper.eval(words % ".quits button") == apart
+
+
+@pytest.mark.parametrize(("number", "does"), [(252, "Give up"), (255, "Turn down")])
+def test_a_note_half_written_stops_what_would_end_the_ticket(
+    paper: Tab, site_of: Site, number: int, does: str
+) -> None:
+    paper.go(f"#/p/1/ticket/{number}").write("Add a note", "Remember the tax.")
+
+    paper.click(does)
+
+    paper.see("Your note is not added yet.")
+    assert paper.eval(f"document.activeElement === {paper.box('Add a note')}")
+    assert site_of.orders == [] and "This was decided meanwhile" not in paper.text
 
 
 # ---- Work that stopped, and leaving it.
@@ -450,6 +574,20 @@ def test_a_ticket_that_stopped_says_what_stopped_it(
 
     said = "['.standing', '.foot .call'].map((one) => document.querySelector(one).innerText)"
     assert paper.eval(said) == [title, title]
+
+
+@pytest.mark.parametrize(("kind", "says"), [("stopped", "Question"), ("paused", "Paused by you")])
+def test_a_ticket_that_waits_says_who_is_still_on_it(
+    paper: Tab, site_of: Site, kind: str, says: str
+) -> None:
+    """The Principal reads why it stopped, or the job that was going on when it was paused ends."""
+    on = {"kind": kind, "worker": "verifier-1", "computer": "juniper"}
+    asks = "question: Do prices change on Monday?"
+    site_of.data["p/1/ticket/254"] = whole(PRICES | on, "Prices", note=asks)
+
+    paper.go("#/p/1/ticket/254").see(f"{says}, verifier-1 on juniper since 09:10")
+
+    assert ("Your answer" in paper.text) == (kind == "stopped")
 
 
 def test_a_ticket_is_paused_and_sent_on(paper: Tab, site_of: Site) -> None:
@@ -535,6 +673,27 @@ def test_what_a_decision_did_is_told_when_the_ticket_ends_with_it(
     paper.click("Give up")
 
     paper.see("Finished: nothing in it changes any more.", "as you say")
+
+
+def test_what_a_decision_did_is_told_until_something_else_happens(
+    paper: Tab, site_of: Site
+) -> None:
+    """“It will continue at code” stood beside the question that had stopped it again."""
+    ticket = site_of.data["p/1/ticket/254"]
+    ticket["history"] = [["2026-12-24 09:00:00", "sent on by the user: On Monday."]]
+    paper.go("#/p/1/ticket/254").write("Your answer", "On Monday.")
+    paper.click("Send it on with this answer")
+    paper.see("as you say")
+    ticket["title"] = "Which days do prices change"
+    paper.look()
+    paper.see("Which days do prices change", "as you say")
+
+    ticket["history"] = [*ticket["history"], ["2026-12-24 09:05:00", "coder-1 started"]]
+    paper.look()
+
+    paper.gone("as you say")
+    paper.see("Your answer")
+    assert paper.eval("document.activeElement.id") == "paper-title", "the focus was on what went"
 
 
 def test_an_answer_that_does_not_come_says_so(paper: Tab, site_of: Site) -> None:

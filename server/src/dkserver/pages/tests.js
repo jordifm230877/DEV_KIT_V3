@@ -1,7 +1,7 @@
 // The behaviour tests of a ticket, scenario by scenario. While they wait for the reader's
 // approval, the reader writes scenarios, changes those there are, and removes them saying why.
 import { h } from "./draw.js";
-import { opener, place } from "./forms.js";
+import { isBegun, opener, place } from "./forms.js";
 import { TEMPLATE, added, bare, blank, changed, flat, linesOf, read, removed, titleOf, wrong }
   from "./gherkin.js";
 import { part } from "./paper.js";
@@ -194,7 +194,7 @@ function groupOf(at, name, { group: { rule, background }, all, n }, body, number
     rule && [h("h4", { class: "rule" }, h("span", null, "Rule"), " ", rule.title), body(rule)],
     background && body(background),
     all.map((each) => scenario(at, name, each, numbers.get(each), shared.has(each.one.title))),
-    at.ticket.approval && h("div", { class: "write" },
+    (at.ticket.approval || isBegun(key)) && h("div", { class: "write" },
       place(key) || opener(words, key, () => writes(at, name, n))));
 }
 

@@ -701,8 +701,9 @@ looks. A project that keeps its tickets in its folder has no page.
 - *A ticket* opens over the board when you press it: what was asked, your notes and the
   agents', its behaviour tests, what each agent did and all that happened to it. What you can
   decide is at its foot: accept or turn down, approve or send back, answer, pause, give up.
-  Its title and text can be changed until you approve it; after that you can add notes, which
-  whoever works on it next reads.
+  Its title and text can be changed while it waits for your word: as a proposal, and again
+  once its behaviour tests are ready. A note can be added until it ends, and whoever works on
+  it next reads it.
 - *An epic* opens the same way, and there you can change its name and description and trust
   it. Once closed it no longer changes; until its documentation and its lessons are written
   it stays on the board and says so.

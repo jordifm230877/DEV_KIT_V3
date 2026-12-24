@@ -132,7 +132,10 @@ const STANDING = {
     linked(project, capital(note.replace("the user's", "your")) || KINDS.queued),
   done: () => "",
 };
-const standing = (at) => (STANDING[at.ticket.kind]?.(at, at.ticket) ?? KINDS[at.ticket.kind]);
+function standing(at) {
+  const { kind, worker } = at.ticket, is = STANDING[kind]?.(at, at.ticket) ?? KINDS[kind];
+  return worker && kind !== "working" ? [is, ", ", STANDING.working(at, at.ticket)] : is;
+}
 
 // The steps it goes through, with the two ends that are no step.
 function stations({ step, steps, behaviour }) {

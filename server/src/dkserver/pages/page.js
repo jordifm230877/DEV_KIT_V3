@@ -195,7 +195,8 @@ drawnBy(() => {
   const next = find(now.focus);
   if (next) reveal(next);
   else if (document.activeElement === document.body) { // it went with what moved, or is gone
-    (held.isConnected ? held : find(key))?.focus({ preventScroll: true });
+    const left = held.isConnected ? held : find(key) || (paper.open && titled());
+    if (left) left.focus({ preventScroll: true });
   }
   now.focus = "";
 });

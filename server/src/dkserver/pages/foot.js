@@ -1,7 +1,7 @@
 // The foot of a ticket's paper: what the reader can decide about it now, as the commands of
 // those names would, and what came of the last decision.
 import { h } from "./draw.js";
-import { drop, form, formsOf, place, unsaved, wentOn, written } from "./forms.js";
+import { drop, form, formsOf, isBegun, place, unsaved, wentOn, written } from "./forms.js";
 import { linked } from "./paper.js";
 import { order, server } from "./server.js";
 import { changed, now, teller } from "./state.js";
@@ -30,7 +30,7 @@ const CHOICES = {
     behaviour && { name: "accept-untested", words: "Accept without behaviour tests",
       order: { do: "approve", tests: false } },
     { name: "turn-down", words: "Turn down", order: { do: "reject" }, last: true, needed: true,
-      asks: "Why not? The agents will not propose it again." }],
+      asks: "Why not?" }],
   yours: (ticket) => {
     const left = areLeft(ticket);
     return [
@@ -66,10 +66,17 @@ function finishFirst(at, { last }) {
   throw new Error(unsaved(half));
 }
 
-// A proposal goes in an epic before it is accepted: the one it is in, or the one picked here.
+// A proposal goes in an epic before it is accepted: the one it is in, or the one picked here
+// while there is one of that name.
 const filed = new Map(); // by the key of its ticket: the epic picked, and whether it is a new one
-function epicOf({ key, ticket }) {
-  const { name, fresh } = filed.get(key) || { name: ticket.epic };
+const openOf = ({ epics }) => epics.filter((epic) => !epic.closed).map(({ name }) => name);
+function pickedOf({ key, project, ticket }) {
+  const picked = filed.get(key);
+  const stands = picked && (picked.fresh || openOf(project).includes(picked.name));
+  return stands ? picked : { name: ticket.epic };
+}
+function epicOf(at) {
+  const { name, fresh } = pickedOf(at);
   return fresh ? name.trim() : name;
 }
 
@@ -83,7 +90,7 @@ async function decide(at, choice, note = "") {
     await order(project.id, { do: "move", ticket: ticket.id, epic });
   }
   const words = await order(project.id, { ...choice.order, ticket: ticket.id, note });
-  tell({ words }, { sure: "", focus: "told" });
+  tell({ words, after: at.fresh().history.length }, { sure: "", focus: "told" });
   drop(formsOf(key).filter((one) => !one.endsWith("/note")));
   filed.delete(key);
 }
@@ -116,8 +123,8 @@ async function press(at, choice) {
 }
 
 function chooser(at) {
-  const { key, ticket, project } = at, mine = filed.get(key) || { name: ticket.epic };
-  const pick = (name, fresh = false) => {
+  const { key, ticket, project } = at, mine = pickedOf(at);
+  const pick = (name, fresh) => {
     filed.set(key, { name, fresh });
     now.told = null;
     changed();
@@ -126,8 +133,7 @@ function chooser(at) {
     if (target.value === "new") now.focus = `${key}/epic/new`;
     pick(target.value === "new" ? "" : target.value.slice(1), target.value === "new");
   };
-  const open = project.epics.filter((epic) => !epic.closed).map(({ name }) => name);
-  const names = [...new Set([ticket.epic, ...open])].filter(Boolean);
+  const names = [...new Set([ticket.epic, ...openOf(project)])].filter(Boolean);
   return [
     h("label", { class: "chooser" }, "Epic", h("select", { "data-key": `${key}/epic`,
       value: mine.fresh ? "new" : `=${mine.name}`, onchange: chosen },
@@ -159,8 +165,22 @@ function side(at, some) {
       onclick: quits }, "Cancel")];
 }
 
-const says = () => now.told && h("p", { "class": now.told.wrong ? "error" : "told", role: "status",
-  tabindex: -1, "data-key": "told" }, now.told.words);
+// What came of the last decision, until something else happens to the ticket.
+function says({ ticket }) {
+  const { wrong, after, words } = now.told || {};
+  return words && (wrong || after === ticket.history.length) && h("p", {
+    "class": wrong ? "error" : "told", role: "status", tabindex: -1, "data-key": "told" }, words);
+}
+
+// What was half written for a decision that somebody took first: the reader may want the words.
+function late(at, choices) {
+  const asked = choices.map((choice) => keyOf(at, choice));
+  const left = formsOf(at.key).filter((key) =>
+    key.includes("/decide/") && !asked.includes(key) && isBegun(key));
+  return left.length > 0 && [
+    h("p", { class: "none" }, "This was decided meanwhile. What you wrote is still here:"),
+    left.map(place)];
+}
 
 export const footOf = (...inside) =>
   h("div", { "class": "foot", "aria-busy": server.busy && "true" }, inside);
@@ -168,20 +188,20 @@ export const footOf = (...inside) =>
 // What stopped the ticket, and at once the box to answer in.
 function answering(at, answer, quiet) {
   const { title, words } = stopOf(at.ticket);
-  return footOf(h("p", null, h("b", { class: "call" }, title)),
+  return [h("p", null, h("b", { class: "call" }, title)),
     h("p", { class: "stop" }, linked(at.project, words)),
     h("div", { class: "answer" }, form(keyOf(at, answer), { ...asking(at, answer), quits: "" }),
-      h("div", { class: "quits" }, says(), side(at, quiet))));
+      h("div", { class: "quits" }, says(at), side(at, quiet)))];
 }
 
 export function foot(at) {
   const choices = choicesOf(at.ticket), usual = choices.filter(({ quiet }) => !quiet);
   const quiet = choices.filter((choice) => choice.quiet);
-  const answer = usual.find((choice) => choice.main && choice.asks);
-  if (answer) return answering(at, answer, quiet);
+  const answer = usual.find((choice) => choice.main && choice.asks), unsent = late(at, choices);
+  if (answer) return footOf(answering(at, answer, quiet), unsent);
   const writing = usual.map((choice) => place(keyOf(at, choice))).find(Boolean);
-  const proposal = at.ticket.kind === "proposed";
-  return (choices.length > 0 || now.told) && footOf(
-    h("div", { class: "acts" }, writing || [proposal && chooser(at), side(at, usual)], says(),
+  const proposal = at.ticket.kind === "proposed", said = says(at);
+  return (choices.length > 0 || said || unsent) && footOf(unsent,
+    h("div", { class: "acts" }, writing || [proposal && chooser(at), side(at, usual)], said,
       h("div", { class: "quits" }, side(at, quiet))));
 }
