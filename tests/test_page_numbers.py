@@ -107,9 +107,10 @@ def test_a_period_before_is_read_by_pointing_at_it(page: Tab) -> None:
 
     page.mouse("mouseMoved", *page.middle(f"{slots}.children[{LAST - 1}]"))
     page.see("Yesterday 2 500 5")
+    ink = page.eval("getComputedStyle(document.querySelector('.numbers h2')).color")
     for row in (0, 1):
         first, *_, yesterday, today = bars(page, COLOUR, row)
-        assert first == today != yesterday, "the bar that is read stands out"
+        assert first == today != yesterday == ink, "the bar that is read stands out"
     page.mouse("mouseMoved", *page.middle(f"{slots}.children[0]"))
     page.see("4 1k 10")
     page.mouse("mouseMoved", 5, 5)

@@ -42,6 +42,10 @@ def test_every_project_tells_its_lessons_and_how_many_there_are(page: Tab) -> No
         " Change Remove",
         "Coder Keep the first scan of a page. #3 1 Dec 1 ticket Change Remove",
     ]
+    sides = """[...document.querySelector('.lessons').rows].slice(0, 2).map((row) =>
+      [...row.cells].map((one) => getComputedStyle(one).textAlign === 'right'))"""
+    heads, cells = page.eval(sides)
+    assert heads == cells, "each heading stands over what it names"
 
 
 def test_the_lessons_of_the_projects_picked_and_of_one(page: Tab) -> None:
