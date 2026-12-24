@@ -11,25 +11,27 @@ import { changed, now, teller } from "./state.js";
 import { STATES, STEPS, column, over, progress, stateOf, writing } from "./steps.js";
 import { capital, listed } from "./words.js";
 
+// Whoever is still in its paper then goes on in the one under its new name or, when nothing is left
+// of it, in its project.
+async function describe(project, epic, name, spec) {
+  const where = location.hash, left = epic.tickets.length > 0 || spec.trim();
+  const fresh = answered(`p/${project.id}/epic/${encodeURIComponent(epic.name)}`).data;
+  still(epic, fresh, "name", "description");
+  const next = left ? to.epic(project.id, name.trim().replace(/\s+/g, " "))
+    : to.project(project.id);
+  await order(project.id, { do: "describe", epic: epic.name, name, spec },
+    () => location.hash === where && location.replace(next));
+}
+
 function aboutPart(project, epic, key) {
   const form = place(key);
-  const bare = !epic.tickets.length;
-  const fresh = () => answered(`p/${project.id}/epic/${encodeURIComponent(epic.name)}`).data;
-  const save = async (name, spec) => {
-    const where = location.hash;
-    still(epic, fresh(), "name", "description");
-    const said = { do: "describe", epic: epic.name, name, spec };
-    const next = bare && !spec.trim() ? to.project(project.id)
-      : to.epic(project.id, name.trim().replace(/\s+/g, " "));
-    await order(project.id, said, () => location.hash === where && location.replace(next));
-  };
   const how = () => ({
     fields: [{ label: "Name", value: epic.name, rows: 1 },
       { label: "Description", value: epic.description, rows: 8,
-        note: bare && "Left empty, the epic goes: it has no tickets." }],
+        note: !epic.tickets.length && "Left empty, the epic goes: it has no tickets." }],
     words: "Save",
     unsaved: "The name and description have changes you have not saved.",
-    save,
+    save: (name, spec) => describe(project, epic, name, spec),
   });
   const act = !epic.closed && !form && opener("Edit", key, how, "the name and description");
   const says = epic.description ? prose(project, epic.description)
