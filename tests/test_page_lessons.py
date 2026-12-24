@@ -63,6 +63,8 @@ def test_a_lesson_leads_to_the_tickets_it_came_from(page: Tab) -> None:
     page.go("#/p/1/lessons").see("Sort the berths")
 
     page.click("#12")
+    page.see("There is no p/1/ticket/12.")
+    page.again()
 
     page.see("There is no p/1/ticket/12.")
     page.press("Escape")

@@ -363,7 +363,8 @@ def test_an_address_that_leads_nowhere_says_so(tab: Tab, site_of: Site) -> None:
 
     tab.go("#/p/9").see("There is no such project")
     tab.go("#/p/%E0%A4%A/ticket").see("There is no such project")
-    tab.go("#/nowhere").see("Second boat on one booking")
+    for nothing in ("#/nowhere", "#/p", "#/p/"):
+        tab.go(nothing).see("Second boat on one booking", "field-notes")
 
 
 @pytest.mark.parametrize("width", [390, 720, 1024, 1440, 3072])

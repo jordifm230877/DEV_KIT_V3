@@ -34,7 +34,7 @@ export function decoded(text) {
 // a `paper`, "ticket" or "epic", with which.
 export function named(hash) {
   const [, first, ...parts] = hash.split("/");
-  const inside = first === "p" && parts.length > 0;
+  const inside = first === "p";
   const [project, what, ...rest] = inside ? parts.map(decoded) : ["", first];
   const about = { project, page: "board", of: rest.join("/"), paper: "" };
   if (inside && PAPERS.includes(what)) return { ...about, paper: what };
