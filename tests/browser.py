@@ -247,6 +247,10 @@ class Tab:
         pressed = {} if kind == "mouseMoved" else {"button": "left", "clickCount": 1}
         self._ask("Input.dispatchMouseEvent", type=kind, x=x, y=y, **pressed)
 
+    def touch(self, kind: str, *at: float) -> None:
+        points = [dict(zip("xy", at, strict=True))] if at else []
+        self._ask("Input.dispatchTouchEvent", type=kind, touchPoints=points)
+
     def box(self, label: str) -> str:
         """The box under a label, as an expression."""
         words = json.dumps(label)

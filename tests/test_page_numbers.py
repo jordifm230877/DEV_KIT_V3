@@ -30,6 +30,16 @@ def line(tab: Tab, n: int = 0) -> str:
     return str(tab.eval(f"{lines}[{n}].innerText.replace(/\\s+/g, ' ').trim()"))
 
 
+def bars(tab: Tab, says: str, row: int = 0) -> list[object]:
+    """Something of each period that a row of bars of the days has, None where it has no bar."""
+    slots = f"document.querySelectorAll('.numbers tbody tr:first-child .strip')[{row}].children"
+    return list(tab.eval(f"[...{slots}].map((slot) => slot.firstChild && {says})"))
+
+
+HEIGHT = "Math.round(100 * slot.firstChild.getClientRects()[0].height / slot.clientHeight)"
+COLOUR = "getComputedStyle(slot.firstChild).backgroundColor"
+
+
 def test_the_numbers_of_all_projects_are_added_up(page: Tab) -> None:
     page.go().see("Merged and spent", "PRs merged", "Tokens in", "Tokens out")
 
@@ -68,6 +78,28 @@ def test_they_follow_the_projects_that_are_shown(page: Tab) -> None:
     page.see("Documentation", "Today 1 500k 1k")
 
 
+def test_each_row_of_bars_draws_its_own_figures_to_its_own_scale(page: Tab, site_of: Site) -> None:
+    days = [[ago(5), 4, 1_000, 10], [ago(3), 1, 0, 0], [ago(0), 2, 1_500_000, 6_000]]
+    site_of.data["numbers"] = {"projects": {"1": days}}
+
+    page.go("#/p/1").see("Today 2 1.5M 6k")
+
+    assert bars(page, HEIGHT) == [100, None, 25, None, None, 50]
+    least, *_, most = bars(page, HEIGHT, row=1)
+    assert most == 100 and least, "a little is seen beside a lot"
+
+
+def test_as_many_periods_are_drawn_as_the_window_has_room_for(page: Tab, site_of: Site) -> None:
+    site_of.data["numbers"] = {"projects": {"1": [[ago(40), 1, 1, 1]]}}
+    page.go("#/p/1").see("Merged and spent")
+    wide = len(bars(page, HEIGHT))
+
+    page.resize(390, 844)
+    page.again()
+
+    assert (wide, len(bars(page, HEIGHT))) == (14, 9)
+
+
 def test_a_period_before_is_read_by_pointing_at_it(page: Tab) -> None:
     page.go("#/p/1").see("Today 3 1.5M 6k")
     slots = "document.querySelectorAll('.numbers tbody tr')[0].querySelectorAll('.strip')[0]"
@@ -75,6 +107,9 @@ def test_a_period_before_is_read_by_pointing_at_it(page: Tab) -> None:
 
     page.mouse("mouseMoved", *page.middle(f"{slots}.children[{LAST - 1}]"))
     page.see("Yesterday 2 500 5")
+    for row in (0, 1):
+        first, *_, yesterday, today = bars(page, COLOUR, row)
+        assert first == today != yesterday, "the bar that is read stands out"
     page.mouse("mouseMoved", *page.middle(f"{slots}.children[0]"))
     page.see("4 1k 10")
     page.mouse("mouseMoved", 5, 5)
@@ -82,21 +117,47 @@ def test_a_period_before_is_read_by_pointing_at_it(page: Tab) -> None:
     page.see("Today 3 1.5M 6k")
 
 
+def test_a_period_before_is_read_with_a_finger(page: Tab) -> None:
+    page.go("#/p/1").see("Today 3 1.5M 6k")
+    x, y = page.middle("document.querySelector('.numbers .strip')")
+
+    page.touch("touchStart", x, y)
+    page.touch("touchMove", x - 200, y)
+    page.see("4 1k 10")
+    page.touch("touchMove", x + 200, y)
+    page.see("Today 3 1.5M 6k")
+    page.touch("touchMove", x - 200, y)
+    page.touch("touchEnd")
+
+    page.see("4 1k 10")
+
+
 def test_a_period_before_is_read_with_the_keyboard(page: Tab) -> None:
     page.go("#/p/1").see("Today 3 1.5M 6k")
     slider = "document.querySelector('.numbers [role=slider]')"
     page.eval(f"{slider}.focus()")
+    week = line(page, 1)
+
+    def said(*parts: str) -> list[str]:
+        return [page.eval(f"{slider}.getAttribute('aria-value{part}')") for part in parts]
 
     page.press("ArrowLeft")
     page.see("Yesterday 2 500 5")
-    assert page.eval(f"{slider}.getAttribute('aria-valuetext')") == (
-        "Yesterday: 2 merged, 500 tokens in, 5 out"
-    )
+    assert said("text") == ["Yesterday: 2 merged, 500 tokens in, 5 out"]
+    assert said("min", "now", "max") == [f"-{LAST}", "-1", "0"]
+    assert line(page, 1) == week, "only the line one is in moves"
     page.press("Home")
     page.see("4 1k 10")
     page.press("ArrowLeft")
     page.see("4 1k 10")
+    page.press("ArrowRight")
+    page.wait(f"{slider}.ariaValueNow === '-{LAST - 1}'", "the day after")
     page.press("End")
+    page.see("Today 3 1.5M 6k")
+
+    page.press("ArrowLeft")
+    page.see("Yesterday 2 500 5")
+    page.eval(f"{slider}.blur()")
 
     page.see("Today 3 1.5M 6k")
 

@@ -8,7 +8,7 @@ import { changed, now } from "./state.js";
 import { small } from "./team.js";
 import { capital, short } from "./words.js";
 
-export const NUMBERS = `numbers/${Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"}`;
+export const NUMBERS = `numbers/${Intl.DateTimeFormat().resolvedOptions().timeZone}`;
 
 function read(unit, back) {
   if ((now.period?.unit === unit ? now.period.back : 0) === back) return;
@@ -18,7 +18,7 @@ function read(unit, back) {
 
 // A row of bars, one for each period and the last for this one. Its scale is its own.
 function strip(unit, all, of, chosen, acts) {
-  const most = Math.max(...all.map(({ sums }) => sums[of]), 1);
+  const most = Math.max(...all.map(({ sums }) => sums[of]));
   return h("span", { class: "strip", ...acts }, all.map(({ back, sums }) =>
     h("i", { class: back === chosen && "read" }, sums[of] > 0
       && h("b", { style: `height: ${Math.max(8, 100 * sums[of] / most)}%` }))));
@@ -55,7 +55,7 @@ function line(unit, days) {
     "aria-label": `Merged and spent, by ${unit}`, "aria-valuemin": -all[0].back, "aria-valuemax": 0,
     "aria-valuenow": -chosen, "aria-valuetext": says, onkeydown: keys(unit, all, chosen),
     onblur: () => read(unit, 0) };
-  return h("tr", { class: chosen > 0 && "before" }, h("th", { scope: "row" }, name),
+  return h("tr", null, h("th", { scope: "row" }, name),
     h("td", null, strip(unit, all, 0, chosen, slides)), h("td", { class: "figure" }, merged),
     h("td", { "aria-hidden": "true" }, strip(unit, all, 1, chosen, over)),
     h("td", { class: "figure" }, short(sent)), h("td", { class: "figure" }, short(written)));
