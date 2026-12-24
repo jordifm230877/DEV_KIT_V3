@@ -220,6 +220,17 @@ def test_the_route_tells_apart_what_is_done_where_it_is_and_what_is_to_come(
     assert code not in (specify, approve, to_come[0]), "at work, and nobody waits for the reader"
 
 
+def test_a_ticket_without_behaviour_tests_goes_through_no_step_for_them(
+    paper: Tab, site_of: Site
+) -> None:
+    site_of.data["p/1/ticket/252"]["behaviour"] = False
+
+    paper.go("#/p/1/ticket/252").see("What was asked")
+
+    route = "[...document.querySelectorAll('.route li')].map((one) => one.innerText)"
+    assert paper.eval(route) == ["Code", "Check", "Verify", "Merge", "Done"]
+
+
 def test_a_description_is_drawn_with_its_headings_and_its_lists(paper: Tab, site_of: Site) -> None:
     text = "- Soon.\nWanted:\nTwo boats.\n- One bill.\n* One berth.\n\nOut of scope:\n1) Discounts."
     site_of.data["p/1/ticket/255"]["spec"] = text
