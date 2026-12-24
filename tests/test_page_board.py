@@ -52,6 +52,24 @@ def test_every_ticket_stands_in_its_epic_under_its_state(board: Tab) -> None:
     assert at(board, "Tide tables") == ["Tides", "Verify", "Tide tables offline heron"]
 
 
+@pytest.mark.parametrize(
+    ("more", "told"),
+    [({}, False), ({"loose": [ticket(9, "Audit: tests", "audit")]}, True), ({"ended": 1}, True)],
+    ids=["nothing", "one there", "one done"],
+)
+def test_what_is_in_no_epic_has_its_row_while_there_is_any(
+    board: Tab, site_of: Site, more: dict[str, Any], told: bool
+) -> None:
+    harbor = project("1", "harbor-bookings", epic("Prices", SECOND), **more)
+    site_of.data["projects"] = {"projects": [harbor]}
+
+    board.look()
+    board.see("Prices 0 of 1")
+
+    assert ("In no epic" in board.text) is told
+    assert "closed epic" not in board.text
+
+
 def test_the_board_leaves_empty_what_it_has_nothing_to_say_of(board: Tab, site_of: Site) -> None:
     site_of.data["projects"]["projects"].append(project("3", "tide-tables", epic("Later")))
     board.look()
