@@ -159,8 +159,8 @@ class Director:
             step = _at(position.step)
             outcome, agent = self._perform(step, ticket, position, agent), None
             now = self.tickets.get(ticket.id)
-            if self.stop.is_set() or now.step == CANCELLED:
-                return  # work cut short or no longer wanted is thrown away, not judged
+            if self.stop.is_set() or now.step != step.name:
+                return  # cut short, given up or sent back meanwhile: thrown away, not judged
             position = advance(of(step.name), position, outcome, self.config.max_attempts)
             position = self._settle(step, ticket.id, position, outcome, now.stopped)
             if isinstance(outcome, Waiting) or now.stopped:
@@ -230,6 +230,7 @@ class Director:
             self.config, self.tickets, self.workspace, self.stop, self.closed, self._merging
         )
         own = {"checks": work.check, "suite": work.suite, "merge": work.merge, "store": work.keep}
+        ticket = replace(self.tickets.get(ticket.id), step=step.name)
         if step.kind in own:  # the program's own work, for which no agent is taken
             return own[step.kind](ticket, logs)
         return self._assign(step, ticket, position, agent)
@@ -238,7 +239,6 @@ class Director:
         self, step: Step, ticket: Ticket, position: Position, agent: Agent | None
     ) -> Outcome:
         """Have the step done by an agent of its role, or by the user."""
-        ticket = self.tickets.get(ticket.id)
         if step.behaviour and not ticket.behaviour:
             return Skipped()
         if position.note == CHANGED:

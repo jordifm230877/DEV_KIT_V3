@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import sys
+from textwrap import indent
+
 import pytest
-from conftest import Project
+from conftest import GIT, Project
+
+from dk.agents import WHO
 
 FEATURE = "Feature: Greeting\\n  Scenario: Polite\\n    Then it says hello\\n"
 TESTER = (
@@ -226,6 +231,56 @@ def test_a_ticket_that_is_still_being_worked_on_cannot_be_sent_back(project: Pro
     assert "#1 is not stopped" in project.refused("reject", "1", "--note", "no")
 
 
+def the_user(project: Project, *commands: list[str]) -> str:
+    """Python of an agent, or of a check, during whose work the user gives these commands."""
+    base = [sys.executable, "-m", "dk", "--project", str(project.root)]
+    given = [[*base, *command] for command in commands]
+    return (
+        f"import os, subprocess\nos.environ.pop({WHO!r}, None)\n"
+        f"for one in {given}: subprocess.run(one, check=True, stdout=sys.stderr)\n"
+    )
+
+
+SENDS_BACK = (["pause", "1"], ["reject", "1", "--note", "it should say good morning"])
+
+
+def test_work_whose_behaviour_tests_are_sent_back_meanwhile_is_not_merged(project: Project) -> None:
+    """The end of the coder's job took the ticket on from where the user had just moved it."""
+    project.configure(coder=the_user(project, *SENDS_BACK) + HELLO, tester=TESTER)
+    project.dk("add", "Greet", "--spec", "Say hello.")
+    project.dk("run")
+    project.dk("approve", "1")
+
+    project.dk("run")
+
+    shown = project.dk("show", "1")
+    assert "#1 stopped at approve" in shown and "Then it says good morning" in shown
+    assert project.merged("greeting.txt") is None
+
+
+def test_a_ticket_sent_back_while_its_merge_is_checked_is_not_merged(project: Project) -> None:
+    """Its merge is checked, as the project gained something else since it was begun."""
+    root = str(project.root)
+    commits = "import subprocess\n" + "".join(
+        f"subprocess.run({[*GIT, '-C', root, *what]}, check=True, stdout=sys.stderr)\n"
+        for what in (["add", "other.txt"], ["commit", "-qm", "meanwhile"])
+    )
+    coder = f"pathlib.Path({root!r}, 'other.txt').write_text('x')\n{commits}{HELLO}"
+    check = "if pathlib.Path('other.txt').exists():\n" + indent(
+        the_user(project, *SENDS_BACK), "    "
+    )
+    project.configure(coder=coder, tester=TESTER, check=check)
+    project.dk("add", "Greet", "--spec", "Say hello.")
+    project.dk("run")
+    project.dk("approve", "1")
+
+    project.dk("run")
+
+    shown = project.dk("show", "1")
+    assert "#1 stopped at approve" in shown and "Then it says good morning" in shown
+    assert project.merged("greeting.txt") is None
+
+
 def told_the_tester(project: Project) -> str:
     """What the test-writer of a first ticket was told; it writes one scenario."""
     tester = "pathlib.Path(sys.argv[0]).with_name('brief.txt').write_text(prompt)\n" + TESTER
@@ -394,6 +449,30 @@ def test_approved_behaviour_tests_are_not_dropped_by_sending_the_ticket_on(
     refused = project.refused("retry", "1", "--no-behaviour-tests")
 
     assert "#1 is past its behaviour tests" in refused and "dk reject 1" in refused
+
+
+def test_a_ticket_is_sent_on_without_behaviour_tests_only_once_nobody_writes_them(
+    project: Project,
+) -> None:
+    """Allowed meanwhile, those being written were kept read-only and merged: nobody was asked."""
+    without = ("retry", "1", "--no-behaviour-tests")
+    command = [sys.executable, "-m", "dk", "--project", str(project.root), *without]
+    meanwhile = (
+        f"said = subprocess.run({command}, capture_output=True, text=True).stdout\n"
+        "pathlib.Path(sys.argv[0]).with_name('said.txt').write_text(said)\n"
+    )
+    tester = the_user(project, ["pause", "1"]) + meanwhile + TESTER
+    project.configure(coder=HELLO, tester=tester)
+    project.dk("add", "Greet", "--spec", "Say hello.")
+
+    project.dk("run")
+    said = (project.root.parent / "tools" / "said.txt").read_text()
+    project.dk(*without)
+    project.dk("run")
+
+    assert "#1: tester-1 is at work on its behaviour tests" in said
+    assert "#1 done" in project.dk("status") and project.merged("greeting.txt") == "hello\n"
+    assert project.merged("features/greet.feature") is None
 
 
 IN_TURN = (

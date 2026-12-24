@@ -59,6 +59,10 @@ def _untested(tickets: Tickets, ticket: Ticket, drafts: Workspace) -> None:
             f"#{ticket.id} is past its behaviour tests; "
             f'approved ones change only with: dk reject {ticket.id} --note "..."'
         )
+    if ticket.worker:  # what they still write would be kept read-only, approved by nobody
+        raise LookupError(
+            f"#{ticket.id}: {ticket.worker} is at work on its behaviour tests; ask again after that"
+        )
     drafts.forget(ticket.id, behaviour.TESTS)
     tickets.untested(ticket.id)
     tickets.protect(ticket.id, {}, {})

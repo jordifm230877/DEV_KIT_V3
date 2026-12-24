@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -346,6 +347,42 @@ def test_a_pull_request_that_cannot_be_merged_stops_its_ticket_with_what_github_
 
     assert "#1 stopped at merge" in project.dk("status")
     assert "squash only" in project.dk("show", "1")
+
+
+def test_a_ticket_given_up_while_it_waits_its_turn_to_merge_is_not_merged(
+    project: Project, github: GitHub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Merges take turns, and the checks of the one before may take an hour."""
+    gives_up = [sys.executable, "-m", "dk", "--project", str(project.root), "cancel", "2"]
+    kept = str(project.root.parent / "bin" / "pulls.json")
+    check = (
+        "import pathlib, subprocess, time\n"
+        "if pathlib.Path('1.txt').exists() and pathlib.Path('gained.txt').exists():\n"
+        "    time.sleep(1)  # the other one is looked at meanwhile, and waits\n"
+        f"    kept = pathlib.Path({kept!r})\n"
+        '    passed = \'"COMPLETED", "conclusion": "SUCCESS"\'\n'
+        '    pending = \'"IN_PROGRESS", "conclusion": ""\'\n'
+        "    kept.write_text(kept.read_text().replace(pending, passed))\n"
+        f"    subprocess.run({gives_up}, check=True)"
+    )
+    (project.root.parent / "tools" / "check.py").write_text(check)
+    numbered = "pathlib.Path(prompt.split('Ticket #')[1][0] + '.txt').write_text('x')"
+    coder(project, f"{numbered}\nprint('RESULT: done')")
+    project.dk("add", "First", "--spec", "x")
+    project.dk("add", "Second", "--spec", "y")
+    project.dk("run")
+    (project.root / "gained.txt").write_text("x")
+    project.git("add", "gained.txt")
+    project.git("commit", "-qm", "meanwhile")
+    project.git("push", "-q", "origin", "main")
+    github.says("ticket/1", mergeStateStatus="BEHIND")
+    github.checks("ticket/2", build="PENDING")
+
+    monkeypatch.setattr("dk.unaided._LOOK", 0.1)
+    project.dk("run")
+
+    assert "#2 cancelled" in project.dk("status")
+    assert "2.txt" not in github.has("ls-tree", "--name-only", "main")
 
 
 def test_a_night_shift_stays_until_its_pull_request_is_merged(

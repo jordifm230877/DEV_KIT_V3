@@ -341,8 +341,8 @@ What the product does now, by subject. How each decision was reached is in Git.
 - Accepting a proposal with `--no-behaviour-tests` records that before the ticket starts,
   since a run going on takes it up at once.
 - A ticket stopped before its behaviour tests are approved can be sent on without them
-  (`dk retry N --no-behaviour-tests`): what its test-writer wrote leaves the copy. Once
-  tests are approved this is refused.
+  (`dk retry N --no-behaviour-tests`): what its test-writer wrote leaves the copy. It is
+  refused once tests are approved, and while they are being written.
 - A test-writer that writes no scenarios sends the ticket on as one that takes none: it is
   told to write none when no user would see the change.
 - The test-writer puts scenarios where the project's `AGENTS.md` says, else under
@@ -375,7 +375,8 @@ What the product does now, by subject. How each decision was reached is in Git.
     says which scenarios are the user's, to be kept, and which they took out and why, so that
     no agent writes them again.
 - `dk reject` also works after approval: wrong tests go back to the test-writer and are
-  approved again. Once a ticket is merged, a later ticket's test-writer may change or remove
+  approved again. Of a paused ticket somebody is still at work on, or whose merge is being
+  checked, that work is then thrown away, not merged. Once a ticket is merged, a later ticket's test-writer may change or remove
   its tests, approved again as that ticket's own.
 - `dk trust "EPIC"` lets the behaviour tests of that epic go on to the coder once a verifier
   has approved them; `--withdraw` ends it, and `dk trust` alone lists trusted epics. Only the

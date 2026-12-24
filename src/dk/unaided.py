@@ -15,17 +15,7 @@ from pathlib import Path
 from dk import briefs, checks, config, pulls, quality
 from dk.config import Config, ConfigError
 from dk.learning import Learning
-from dk.process import (
-    CANCELLED,
-    PROCESS,
-    PULL,
-    Failed,
-    Outcome,
-    Passed,
-    Stopped,
-    Waiting,
-    start,
-)
+from dk.process import PROCESS, PULL, Failed, Outcome, Passed, Stopped, Waiting, start
 from dk.tickets import Ticket, Tickets
 from dk.workspace import Workspace
 
@@ -78,7 +68,7 @@ class Unaided:
         finally:
             if not failure:
                 self.workspace.discard(ticket.id)
-        if self.stop.is_set() or self.tickets.get(ticket.id).step == CANCELLED:
+        if self.stop.is_set() or self._elsewhere(ticket):
             return Waiting("cut short or given up")  # its result is not judged
         if not failure:
             self.closed(ticket.epic)
@@ -123,7 +113,13 @@ class Unaided:
         """Bring in what was merged meanwhile, check the two together, then merge; one
         ticket at a time."""
         with self.merging:
-            return self._merged(ticket, logs)
+            return self._elsewhere(ticket) or self._merged(ticket, logs)
+
+    def _elsewhere(self, ticket: Ticket) -> Outcome | None:
+        """Whether the user moved the ticket while its step waited its turn or went on: they
+        gave it up, or sent its behaviour tests back. Its work then joins nothing."""
+        still = self.tickets.get(ticket.id).step == ticket.step
+        return None if still else Waiting("moved by the user meanwhile")
 
     def _merged(self, ticket: Ticket, logs: Path) -> Outcome:
         if self.config.merge != config.PULL:
@@ -136,8 +132,8 @@ class Unaided:
 
     def _fresh(self, ticket: Ticket, logs: Path) -> Outcome | None:
         """Have the ticket's copy gain what the main branch has, and check the two together.
-        Returns None, or why the work cannot join the project: also when it was given up by
-        the time they ended, as such checks take minutes."""
+        Returns None, or why the work cannot join the project: also when the user moved the
+        ticket by the time they ended, as such checks take minutes."""
         try:
             self.workspace.bring()
         except RuntimeError as error:
@@ -146,9 +142,7 @@ class Unaided:
         if clashes:
             return Failed(briefs.clash(clashes))
         together = self.check(ticket, logs / "together") if checks.concern(came) else Passed()
-        if self.tickets.get(ticket.id).step == CANCELLED:
-            return Waiting("given up")
-        return None if isinstance(together, Passed) else together
+        return self._elsewhere(ticket) or (None if isinstance(together, Passed) else together)
 
     def _joined(self, ticket: Ticket, trouble: str | None) -> Outcome:
         if trouble:
