@@ -146,7 +146,7 @@ class Jobs:
         trouble = self._work(agent, brief, ticket, documents.FOLDERS + documents.ALSO)
         if not trouble and not self._saved(ticket):
             seen = self.workspace.base(ticket.id)  # the night shift asks again only past it
-            self.tickets.record(ticket.id, f"{agent.name} {documents.UP_TO_DATE} {seen}")
+            self.tickets.record(ticket.id, f"{agent.name} {documents.UP_TO_DATE} at {seen}")
         return trouble or Passed()
 
     def correct(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:

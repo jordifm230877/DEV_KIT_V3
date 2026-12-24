@@ -16,8 +16,8 @@ what changed:
   files or words.
 - Mend every link to a file you moved or removed.
 - Propose as said below."""
-# What a run that changed nothing leaves in its history, before the commit it looked at.
-UP_TO_DATE = "found the documentation up to date at"
+# What a run that changed nothing leaves in its history; since 9 December, "at" which commit.
+UP_TO_DATE = "found the documentation up to date"
 FOLDERS = ("docs/technical", "docs/howto")  # what a documenter writes
 ALSO = ("README.md", "AGENTS.md")  # what it may correct besides: nothing else is kept
 # A verifier sent work back for guides that described the product as it was before the ticket.

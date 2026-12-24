@@ -12,11 +12,12 @@ from conftest import Project, Site, on_a_server
 from test_behaviour_tests import HELLO
 from test_page import refused
 
-from dk import central, documents, epics, lessons, triage
+from dk import central, epics, lessons, triage
 from dk.tickets import Tickets
 
 pytestmark = on_a_server
 MADRID = "Europe/Madrid"
+BEFORE = "documenter-1 found the documentation up to date"
 
 
 def happened(project: Project, ticket: int, *lines: tuple[str, str]) -> None:
@@ -83,12 +84,14 @@ def test_work_that_merges_nothing_is_not_counted(project: Project, site: Site) -
     finished(project, "Close Work", epics.whole_suite("Work"), day)
     finished(project, "Lessons of Work", lessons.wanted("Work", [1, 2]), day)
     finished(project, "Report on abcdef0", triage.wanted("abcdef0", "2 failed"), day)
-    seen = ("2026-12-10 10:00:00", f"documenter-1 {documents.UP_TO_DATE} abcdef0")
-    finished(project, "Documentation", "Nothing had changed.", day, seen, (day[0], "merged"))
+    # As `dk` has said it since 9 December, and as it did before
+    for found in ("documenter-1 found the documentation up to date at abcdef0", BEFORE):
+        nothing = (day[0], found)
+        finished(project, "Documentation", "As it was.", day, nothing, (day[0], "merged"))
     project.dk("add", "Not yet", "--spec", "a")
-    happened(project, 5, day)
+    happened(project, 6, day)
 
-    assert numbers(project, site) == {"2026-12-10": [0, 7500, 150]}
+    assert numbers(project, site) == {"2026-12-10": [0, 9000, 180]}
 
 
 def test_tokens_are_added_up_from_what_each_job_said_it_used(project: Project, site: Site) -> None:

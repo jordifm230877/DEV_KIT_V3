@@ -277,7 +277,7 @@ def _seen(tickets: Tickets) -> str:
     """The commit at which the last documentation run found nothing to change, if it did."""
     runs = [ticket.id for ticket in tickets.all() if ticket.title == documents.TITLE]
     said = " ".join(tickets.history(max(runs))) if runs else ""
-    return said.partition(f"{documents.UP_TO_DATE} ")[2].partition(" ")[0]
+    return said.partition(f"{documents.UP_TO_DATE} at ")[2].partition(" ")[0]
 
 
 def _nightly_documentation(project: Path, tickets: Tickets, workspace: Workspace) -> None:
