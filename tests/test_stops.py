@@ -79,17 +79,32 @@ def test_the_principal_explains_to_the_user_what_it_cannot_answer(
     assert "principal: the colour was never decided; choose one" in shown
 
 
+ANSWERS = ["retry", "1", "--note", "use red"]
+
+
+@pytest.mark.parametrize("reply", ["done: use blue", "question: the colour was never decided"])
 @pytest.mark.parametrize(
-    ("decides", "painted"),
-    [(["cancel", "1"], None), (["retry", "1", "--note", "use red"], "red\n")],
+    ("decides", "left", "painted"),
+    [
+        ([["cancel", "1"]], "#1 cancelled  Paint", None),
+        ([ANSWERS], "#1 done  Paint", "red\n"),
+        ([ANSWERS, ["pause", "1"]], "#1 stopped at code  Paint  paused by the user", None),
+    ],
 )
 def test_what_the_user_decides_while_the_principal_looks_at_a_stop_stands(
-    project: Project, pi: Path, decides: list[str], painted: str | None
+    project: Project,
+    pi: Path,
+    decides: list[list[str]],
+    left: str,
+    painted: str | None,
+    reply: str,
 ) -> None:
     """A ticket given up from the page meanwhile was built and merged with its answer."""
-    command = [sys.executable, "-m", "dk", "--project", str(project.root), *decides]
-    does = f"import os, subprocess\nos.environ.pop({WHO!r})\nsubprocess.run({command}, check=True)"
-    says(pi, f"{does}\nprint('RESULT: done: use blue')")
+    base = [sys.executable, "-m", "dk", "--project", str(project.root)]
+    does = f"import os, subprocess\nos.environ.pop({WHO!r})\n" + "".join(
+        f"subprocess.run({[*base, *one]}, check=True, stdout=sys.stderr)\n" for one in decides
+    )
+    says(pi, f"{does}\nprint('RESULT: {reply}')")
     coder = (
         "said = [one for one in ('blue', 'red') if f'use {one}' in prompt]\n"
         "if not said:\n"
@@ -101,7 +116,7 @@ def test_what_the_user_decides_while_the_principal_looks_at_a_stop_stands(
 
     project.dk("run")
 
-    assert project.merged("colour.txt") == painted
+    assert project.merged("colour.txt") == painted and left in project.dk("status")
     assert "sent on by principal" not in project.dk("show", "1")
 
 
