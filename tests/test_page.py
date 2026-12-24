@@ -128,11 +128,13 @@ def test_the_board_says_every_ticket_the_same_check_is_running_on(
     project.dk("add", "Greet", "--spec", "Say hello.")
     project.dk("add", "Part", "--spec", "Say goodbye.")
     project.dk("add", "Bow", "--spec", "Bow.")
+    project.dk("add", "Wave", "--spec", "Wave.")
     tickets = project.tickets()
     for number, step, who in (
         (1, "check", "check unit"),
         (2, "check", "check unit"),
         (3, "code", "principal-1"),
+        (4, "code", ""),
     ):
         tickets.move(number, step, 0, "", False)
         assert tickets.claim(number)

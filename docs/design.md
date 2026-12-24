@@ -378,8 +378,8 @@ What the product does now, by subject. How each decision was reached is in Git.
     no agent writes them again.
 - `dk reject` also works after approval: wrong tests go back to the test-writer and are
   approved again. Of a paused ticket somebody is still at work on, or whose merge is being
-  checked, that work is then thrown away, not merged. Once a ticket is merged, a later ticket's test-writer may change or remove
-  its tests, approved again as that ticket's own.
+  checked, that work is then thrown away, not merged. Once a ticket is merged, a later
+  ticket's test-writer may change or remove its tests, approved again as that ticket's own.
 - `dk trust "EPIC"` lets the behaviour tests of that epic go on to the coder once a verifier
   has approved them; `--withdraw` ends it, and `dk trust` alone lists trusted epics. Only the
   user gives it, as an agent that could would approve in the user's name; without a
