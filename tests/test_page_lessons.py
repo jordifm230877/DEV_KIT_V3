@@ -72,6 +72,7 @@ def test_the_user_writes_a_lesson(page: Tab, site_of: Site) -> None:
     page.go("#/p/1/lessons").see("Sort the berths")
 
     page.click("Write a lesson")
+    page.see("one line of 40 words at most", "the tickets it came from.")
     page.choose("Who is given it", "The tester")
     page.write("What to do, or not to do", "Name the port in every scenario.")
     page.write("The kind of mistake it prevents", "vague tests")
