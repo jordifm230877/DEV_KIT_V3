@@ -120,6 +120,24 @@ def test_what_the_user_decides_while_the_principal_looks_at_a_stop_stands(
     assert "sent on by principal" not in project.dk("show", "1")
 
 
+def test_a_ticket_goes_on_without_behaviour_tests_while_the_principal_looks_at_its_stop(
+    project: Project, pi: Path
+) -> None:
+    sends_on = [sys.executable, "-m", "dk", "--project", str(project.root)]
+    sends_on += ["retry", "1", "--no-behaviour-tests"]
+    does = f"import os, subprocess\nos.environ.pop({WHO!r})\n"
+    says(pi, f"{does}subprocess.run({sends_on}, check=True)\nprint('RESULT: done: write one')")
+    greets = "pathlib.Path('greeting.txt').write_text('hello\\n')\nprint('RESULT: done')"
+    blocked = "print('RESULT: blocked: no user sees this')"
+    project.configure(coder=greets, tester=blocked, settings=PRINCIPAL)
+    project.dk("add", "Greet", "--spec", "Say hello.")
+
+    project.dk("run")
+
+    assert project.merged("greeting.txt") == "hello\n"
+    assert project.dk("show", "1").count("tester-1 started") == 1
+
+
 def test_the_principal_is_told_the_ticket_what_happened_and_why_it_stopped(
     project: Project, pi: Path
 ) -> None:
