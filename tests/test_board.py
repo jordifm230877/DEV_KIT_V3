@@ -222,3 +222,21 @@ def test_the_view_says_which_check_the_program_is_running_on_which_ticket(
     checking = next(line for line in board(project).splitlines() if "check unit" in line)
     assert "#1 Greet (check)" in checking and "since" in checking
     assert "check unit" not in watch(project), "nothing is checked once the work has ended"
+
+
+def test_the_view_has_a_line_for_each_ticket_the_same_check_is_running_on(
+    project: Project,
+) -> None:
+    """Two tickets of a real project had their `features` check running at once, and the
+    view showed one of them."""
+    project.configure(coder=HELLO)
+    project.dk("add", "Greet", "--spec", "Say hello.")
+    project.dk("add", "Part", "--spec", "Say goodbye.")
+    tickets = project.tickets()
+    for number in (1, 2):
+        tickets.move(number, "check", 1, "", False)
+        tickets.assign(number, "check unit")
+
+    agents = watch(project).split("Tickets")[0]
+
+    assert "#1 Greet (check)" in agents and "#2 Part (check)" in agents

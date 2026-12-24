@@ -79,13 +79,18 @@ def status(tickets: list[Ticket], closed: Collection[str], trusted: Collection[s
 
 def _working(team: Sequence[config.Agent], tickets: list[Ticket]) -> Iterator[Row]:
     """A line for each agent, and one for each check the program itself is running."""
-    busy = {(ticket.worker, ticket.elsewhere): ticket for ticket in tickets if ticket.worker}
-    local = {
-        (agent.name, ""): None
-        for agent in team
-        if agent.role != PRINCIPAL or (agent.name, "") in busy
+    names = {agent.name for agent in team}  # a check runs on several tickets at once
+    busy = {
+        (ticket.worker, ticket.elsewhere, ticket.worker not in names and ticket.id): ticket
+        for ticket in tickets
+        if ticket.worker
     }
-    for (name, computer), on in (local | busy).items():
+    local = {
+        (agent.name, "", False): None
+        for agent in team
+        if agent.role != PRINCIPAL or (agent.name, "", False) in busy
+    }
+    for (name, computer, _), on in (local | busy).items():
         if not on:
             yield "free", f"  {name:<12} free"
             continue
