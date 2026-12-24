@@ -184,6 +184,14 @@ def unapproved(step: str) -> bool:
     return step in names and any(one.behaviour for one in PROCESS[names.index(step) :])
 
 
+def due(step: str, behaviour: bool) -> str:
+    """The step that is really next for a ticket at this one: those about behaviour tests are
+    passed over for a ticket that takes none (`behaviour` false)."""
+    names = [one.name for one in PROCESS]
+    ahead = PROCESS[names.index(step) :] if step in names else ()
+    return next((one.name for one in ahead if behaviour or not one.behaviour), step)
+
+
 def untouched(position: Position, worker: str) -> bool:
     """Whether nobody has worked on the ticket yet: an agent proposed it, or it has not
     started, paused or not. What it asks for can still be rewritten."""
@@ -205,8 +213,9 @@ def retry(position: Position) -> Position:
 
 def held_by(follows: Sequence[int], steps: Mapping[int, str]) -> list[int]:
     """Which of the tickets this one follows still hold it back; `steps` says where every
-    ticket is. A merged ticket no longer does, nor one that was given up."""
-    return [number for number in follows if steps[number] not in (DONE, CANCELLED)]
+    ticket is. A merged ticket no longer does, nor one that was given up, nor one that is not
+    there, as in a list whose move to a server was cut."""
+    return [number for number in follows if steps.get(number, DONE) not in (DONE, CANCELLED)]
 
 
 def preparing(step: str, roles: Collection[str], behaviour: bool = True) -> bool:

@@ -149,6 +149,36 @@ def test_the_board_says_every_ticket_the_same_check_is_running_on(
     ]
 
 
+def test_a_ticket_that_takes_no_behaviour_tests_waits_for_a_coder_from_the_start(
+    project: Project, site: Site
+) -> None:
+    """It stood where a tester works, though none would touch it, until a coder was free."""
+    project.configure(coder=HELLO, tester=TESTER)
+    project.dk("add", "Tidy", "--spec", "Tidy up.", "--no-behaviour-tests")
+    project.dk("add", "Greet", "--spec", "Say hello.")
+
+    (epic,) = board(project, site)["epics"]
+
+    assert [(one["step"], one["kind"]) for one in epic["tickets"]] == [
+        ("code", "queued"),
+        ("specify", "queued"),
+    ]
+    assert site("/api/ticket/1")["step"] == "code"
+
+
+def test_a_list_cut_while_it_was_moved_here_can_still_be_read(project: Project, site: Site) -> None:
+    """A ticket is sent before those with a higher number that it follows; with the list cut
+    there, the page of every project failed."""
+    project.configure(coder=HELLO)
+    project.tickets().add("Greet", "Say hello.", "specify", "Manners", [])
+    central.Project(project.server.split('"')[1], project.number)("follow", "[99]", 1)
+
+    (epic,) = board(project, site)["epics"]
+
+    assert (epic["tickets"][0]["kind"], epic["follows"]) == ("queued", [])
+    assert site("/api/epic/Manners")["follows"] == site("/api/ticket/1")["waits"] == []
+
+
 def test_a_ticket_that_waits_for_the_reader_is_told_from_one_that_stopped(
     project: Project, site: Site
 ) -> None:

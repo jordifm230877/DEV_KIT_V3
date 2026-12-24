@@ -103,7 +103,9 @@ def test_a_proposal_is_accepted_or_turned_down_from_the_page(project: Project, s
     project.dk("run")
 
     assert [status for status, _ in (accepted, plain, refused)] == [200, 200, 200]
-    assert "#1 accepted" in accepted[1]["said"] and "#3 turned down" in refused[1]["said"]
+    assert "#1 accepted; it will start at specify" in accepted[1]["said"]
+    assert "#2 accepted; it will start at code" in plain[1]["said"]
+    assert "#3 turned down" in refused[1]["said"]
     status = project.dk("status")
     assert "#1 stopped at specify" in status and "#2 done" in status and "#3 cancelled" in status
     assert "turned down by the user: not now" in project.dk("show", "3")

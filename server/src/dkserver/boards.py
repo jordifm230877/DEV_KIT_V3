@@ -41,7 +41,8 @@ def facts(ticket: Ticket, steps: dict[int, str]) -> dict[str, Any]:
     held = process.held_by(ticket.follows, steps)
     kind = _kind(ticket, held)
     return {
-        **{name: getattr(ticket, name) for name in ("id", "title", "step", "worker")},
+        **{name: getattr(ticket, name) for name in ("id", "title", "worker")},
+        "step": process.due(ticket.step, ticket.behaviour),
         "computer": ticket.elsewhere,
         "kind": kind,
         "waits": held if kind == "held" else [],
@@ -51,7 +52,7 @@ def facts(ticket: Ticket, steps: dict[int, str]) -> dict[str, Any]:
 def ahead(epic: str, tickets: list[Ticket]) -> set[str]:
     """The epics that this one follows: those of the tickets that its own follow."""
     home = {ticket.id: ticket.epic for ticket in tickets}
-    followed = {home[number] for one in tickets if one.epic == epic for number in one.follows}
+    followed = {home.get(n, "") for one in tickets if one.epic == epic for n in one.follows}
     return followed - {epic, ""}
 
 

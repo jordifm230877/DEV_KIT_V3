@@ -96,7 +96,7 @@ def _answer(tickets: Tickets, number: int, accepted: bool, reason: str, tests: b
     tickets.record(number, "accepted by the user")
     if not tests:
         tickets.record(number, "no behaviour tests: decided when the ticket was accepted")
-    print(f"#{number} accepted; it will start at {first.step} on the next run")
+    print(f"#{number} accepted; it will start at {process.due(first.step, tests)} on the next run")
 
 
 def approve(tickets: Tickets, number: int | None, epic: str, tests: bool, told: bool) -> None:
