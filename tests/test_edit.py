@@ -99,7 +99,10 @@ def test_a_ticket_whose_first_agent_asked_something_is_not_rewritten(project: Pr
 
 
 def test_a_ticket_its_first_agent_is_at_work_on_is_not_rewritten(project: Project) -> None:
-    slow = "import time; time.sleep(1)\n" + TESTER
+    slow = (  # at work until the Principal has tried
+        "import time\ntried = pathlib.Path(sys.argv[0]).with_name('principal-notes.txt')\n"
+        "for _ in range(400):\n    if tried.exists(): break\n    time.sleep(0.05)\n"
+    ) + TESTER
     talk = PRINCIPAL + (
         "dk('add', 'Greet', '--spec', spec('Say hello.'), '--behaviour-tests')\n"
         "wait_for('tester-1 started')\n"
