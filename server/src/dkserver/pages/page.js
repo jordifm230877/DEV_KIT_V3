@@ -99,7 +99,7 @@ function find(key) {
 
 // Takes the focus there and brings it in sight, with the whole scenario or form if it fits.
 function reveal(one) {
-  const room = Math.min(one.closest(".pane, .sheet")?.clientHeight ?? innerHeight / 2, innerHeight);
+  const room = Math.min(one.closest(".pane, .sheet")?.clientHeight ?? innerHeight, innerHeight);
   const boxes = [one.closest(".scenario"), one.closest("form")];
   one.focus({ preventScroll: true });
   (boxes.find((box) => box?.offsetHeight < room) || one).scrollIntoView({ block: "nearest" });

@@ -130,6 +130,19 @@ def test_a_lesson_that_changed_is_shown_where_it_now_stands(page: Tab, site_of: 
     assert page.eval("document.activeElement.getBoundingClientRect().top") > 0
 
 
+def test_the_whole_form_of_a_lesson_is_in_sight_on_a_laptop(page: Tab, site_of: Site) -> None:
+    many = [lesson(f"Lesson number {n}.") for n in range(14)]
+    site_of.data["lessons"] = {"projects": {"1": many, "2": []}}
+    page.resize(1366, 650)
+
+    page.go("#/p/1/lessons").click("Change “Lesson number 9.”")
+    page.see("Save the lesson")
+
+    form = "document.activeElement.closest('form').getBoundingClientRect()"
+    bar = "document.getElementById('bar').getBoundingClientRect().bottom"
+    page.wait(f"{form}.bottom <= innerHeight && {form}.top >= {bar}", "the whole of it")
+
+
 def test_a_lesson_is_taken_out_once_the_user_is_sure(page: Tab, site_of: Site) -> None:
     page.go("#/p/1/lessons").see("Sort the berths")
 
