@@ -45,8 +45,8 @@ the same name replaces the key. On that computer, `dk key https://THE-SERVER` as
 prints a code for the person NAME, once; only its fingerprint is kept, and asking again
 replaces it. The page, at the server's own address, opens locked and asks for it. With it
 that person reads every project, decides on its tickets, and changes its epics and lessons;
-the server keeps who decided what of each ticket. A computer's key does not unlock the page: the
-agents of a computer can read its key.
+the server keeps who decided what of each ticket. A computer's key does not unlock the
+page: the agents of a computer can read its key.
 
 Outside Docker, the same two commands are `python -m dkserver key NAME` and
 `python -m dkserver code NAME`, with `DK_DATABASE` set.
