@@ -49,11 +49,11 @@ def test_every_project_tells_its_lessons_and_how_many_there_are(page: Tab) -> No
 
 
 def test_the_lessons_of_the_projects_picked_and_of_one(page: Tab) -> None:
-    page.go("#/lessons").see("3 lessons in 2 projects")
+    page.go("#/lessons").see("Lessons 3", "3 lessons in 2 projects")
 
     page.click("field-notes")
     page.gone("harbor-bookings 2 lessons")
-    page.see("Lock 1 lesson")
+    page.see("Lessons 1", "Lock 1 lesson")
     assert "in 1 project" not in page.text
     page.click("field-notes", 1)
     page.see("Documentation")

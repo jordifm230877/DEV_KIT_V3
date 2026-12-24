@@ -3,7 +3,7 @@
 import { to } from "./address.js";
 import { h } from "./draw.js";
 import { server, unlock } from "./server.js";
-import { changed, pick, pickAll, picked } from "./state.js";
+import { changed, pick, pickAll, picked, shownOf } from "./state.js";
 import { about } from "./steps.js";
 import { capital, count, hour, remember } from "./words.js";
 
@@ -43,7 +43,7 @@ function place(project, projects) {
 // The pages there are: of a project, or of all of them. A page is chosen also while one of its
 // own is read, as a document is.
 function pages(project, page, projects) {
-  const id = project?.id, sum = projects.reduce((all, one) => all + one.lessons, 0);
+  const id = project?.id, sum = shownOf(projects).reduce((all, one) => all + one.lessons, 0);
   const lead = (name, href, words, figure) => h("a", { href, "data-key": `page/${name}`,
     "aria-current": name === page && "page" },
   words, figure > 0 && [" ", h("small", null, figure)]);
