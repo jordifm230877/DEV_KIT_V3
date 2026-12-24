@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from conftest import GIT, Project, Site, new_key
 from test_board import watch
-from test_page import LOOKS
+from test_page import LOOKS, board
 
 from dk import central
 
@@ -302,8 +302,9 @@ def test_the_page_lists_an_agent_on_the_ticket_its_own_computer_has(
 
     project.dk("run")
 
-    seen = json.loads((project.root.parent / "tools" / "board.json").read_text())
-    assert [(one["computer"], one["ticket"]) for one in seen["agents"]] == [("tests", 1)]
+    seen = json.loads((project.root.parent / "tools" / "home.json").read_text())
+    agents = board(project, site, seen)["agents"]
+    assert [(one["computer"], one["ticket"]) for one in agents] == [("tests", 1)]
 
 
 def test_same_named_coders_have_separate_rows_and_only_local_jobs_are_cleared(
