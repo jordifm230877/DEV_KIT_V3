@@ -34,6 +34,7 @@ from dk.process import (
     of,
     pause,
     retry,
+    stands,
     whole,
 )
 from dk.tickets import Ticket, Tickets
@@ -158,8 +159,8 @@ class Director:
         while not position.final and not self.stop.is_set():
             step = _at(position.step)
             outcome, agent = self._perform(step, ticket, position, agent), None
-            now, joined = self.tickets.get(ticket.id), step.kind == "merge" and outcome == Passed()
-            if now.step != step.name or (self.stop.is_set() and not joined):
+            now = self.tickets.get(ticket.id)
+            if now.step != step.name or (self.stop.is_set() and not stands(step, outcome)):
                 return  # given up, sent back or cut short meanwhile: thrown away, not judged
             position = advance(of(step.name), position, outcome, self.config.max_attempts)
             position = self._settle(step, ticket.id, position, outcome, now.stopped)

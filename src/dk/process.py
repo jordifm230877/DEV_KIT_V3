@@ -151,6 +151,11 @@ def start(process: Sequence[Step]) -> Position:
     return Position(process[0].name)
 
 
+def stands(step: Step, outcome: Outcome) -> bool:
+    """Whether what a step did is done, also when the run is cut short: a merge went through."""
+    return step.kind == "merge" and isinstance(outcome, Passed)
+
+
 def _rework(process: Sequence[Step], step: str) -> str:
     """The nearest step, at or before `step`, where work is produced."""
     names = [candidate.name for candidate in process]
