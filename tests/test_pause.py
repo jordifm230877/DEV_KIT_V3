@@ -60,7 +60,9 @@ def test_a_ticket_paused_while_an_agent_works_on_it_keeps_that_work(project: Pro
 
 
 def test_what_the_next_agent_was_to_be_told_survives_a_pause(project: Project) -> None:
+    paused = f"pathlib.Path({str(project.root.parent / 'paused')!r})"
     verifier = (
+        f"import time\nwhile not {paused}.exists(): time.sleep(0.05)\n"
         "print('RESULT: approved' if 'again' in pathlib.Path('1.txt').read_text() "
         "else 'RESULT: rejected: write it again')"
     )
@@ -72,10 +74,9 @@ def test_what_the_next_agent_was_to_be_told_survives_a_pause(project: Project) -
     talk = PRINCIPAL + (
         "dk('add', 'Later', '--spec', spec('x'), '--behaviour-tests')\n"
         "wait_for('verifier-1 started')\n"
-        "dk('pause', '1')\n"
+        f"dk('pause', '1')\n{paused}.touch()\n"
         "wait_for('verify: ')\n"
     )
-    verifier = "import time; time.sleep(1)\n" + verifier
     project.configure(coder=coder, verifier=verifier, principal=talk)
 
     project.dk("talk")
