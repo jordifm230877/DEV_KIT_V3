@@ -20,7 +20,7 @@ const called = (title, marks) => Object.keys(marks).find((name) =>
 function withGone(file, was, n, marks) {
   const each = ({ lines }) => (one) => ({ one, lines, mark: marks[one.title] });
   const all = file.groups[n].scenarios.map(each(file));
-  const before = (was.groups[n]?.scenarios || []).map(each(was));
+  const before = was.groups[n].scenarios.map(each(was));
   before.forEach((some, k) => {
     if (!gone(some)) return;
     const ahead = k > 0 && called(before[k - 1].one.title, marks);
