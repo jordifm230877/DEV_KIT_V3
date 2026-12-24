@@ -121,6 +121,20 @@ def test_a_ticket_opened_by_its_address_closes_to_where_the_board_has_it(paper: 
     assert paper.focus.startswith("Second boat on one booking")
 
 
+def test_a_ticket_opened_from_who_is_at_work_closes_back_there(paper: Tab, site_of: Site) -> None:
+    paper.go().click("coder-1")
+    paper.see("What was asked")
+    note = {"by": "the user", "at": "", "text": "Two boats at most."}
+    site_of.data["p/1/ticket/252"]["notes"] = [note]
+    paper.look()
+    paper.see("Two boats at most.")
+
+    paper.press("Escape")
+    paper.shut()
+
+    assert paper.focus.startswith("coder-1") and "Leaving before the last night" in paper.focus
+
+
 def test_a_ticket_the_board_does_not_show_closes_to_its_epic(paper: Tab) -> None:
     paper.go("#/p/1/ticket/248").see("Finished: nothing in it changes any more.")
 
