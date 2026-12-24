@@ -109,6 +109,37 @@ def test_a_ticket_there_is_not_says_so(paper: Tab) -> None:
     paper.click("Close")
     paper.shut()
 
+    assert paper.focus == "DevKit", "the page from its beginning"
+
+
+def test_a_ticket_opened_by_its_address_closes_to_where_the_board_has_it(paper: Tab) -> None:
+    paper.go("#/p/1/ticket/251").see("What was asked")
+
+    paper.press("Escape")
+    paper.shut()
+
+    assert paper.focus.startswith("Second boat on one booking")
+
+
+def test_a_ticket_the_board_does_not_show_closes_to_its_epic(paper: Tab) -> None:
+    paper.go("#/p/1/ticket/248").see("Finished: nothing in it changes any more.")
+
+    paper.press("Escape")
+    paper.shut()
+
+    assert paper.focus.startswith("Booking")
+
+
+def test_a_ticket_opened_from_another_is_read_from_its_beginning(paper: Tab, site_of: Site) -> None:
+    site_of.data["p/1/ticket/252"] |= {"follows": [SEARCH]}
+    site_of.data["p/1/ticket/248"] |= {"follows": [SECOND]}
+    paper.go("#/p/1/ticket/252").click("#248")
+
+    paper.see("Finished: nothing in it changes any more.")
+
+    start = "document.activeElement.matches('[data-key=reads], #paper-title')"
+    assert paper.eval(start), paper.focus
+
 
 def test_the_keyboard_stays_inside_the_ticket(paper: Tab) -> None:
     paper.go("#/p/1/ticket/251").see("What was asked")

@@ -18,6 +18,7 @@ from invented import (
     busy,
     epic,
     free,
+    lesson,
     project,
     ticket,
     whole,
@@ -581,6 +582,27 @@ def test_back_finds_the_board_where_it_was_left(board: Tab, site_of: Site) -> No
 
         board.see("harbor-5")
         board.wait("scrollY === 1200", "the board where it was")
+
+
+def test_a_page_begins_at_its_top_and_a_ticket_leaves_the_board_where_it_is(
+    board: Tab, site_of: Site
+) -> None:
+    many = [HARBOR | {"id": str(n), "name": f"harbor-{n}"} for n in range(6)]
+    site_of.data["projects"] = {"projects": [*many, NOTES]}
+    site_of.data["lessons"] = {"projects": {"1": [lesson(f"Lesson {n}.") for n in range(40)]}}
+    site_of.data["p/1/ticket/251"] = whole(SECOND, "Booking")
+    board.resize(1440, 600)
+    board.go().see("harbor-5")
+    board.eval("scrollTo(0, 1200)")
+    board.wait("scrollY === 1200", "the board further down")
+
+    board.eval("location.hash = '#/p/1/ticket/251'")
+    board.see("What was asked")
+    assert board.eval("scrollY") == 1200
+    board.eval("location.hash = '#/lessons'")
+    board.see("Lesson 0.")
+
+    assert board.eval("scrollY") == 0
 
 
 def test_a_server_that_does_not_answer_is_said_and_what_was_known_stays(
