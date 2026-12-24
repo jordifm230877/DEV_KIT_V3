@@ -51,6 +51,12 @@ def own(tickets: Tickets, number: int) -> Own:
     return Own(made.get("files", {}), made.get("marks", {}))
 
 
+def texts(tickets: Tickets, number: int) -> dict[str, str]:
+    """What each file of a ticket's behaviour tests says, as the user left it; without a
+    server only the ticket's copy knows, and there is none here."""
+    return tickets.tested(number)[0] | own(tickets, number).files
+
+
 def _marked(marks: Marks, done: Done) -> Marks:
     """The marks of a file once this is done too. A scenario of the user's own stays that
     when they change it, and leaves nothing to tell when they take it out again."""
@@ -64,7 +70,7 @@ def _marked(marks: Marks, done: Done) -> Marks:
     elif done.what == REMOVED and not theirs:
         if not done.why:
             raise LookupError("say why, so that no agent writes it again")
-        left[mark["was"]] = {"did": REMOVED, "was": mark["was"], "why": done.why}
+        left.setdefault(mark["was"], {"did": REMOVED, "was": mark["was"], "why": done.why})
     return left
 
 

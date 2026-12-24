@@ -132,6 +132,19 @@ def test_a_changed_scenario_that_is_removed_is_known_by_its_first_name(
     assert (file_of(site)["text"], file_of(site)["marks"]) == ("", marks)
 
 
+def test_a_new_scenario_is_not_taken_for_a_removed_one_that_had_its_name(
+    project: Project, site: Site
+) -> None:
+    waiting(project)
+    kind = APPROVED_TEXT.replace("Polite", "Kind")
+    changed(project, "changed", kind, "Polite", name="Kind")
+    changed(project, "written", kind + RUDE.replace("Rude", "Polite"), "Polite")
+
+    changed(project, "removed", RUDE.replace("Rude", "Polite"), "Kind", why="not asked for")
+
+    assert file_of(site)["marks"] == {"Polite": {"did": "written", "was": "", "why": ""}}
+
+
 @pytest.mark.parametrize("undone", ["put back", "taken back", "as it was"])
 def test_what_the_user_undoes_leaves_no_trace_in_the_ticket(
     project: Project, site: Site, undone: str
@@ -221,11 +234,14 @@ def test_behaviour_tests_change_only_while_they_wait_for_the_user(
 def test_once_its_epic_is_trusted_what_the_user_left_is_built(project: Project, site: Site) -> None:
     waiting(project, verifier="print('RESULT: approved')")
     changed(project, "written", APPROVED_TEXT + RUDE, "Rude")
+    left = APPROVED_TEXT.partition("  Scenario")[0] + RUDE
+    changed(project, "removed", left, "Polite", why="nobody greets so")
 
     order(project, do="trust", epic="Manners")
     project.dk("run")
 
-    assert project.merged(FILE) == APPROVED_TEXT + RUDE
+    assert project.merged(FILE) == left
+    assert "I removed the scenario “Polite”: nobody greets so" in told(project, "coder")
 
 
 def test_the_terminal_shows_and_approves_what_the_user_left(project: Project, site: Site) -> None:
@@ -242,6 +258,20 @@ def test_the_terminal_shows_and_approves_what_the_user_left(project: Project, si
     assert (waits["kind"], waits["editable"]) == ("queued", False)
     assert "approved with the user's own changes" in waits["note"]
     assert project.merged(FILE) == APPROVED_TEXT + RUDE
+
+
+def test_the_terminal_shows_them_also_where_their_copy_is_not(project: Project, site: Site) -> None:
+    """On another computer than the one that wrote them, `dk show` made itself a copy of the
+    project, found no such file in it and ended in a traceback."""
+    waiting(project)
+    copy = project.root / ".devkit" / "work" / "ticket-1"
+    project.git("worktree", "remove", "--force", str(copy))
+    project.git("branch", "-D", "ticket/1")
+
+    shown = project.dk("show", "1")
+
+    assert "Then it says hello" in shown
+    assert not copy.exists()
 
 
 def test_no_coder_changes_what_the_user_wrote(project: Project, site: Site) -> None:

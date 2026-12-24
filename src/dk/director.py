@@ -275,6 +275,8 @@ class Director:
         if not any(one.role in self._free for one in PROCESS if one.kind == "review"):
             self.tickets.record(ticket.id, f"{ticket.epic} is trusted, but there is no verifier")
             return Stopped(briefs.approval(ticket.id))
+        if changes := behaviour.told(self.tickets, ticket.id):
+            self.tickets.amend(ticket.id, writing.ADDED["the user"] + "\n".join(changes))
         said = f"behaviour tests approved by a verifier alone: the user trusts {ticket.epic}"
         self.tickets.record(ticket.id, said)
         return self._approved(ticket)

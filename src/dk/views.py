@@ -157,10 +157,10 @@ def show(tickets: Tickets, workspace: Workspace, number: int) -> None:
     print(line(ticket, steps), *epic, ticket.spec, *tickets.history(ticket.id), sep="\n")
     position = process.Position(ticket.step, ticket.attempts, ticket.note, ticket.stopped)
     if process.waiting(process.PROCESS, position):
-        own = behaviour.own(tickets, number).files  # as the user left them on the page
+        texts = behaviour.texts(tickets, number)  # with a server, on every computer
         for name in sorted(ticket.protected):
-            text = (workspace.prepare(number) / name).read_text()
-            print(f"\n--- {name}", own.get(name, text), sep="\n")
+            text = texts[name] if name in texts else (workspace.prepare(number) / name).read_text()
+            print(f"\n--- {name}", text, sep="\n")
 
 
 def looked(workspace: Workspace, number: int) -> None:
@@ -191,6 +191,6 @@ def lessons(tickets: Tickets, remove: int | None, given: int | None = None) -> N
         print(f"taken out: {kept[remove - 1][0]}")
         return
     for place, (lesson, _, made) in enumerate(kept, 1):
-        print(f"{place}. {lesson.removeprefix('- ')}  {made}")
+        print(f"{place}. {lesson.removeprefix('- ')}  {made[:10]}")
     if not kept:
         print("this project keeps no lessons yet: they are drawn when an epic is closed")
