@@ -206,6 +206,9 @@ def test_one_ticket_that_waits_is_told_in_the_bar(board: Tab, site_of: Site) -> 
     board.see("harbor-bookings 2 field-notes 1")
     assert board.has("field-notes. 1 ticket waits for you. 0 of 1 done")
     board.go("#/p/2").see("All projects 3 / field-notes")
+    site_of.data["projects"] = {"projects": [project("2", "field-notes", waits)]}
+    board.look()
+    board.see("All projects 1 / field-notes")
     site_of.data["projects"] = {"projects": [NOTES]}
     board.look()
     board.see("All projects / field-notes")
