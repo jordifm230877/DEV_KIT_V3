@@ -244,6 +244,9 @@ def test_gherkin_is_written_in_letters_of_one_width(page: Tab) -> None:
 
     assert look("Your scenario, in Gherkin") == [True, False]
     assert look("Add a note") == [False, True]
+    page.click("Change")
+    page.wait(page.box("The scenario, in Gherkin"), "the form of a change")
+    assert look("The scenario, in Gherkin") == [True, False]
 
 
 def test_escape_takes_back_only_a_form_with_nothing_written_in_it(page: Tab) -> None:

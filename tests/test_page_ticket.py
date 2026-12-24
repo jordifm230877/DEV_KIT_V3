@@ -221,7 +221,7 @@ def test_the_route_tells_apart_what_is_done_where_it_is_and_what_is_to_come(
 
 
 def test_a_description_is_drawn_with_its_headings_and_its_lists(paper: Tab, site_of: Site) -> None:
-    text = "Wanted:\nTwo boats.\n- One bill.\n* One berth.\n\nOut of scope:\n1) Discounts."
+    text = "- Soon.\nWanted:\nTwo boats.\n- One bill.\n* One berth.\n\nOut of scope:\n1) Discounts."
     site_of.data["p/1/ticket/255"]["spec"] = text
 
     paper.go("#/p/1/ticket/255").see("Out of scope")
@@ -230,7 +230,8 @@ def test_a_description_is_drawn_with_its_headings_and_its_lists(paper: Tab, site
       [one.tagName, ...(one.tagName === 'UL' ? [...one.children] : [one])
         .map((each) => each.innerText.replace(/\\s+/g, ' '))])"""
     assert paper.eval(drawn) == [
-        *(["H4", "Wanted"], ["P", "Two boats."], ["UL", "– One bill.", "– One berth."]),
+        *(["UL", "– Soon."], ["H4", "Wanted"], ["P", "Two boats."]),
+        ["UL", "– One bill.", "– One berth."],
         *(["H4", "Out of scope"], ["UL", "1) Discounts."]),
     ]
 
@@ -1097,6 +1098,20 @@ def test_the_scrollbar_of_a_low_window_moves_the_ticket_and_does_not_close_it(pa
 
     paper.wait("document.querySelector('dialog').scrollTop > 0", "the ticket further down")
     assert paper.hash == "#/p/1/ticket/251"
+
+
+@pytest.mark.parametrize("side", ["left", "top", "right", "bottom"])
+def test_a_press_beside_the_paper_closes_it(paper: Tab, side: str) -> None:
+    paper.go("#/p/1/ticket/251").see("What was asked")
+    left, top, right, bottom = paper.eval("""(({ left, top, right, bottom }) =>
+      [left, top, right, bottom])(document.querySelector('dialog').getBoundingClientRect())""")
+    beside = {"left": (left - 9, 400), "top": (500, top - 9)}
+    beside |= {"right": (right + 9, 400), "bottom": (500, bottom + 9)}
+
+    paper.press_at(*beside[side])
+
+    paper.shut()
+    assert paper.hash == "#/p/1"
 
 
 def test_the_scrollbar_a_long_answer_brings_does_not_close_the_paper(paper: Tab) -> None:

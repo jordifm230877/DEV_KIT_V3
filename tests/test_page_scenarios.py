@@ -341,18 +341,29 @@ def test_what_is_under_no_rule_is_shown_beside_the_rules(paper: Tab, site_of: Si
     assert paper.eval(TITLES)[0] == "1 Alone"
 
 
+def test_a_rule_with_nothing_in_it_is_the_one_place_to_write(paper: Tab, site_of: Site) -> None:
+    text = "Feature: A\n\n  Rule: Every boat fits\n"
+    site_of.data["p/1/ticket/251"] = whole(SECOND, "Booking", tests=[feature(text)])
+
+    paper.go("#/p/1/ticket/251").see("Every boat fits")
+
+    offers = "[...document.querySelectorAll('.write')].map((one) => one.innerText)"
+    assert paper.eval(offers) == ["Write a scenario under this rule"]
+
+
 def test_the_tables_of_a_scenario_are_told_apart(paper: Tab, site_of: Site) -> None:
     rows = "      | a | b |\n      | 1 | 2 |\n"
     text = f"Feature: A\n  Scenario: One\n    Given\n{rows}    Then\n{rows}"
-    site_of.data["p/1/ticket/251"] = whole(SECOND, "Booking", tests=[feature(text)])
+    odd = f"  Scenario: Two\n{rows}"  # an agent writes what it likes
+    site_of.data["p/1/ticket/251"] = whole(SECOND, "Booking", tests=[feature(text + odd)])
 
-    paper.go("#/p/1/ticket/251").see("1 scenario")
+    paper.go("#/p/1/ticket/251").see("2 scenarios")
 
     cells = """[...document.querySelectorAll('.examples')].map((one) =>
       [...one.querySelectorAll('tr')].map((row) => [...row.cells].map((cell) =>
         [cell.tagName, cell.innerText])))"""
     table = [[["TH", "a"], ["TH", "b"]], [["TD", "1"], ["TD", "2"]]]
-    assert paper.eval(cells) == [table, table]
+    assert paper.eval(cells) == [table, table, table]
 
 
 @pytest.mark.parametrize(
