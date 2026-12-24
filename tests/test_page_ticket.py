@@ -394,6 +394,19 @@ def test_the_notes_say_whose_they_are(paper: Tab, site_of: Site) -> None:
     paper.see("Berths were not sorted")
 
 
+def test_the_part_the_index_leads_to_keeps_its_mark(paper: Tab) -> None:
+    """At the next look the focus fell from it, and the keys moved nothing any more."""
+    paper.go("#/p/1/ticket/251").click("Behaviour tests 3")
+    paper.wait("document.activeElement.innerText === 'Behaviour tests'", "the part in sight")
+
+    paper.eval("document.activeElement.old = 1")
+    paper.eval("document.querySelector('.standing').innerText = 'before the look'")
+    paper.look()
+    paper.gone("before the look")
+
+    assert paper.focus == "Behaviour tests"
+
+
 def test_a_finished_ticket_takes_nothing_more(paper: Tab) -> None:
     paper.go("#/p/1/ticket/248").see("Finished: nothing in it changes any more.")
 
@@ -528,19 +541,6 @@ def test_one_decision_stands_out_and_what_stops_the_work_is_away_from_it(
     assert paper.eval(words % ".quits button") == apart
 
 
-@pytest.mark.parametrize(("number", "does"), [(252, "Give up"), (255, "Turn down")])
-def test_a_note_half_written_stops_what_would_end_the_ticket(
-    paper: Tab, site_of: Site, number: int, does: str
-) -> None:
-    paper.go(f"#/p/1/ticket/{number}").write("Add a note", "Remember the tax.")
-
-    paper.click(does)
-
-    paper.see("Your note is not added yet.")
-    assert paper.eval(f"document.activeElement === {paper.box('Add a note')}")
-    assert site_of.orders == [] and "This was decided meanwhile" not in paper.text
-
-
 def test_a_decision_pressed_again_before_the_page_has_its_news_is_sent_once(
     paper: Tab, site_of: Site
 ) -> None:
@@ -559,6 +559,19 @@ def test_a_decision_pressed_again_before_the_page_has_its_news_is_sent_once(
     paper.see("as you say")
     time.sleep(0.5)  # another would have reached the server by then
     assert [order["do"] for order in site_of.orders] == ["approve"]
+
+
+@pytest.mark.parametrize(("number", "does"), [(252, "Give up"), (255, "Turn down")])
+def test_a_note_half_written_stops_what_would_end_the_ticket(
+    paper: Tab, site_of: Site, number: int, does: str
+) -> None:
+    paper.go(f"#/p/1/ticket/{number}").write("Add a note", "Remember the tax.")
+
+    paper.click(does)
+
+    paper.see("Your note is not added yet.")
+    assert paper.eval(f"document.activeElement === {paper.box('Add a note')}")
+    assert site_of.orders == [] and "This was decided meanwhile" not in paper.text
 
 
 # ---- Work that stopped, and leaving it.
@@ -752,30 +765,6 @@ def test_a_question_on_a_phone_leaves_room_to_read_the_ticket(paper: Tab, site_o
     assert paper.eval("document.querySelector('.sheet').clientHeight / innerHeight") > 0.6
 
 
-def test_a_low_window_scrolls_the_ticket_whole(paper: Tab) -> None:
-    paper.resize(683, 325)  # a laptop's at twice the size; a phone lying down has little more
-    paper.go("#/p/1/ticket/251").see("What was asked")
-    title = "document.getElementById('paper-title').getBoundingClientRect().top"
-    assert 0 < paper.eval(title) < 100, "it opens at its beginning"
-    paper.click("Send them back")
-    paper.see("What must the tester change?")
-
-    paper.eval("document.querySelector('.part').scrollIntoView()")
-
-    top, bottom = paper.eval("""(({ top, bottom }) => [top, bottom])(
-      document.querySelector('.part').getBoundingClientRect())""")
-    seen = "document.elementFromPoint(300, 320).closest('.part') !== null"
-    assert top == 0 and bottom > 200 and paper.eval(seen), "nothing else is in the way"
-
-
-def test_a_ticket_fits_a_phone(paper: Tab) -> None:
-    paper.resize(390, 800)
-    paper.go("#/p/1/ticket/251").see("What was asked", "3 scenarios")
-
-    wide = "[...document.querySelectorAll('dialog, dialog .sheet, dialog .foot')]"
-    assert paper.eval(f"{wide}.every((one) => one.scrollWidth <= one.clientWidth)")
-    paper.click("Behaviour tests 3")
-    paper.wait("document.activeElement.innerText === 'Behaviour tests'", "the part in sight")
 def test_a_ticket_that_fills_the_window_leaves_no_scrollbar_beside_it(paper: Tab) -> None:
     paper.scrollbars(True)
     paper.resize(950, 500)
@@ -807,3 +796,27 @@ def test_the_scrollbar_of_a_low_window_moves_the_ticket_and_does_not_close_it(pa
     assert paper.hash == "#/p/1/ticket/251"
 
 
+def test_a_low_window_scrolls_the_ticket_whole(paper: Tab) -> None:
+    paper.resize(683, 325)  # a laptop's at twice the size; a phone lying down has little more
+    paper.go("#/p/1/ticket/251").see("What was asked")
+    title = "document.getElementById('paper-title').getBoundingClientRect().top"
+    assert 0 < paper.eval(title) < 100, "it opens at its beginning"
+    paper.click("Send them back")
+    paper.see("What must the tester change?")
+
+    paper.eval("document.querySelector('.part').scrollIntoView()")
+
+    top, bottom = paper.eval("""(({ top, bottom }) => [top, bottom])(
+      document.querySelector('.part').getBoundingClientRect())""")
+    seen = "document.elementFromPoint(300, 320).closest('.part') !== null"
+    assert top == 0 and bottom > 200 and paper.eval(seen), "nothing else is in the way"
+
+
+def test_a_ticket_fits_a_phone(paper: Tab) -> None:
+    paper.resize(390, 800)
+    paper.go("#/p/1/ticket/251").see("What was asked", "3 scenarios")
+
+    wide = "[...document.querySelectorAll('dialog, dialog .sheet, dialog .foot')]"
+    assert paper.eval(f"{wide}.every((one) => one.scrollWidth <= one.clientWidth)")
+    paper.click("Behaviour tests 3")
+    paper.wait("document.activeElement.innerText === 'Behaviour tests'", "the part in sight")

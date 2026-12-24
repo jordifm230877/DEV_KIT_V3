@@ -115,8 +115,8 @@ class Tab:
             self._ask(f"{what}.enable")
         self.resize(width, height)
         self.theme("light")
-
         self.scrollbars(False)
+
     def _heard(self, event: dict[str, Any]) -> None:
         """What the page complains of, and what it still waits for or could not get. An answer
         that says no is the server's, not a fault."""
@@ -146,7 +146,6 @@ class Tab:
         size = {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": False}
         self._ask("Emulation.setDeviceMetricsOverride", **size)
 
-    def theme(self, name: str) -> None:
     def scrollbars(self, shown: bool) -> None:
         """Whether they are shown and take room, as on a computer with a mouse."""
         self._ask("Emulation.setScrollbarsHidden", hidden=not shown)
@@ -156,6 +155,7 @@ class Tab:
         self.first(f"""{{ const ask = fetch; window.fetch = async (...what) => {{
           await new Promise((go) => setTimeout(go, {wait})); return ask(...what); }}; }}""")
 
+    def theme(self, name: str) -> None:
         """What the computer prefers, not what the reader chose on the page."""
         features = [{"name": "prefers-color-scheme", "value": name}]
         self._ask("Emulation.setEmulatedMedia", features=features)

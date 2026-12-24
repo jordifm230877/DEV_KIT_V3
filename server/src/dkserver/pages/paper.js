@@ -10,7 +10,7 @@ export const narrow = matchMedia("(max-width: 999px)");
 // written and not saved. `act` stands at the right of its title.
 export function part(title, { figure = "", open = false, act }, ...inside) {
   const node = h("section", { "class": "part", "aria-label": title },
-    h("header", null, h("h3", null, title), act), inside);
+    h("header", null, h("h3", { tabindex: -1 }, title), act), inside);
   return { title, figure, open, node };
 }
 
@@ -18,8 +18,6 @@ export function part(title, { figure = "", open = false, act }, ...inside) {
 function reach(title) {
   const node = document.querySelector(`dialog .part[aria-label="${title}"]`);
   const heading = node.querySelector("h3");
-  heading.tabIndex = -1;
-  heading.addEventListener("blur", () => heading.removeAttribute("tabindex"), { once: true });
   node.scrollIntoView();
   heading.focus({ preventScroll: true });
 }
