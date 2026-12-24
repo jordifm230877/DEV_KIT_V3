@@ -410,11 +410,14 @@ def invented(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[Site, str]]:
 
 @pytest.fixture
 def tab(chromium: Chromium, invented: tuple[Site, str]) -> Iterator[Tab]:
-    """A tab at that site. Whatever the page itself complains of fails the test."""
+    """A tab at that site. Whatever the page itself complains of fails the test, and so does a
+    word of the program among those a reader sees."""
     opened = Tab(chromium, invented[1])
     yield opened
+    said = str(opened.eval("document.body?.innerText"))
     opened.close()
     assert not opened.errors
+    assert not re.search(r"undefined|null|NaN|\[object", said), said
 
 
 @pytest.fixture

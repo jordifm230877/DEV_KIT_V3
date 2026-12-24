@@ -157,10 +157,19 @@ def test_a_long_list_is_cut_after_those_that_matter_first(board: Tab, site_of: S
     board.see("Work 6", "Show fewer")
 
 
+def kept(tab: Tab) -> Any:
+    """The keys of the bar that are down: what the reader keeps on the page."""
+    down = "[aria-label='Projects on the page'] [aria-pressed=true]"
+    return tab.eval(f"[...document.querySelectorAll({down!r})].map((one) => one.innerText)")
+
+
 def test_the_reader_keeps_only_the_projects_they_want(board: Tab) -> None:
+    assert kept(board) == ["All projects"]
+
     board.click("field-notes. Nothing")
     board.gone("Second boat on one booking")
     board.see("Tide tables offline", "Not shown: harbor-bookings.")
+    assert kept(board) == ["field-notes"]
 
     board.again()
     board.see("Tide tables offline")
@@ -186,6 +195,47 @@ def test_the_projects_say_how_many_tickets_wait_for_the_reader(board: Tab) -> No
     assert board.title == "(2) DevKit"
     assert board.has("harbor-bookings. 2 tickets wait for you. 69 of 76 done")
     assert board.has("field-notes. Nothing waits for you. 1 of 3 done")
+
+
+def test_one_ticket_that_waits_is_told_in_the_bar(board: Tab, site_of: Site) -> None:
+    waits = epic("Tides", ticket(31, "Tide tables offline", "approve"))
+    site_of.data["projects"] = {"projects": [HARBOR, project("2", "field-notes", waits)]}
+
+    board.look()
+
+    board.see("harbor-bookings 2 field-notes 1")
+    assert board.has("field-notes. 1 ticket waits for you. 0 of 1 done")
+    board.go("#/p/2").see("All projects 3 / field-notes")
+    site_of.data["projects"] = {"projects": [NOTES]}
+    board.look()
+    board.see("All projects / field-notes")
+
+
+def test_there_is_nothing_to_choose_with_a_single_project(tab: Tab, site_of: Site) -> None:
+    site_of.data = answers() | {"projects": {"projects": [HARBOR]}}
+
+    tab.go().see("Second boat on one booking")
+
+    assert not tab.has("All projects")
+
+
+@pytest.mark.parametrize(("done", "total", "filled"), [(3, 8, 0.375), (0, 0, 0)])
+def test_a_project_shows_how_far_it_is(
+    board: Tab, site_of: Site, done: int, total: int, filled: float
+) -> None:
+    site_of.data["projects"] = {"projects": [HARBOR | {"done": done, "total": total}]}
+
+    board.look()
+    board.see(f"{done} of {total} done")
+
+    bar = board.eval(
+        """(() => {
+          const wide = (one) => one.getBoundingClientRect().width;
+          const inside = document.querySelector(".chapter .gauge i");
+          return wide(inside) / wide(inside.parentElement);
+        })()"""
+    )
+    assert bar == pytest.approx(filled, abs=0.005)
 
 
 def test_who_is_at_work_is_told_by_computer(board: Tab) -> None:

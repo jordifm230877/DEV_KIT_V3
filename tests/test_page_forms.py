@@ -112,6 +112,25 @@ def test_what_somebody_wrote_since_a_form_was_opened_is_not_written_over(
     page.see("Anew.")
 
 
+def test_what_has_no_action_any_more_does_nothing_when_it_is_pressed(page: Tab) -> None:
+    """The page is drawn again under the reader's hand: what a button did goes with it."""
+    page.go().see("Booking")
+
+    said = page.eval(
+        """import('./draw.js').then(({ h, settle }) => {
+          let pressed = 0;
+          const old = h('button', { onclick: () => { pressed += 1; } }, 'Go on');
+          document.body.append(old);
+          old.click();
+          settle(old, h('button', null, 'Gone'));
+          old.click();
+          return [pressed, old.innerText];
+        })"""
+    )
+
+    assert said == [1, "Gone"]
+
+
 def test_what_is_being_sent_takes_no_more_words(page: Tab, site_of: Site) -> None:
     """They were thrown away with the form when the answer came."""
     goes_on = site_of.hold()

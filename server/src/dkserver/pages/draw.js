@@ -26,7 +26,7 @@ export function h(tag, attrs, ...children) {
     if (nothing(value)) continue;
     if (name.startsWith("on")) hears(node, name.slice(2), value);
     else if (OWN.includes(name) && tag !== "option") node[name] = value;
-    else node.setAttribute(name, value === true ? "" : value);
+    else node.setAttribute(name, value);
   }
   return node;
 }
