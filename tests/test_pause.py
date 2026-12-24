@@ -73,8 +73,7 @@ def test_what_the_next_agent_was_to_be_told_survives_a_pause(project: Project) -
         "dk('add', 'Later', '--spec', spec('x'), '--behaviour-tests')\n"
         "wait_for('verifier-1 started')\n"
         "dk('pause', '1')\n"
-        "wait_for('paused by the user')\n"
-        "time.sleep(1.5)\n"
+        "wait_for('verify: ')\n"
     )
     verifier = "import time; time.sleep(1)\n" + verifier
     project.configure(coder=coder, verifier=verifier, principal=talk)
