@@ -73,6 +73,19 @@ def test_the_user_writes_a_lesson_of_their_own(project: Project, site: Site) -> 
     assert "Bow low." in (project.root.parent / "tools" / "told.txt").read_text()
 
 
+def test_a_lesson_written_without_its_full_stop_is_given_one(project: Project, site: Site) -> None:
+    project.configure(coder=HELLO)
+    project.tickets().learn("- [coder] Say it twice (#1)")
+
+    learn(project, "Bow low", prevents="a stiff greeting")
+    learn(project, "Say it twice", lesson="- [coder] Say it twice (#1)")
+
+    assert kept(project) == [
+        "- [coder] Say it twice (#1)",  # nobody changed it: it is not a new lesson
+        "- [coder] Bow low. Prevents: a stiff greeting.",
+    ]
+
+
 def test_a_lesson_changed_keeps_the_tickets_it_came_from(project: Project, site: Site) -> None:
     project.configure(coder=HELLO)
     project.tickets().learn(OLD)

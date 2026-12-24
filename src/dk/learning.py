@@ -25,7 +25,10 @@ def write(tickets: Tickets, old: str, whose: str, text: str, prevents: str) -> N
         raise LookupError("that lesson is no longer kept")
     if whose not in lessons.WHOSE:
         raise LookupError("say whose the lesson is: the tester, the coder or both")
-    line = lessons.written(whose, text, prevents, lessons.parts(old)[3])
+    _, was, _, came = lessons.parts(old)
+    if text != was and text[-1:].isalnum():
+        text += "."  # what it prevents may follow it on the line
+    line = lessons.written(whose, text, prevents, came)
     if line in kept and line != old:
         raise LookupError("the project already keeps that lesson")
     if long := lessons.too_long(line):
