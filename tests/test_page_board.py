@@ -8,7 +8,20 @@ from typing import Any
 
 import pytest
 from browser import Site, Tab
-from invented import HARBOR, NOTES, SECOND, ago, answers, epic, project, ticket, whole
+from invented import (
+    HARBOR,
+    LEAVING,
+    NOTES,
+    SECOND,
+    ago,
+    answers,
+    busy,
+    epic,
+    free,
+    project,
+    ticket,
+    whole,
+)
 
 
 @pytest.fixture
@@ -190,6 +203,35 @@ def test_a_project_no_computer_works_on_says_so(board: Tab, site_of: Site) -> No
     board.go("#/p/1")
 
     board.see("No computer works on it")
+
+
+def test_who_has_nothing_to_do_is_told_in_a_project(board: Tab, site_of: Site) -> None:
+    quiet = project("1", "harbor-bookings", epic("Ideas"), agents=[free("juniper", "verifier-1")])
+    site_of.data["projects"] = {"projects": [quiet]}
+
+    board.go().see("Nobody is at work Epic")
+
+    board.go("#/p/1").see("Nobody is at work juniper verifier-1 Free")
+
+
+@pytest.mark.parametrize(
+    ("spent", "says"),
+    [
+        ((0, 0), ""),
+        ((5_000, 0), "\nTokens: 5k in, 0 out"),
+        ((5_000, 70), "\nTokens: 5k in, 70 out"),
+    ],
+)
+def test_what_an_agent_is_on_is_told_whole_to_who_points_at_it(
+    board: Tab, site_of: Site, spent: tuple[int, int], says: str
+) -> None:
+    team = [busy(LEAVING, f"{ago(0)} 09:10:00", spent)]
+    site_of.data["projects"] = {"projects": [HARBOR | {"agents": team}]}
+
+    board.go().see("1 at work")
+
+    said = board.eval("document.querySelector('.agent').title")
+    assert said == f"Leaving before the last night\nSince 09:10{says}"
 
 
 def test_an_agent_leads_to_the_ticket_it_is_on(board: Tab, site_of: Site) -> None:
