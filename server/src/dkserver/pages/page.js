@@ -202,7 +202,8 @@ drawnBy(() => {
 });
 
 // ---- What happens to the page as a whole.
-addEventListener("hashchange", () => {
+// Going back, the browser scrolls to where one was right after this: the page is there by then.
+addEventListener("popstate", () => {
   changed();
   look();
 });

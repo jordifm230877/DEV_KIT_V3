@@ -517,6 +517,24 @@ def test_what_changes_is_drawn_without_a_reload(board: Tab, site_of: Site) -> No
     assert board.eval("document.querySelector('table.board').mine") == 1
 
 
+def test_back_finds_the_board_where_it_was_left(board: Tab, site_of: Site) -> None:
+    """Drawn a moment late, the board was put where the page in between, a short one, let it."""
+    many = [HARBOR | {"id": str(n), "name": f"harbor-{n}"} for n in range(6)]
+    site_of.data["projects"] = {"projects": [*many, NOTES]}
+    board.resize(1440, 600)
+    board.go().see("harbor-5")
+    for _ in range(6):  # it was so about half of the times
+        board.eval("scrollTo(0, 1200)")
+        board.wait("scrollY === 1200", "the board further down")
+        board.eval("location.hash = '#/p/2/docs'")
+        board.see("There")
+
+        board.eval("history.back()")
+
+        board.see("harbor-5")
+        board.wait("scrollY === 1200", "the board where it was")
+
+
 def test_a_server_that_does_not_answer_is_said_and_what_was_known_stays(
     board: Tab, site_of: Site
 ) -> None:
