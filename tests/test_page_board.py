@@ -71,14 +71,16 @@ def test_a_ticket_is_named_to_who_cannot_see_its_colour(board: Tab) -> None:
 
 def test_an_epic_says_where_it_is(board: Tab, site_of: Site) -> None:
     done, new = ticket(1, "One", "done"), ticket(2, "Two", "proposed")
-    states = {
-        "Proposed": epic("A", new),
-        "Preparing": epic("B", ticket(3, "Three", "vet"), new),
-        "Building": epic("C", done, ticket(4, "Four", "specify")),
-        "Closing": epic("D", done, ticket(5, "Whole suite", "suite")),
-        "Ready to close": epic("E", done, ticket(6, "Six", "cancelled")),
-    }
-    site_of.data["projects"] = {"projects": [project("1", "harbor-bookings", *states.values())]}
+    states = [
+        ("Proposed", epic("A", new)),
+        ("Preparing", epic("B", ticket(3, "Three", "approve"), new)),
+        ("Building", epic("C", ticket(7, "Seven", "code"), new)),
+        ("Building", epic("D", done, ticket(4, "Four", "specify"))),
+        ("Closing", epic("E", done, ticket(5, "Whole suite", "suite"))),
+        ("Ready to close", epic("F", done, ticket(6, "Six", "cancelled"))),
+    ]
+    epics = [one for _, one in states]
+    site_of.data["projects"] = {"projects": [project("1", "harbor-bookings", *epics)]}
     board.look()
 
     rows = (
@@ -88,7 +90,7 @@ def test_an_epic_says_where_it_is(board: Tab, site_of: Site) -> None:
     assert board.eval(rows) == [
         f"{one['name']} {sum(t['step'] == 'done' for t in one['tickets'])} of"
         f" {sum(t['step'] != 'cancelled' for t in one['tickets'])} {state}"
-        for state, one in states.items()
+        for state, one in states
     ]
 
 
