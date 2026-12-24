@@ -10,7 +10,7 @@ from typing import Any
 
 from dk import asked
 from dk.tickets import Ask, Tickets
-from dkserver import boards, numbers, papers, written
+from dkserver import boards, numbers, papers, taught, written
 from dkserver.store import Store
 
 _ONE_AT_A_TIME = threading.Lock()  # what an order says is caught as it is printed
@@ -38,15 +38,18 @@ def _asking(store: Store, project: str, by: str) -> Ask:
 
 
 def data(store: Store, what: str) -> object:
-    """What the page asks for: `home`, every project with its board; `numbers/ZONE`, what
-    each merged and spent by the days of a time zone; or `p/PROJECT/...`, something of one
-    project. LookupError for what there is not; ValueError for what cannot be asked so."""
+    """What the page asks for: `home`, every project with its board; `lessons`, those each
+    keeps; `numbers/ZONE`, what each merged and spent by the days of a time zone; or
+    `p/PROJECT/...`, something of one project. LookupError for what there is not; ValueError
+    for what cannot be asked so."""
     projects = [(number, name, _asking(store, number, "")) for number, name in store.projects()]
     about, _, rest = what.partition("/")
     if what == "home":
         return {"projects": [boards.project(ask, number, name) for number, name, ask in projects]}
     if about == "numbers":
         return {"projects": {number: numbers.by_day(ask, rest) for number, _, ask in projects}}
+    if what == "lessons":
+        return {"projects": {number: taught.kept(ask) for number, _, ask in projects}}
     wanted, _, more = rest.partition("/")
     part, _, which = more.partition("/")
     for number, name, ask in projects:

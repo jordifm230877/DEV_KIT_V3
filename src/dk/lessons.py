@@ -73,7 +73,10 @@ RESULT: approved
 RESULT: rejected: <which lessons must go or change, and why>
 {always}"""
 
-_FORM = re.compile(r"^- \[(tester|coder|tester, coder)\] .+\(#\d+(, #\d+)*\)$")
+WHOSE = ("tester", "coder", "tester, coder")
+_FORM = re.compile(rf"^- \[({'|'.join(WHOSE)})\] .+\(#\d+(, #\d+)*\)$")
+# A lesson as it is kept: whose it is, what it says, the kind it prevents, its tickets.
+_PARTS = re.compile(r"- \[(.+?)\] (.+?)(?: Prevents: (.+?)\.?)?(?: \((#\d+(?:, #\d+)*)\))?")
 _SEVERAL = re.compile(r"\(#\d+(, #\d+)+\)$")
 _WEIGHER = """\
 You weigh the lessons a project keeps: whether each helped since it was written. You are in
@@ -190,9 +193,28 @@ def wrong(added: Sequence[str]) -> str:
             return f"a lesson begins with {whose} and ends with its tickets, as (#N, #M): {line}"
         if not _SEVERAL.search(line):
             return f"a lesson comes from two tickets at least, and this one names one: {line}"
-        if len(line.split()) > WORDS:
-            return f"this lesson has {len(line.split())} words and may have {WORDS}: {line}"
+        if long := too_long(line):
+            return long
     return ""
+
+
+def too_long(line: str) -> str:
+    words = len(line.split())
+    return f"this lesson has {words} words and may have {WORDS}: {line}" if words > WORDS else ""
+
+
+def written(whose: str, text: str, prevents: str, tickets: Sequence[int]) -> str:
+    """The line a lesson is kept as."""
+    kind = f" Prevents: {prevents.removesuffix('.')}." if prevents else ""
+    came = f" ({', '.join(f'#{number}' for number in tickets)})" if tickets else ""
+    return f"- [{whose}] {text}{kind}{came}"
+
+
+def parts(line: str) -> tuple[str, str, str, list[int]]:
+    """What `written` made the line of. One in no such form is all text."""
+    found = _PARTS.fullmatch(line)
+    whose, text, prevents, came = found.groups() if found else ("", line, "", "")
+    return whose, text, prevents or "", [int(number) for number in re.findall(r"\d+", came or "")]
 
 
 def of(role: str, kept: Sequence[str]) -> list[str]:

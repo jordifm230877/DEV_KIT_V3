@@ -180,7 +180,7 @@ def lessons(tickets: Tickets, remove: int | None, given: int | None = None) -> N
     place; or show those that the agents working on a ticket were given."""
     if given is not None:
         number = tickets.get(given).id
-        told = [lesson[2:] for ticket, lesson in tickets.given() if ticket == number]
+        told = [lesson[2:] for ticket, lesson in tickets.given() if ticket == number and lesson]
         print(*(told or [f"#{number} was given no lessons"]), sep="\n")
         return
     kept = tickets.lessons()

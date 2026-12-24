@@ -1,5 +1,5 @@
-"""The lessons a project keeps with its ticket list: which a ticket is given, and what an
-auditor makes of them in its copy.
+"""The lessons a project keeps with its ticket list: which a ticket is given, what an auditor
+makes of them in its copy, and what the user does from the page.
 
 A composer: it reads and writes the ticket list and the copy of a ticket that draws lessons.
 """
@@ -11,6 +11,37 @@ from dataclasses import dataclass
 from dk import central, choosing, lessons, process
 from dk.tickets import Ticket, Tickets
 from dk.workspace import Workspace
+
+
+def _kept(tickets: Tickets) -> list[str]:
+    return [lesson for lesson, _, _ in tickets.lessons()]
+
+
+def write(tickets: Tickets, old: str, whose: str, text: str, prevents: str) -> None:
+    """The user writes a lesson; given an `old` one, in its place and with its tickets. A
+    line that changes is a new lesson: what the old one was given with no longer counts."""
+    kept = _kept(tickets)
+    if old and old not in kept:
+        raise LookupError("that lesson is no longer kept")
+    if whose not in lessons.WHOSE:
+        raise LookupError("say whose the lesson is: the tester, the coder or both")
+    line = lessons.written(whose, text, prevents, lessons.parts(old)[3])
+    if line in kept and line != old:
+        raise LookupError("the project already keeps that lesson")
+    if long := lessons.too_long(line):
+        raise LookupError(long)
+    tickets.learn(line)  # first: cut off here, both are kept
+    if old and line != old:
+        tickets.unlearn(old)
+    print("lesson kept")
+
+
+def forget(tickets: Tickets, lesson: str) -> None:
+    """The user takes a lesson out."""
+    if lesson not in _kept(tickets):
+        raise LookupError("that lesson is no longer kept")
+    tickets.unlearn(lesson)
+    print("lesson taken out")
 
 
 def merged(tickets: Tickets) -> list[tuple[int, int]]:
@@ -31,12 +62,9 @@ class Learning:
     workspace: Workspace
     model: tuple[str, str] = ("", "")  # the one that chooses lessons, where it answers
 
-    def _kept(self) -> list[str]:
-        return [lesson for lesson, _, _ in self.tickets.lessons()]
-
     def given(self, ticket: Ticket, role: str) -> str:
         """What the project's earlier work taught those of a role, for this ticket."""
-        mine = [lesson for lesson in self._kept() if lessons.of(role, [lesson])]
+        mine = [lesson for lesson in _kept(self.tickets) if lessons.of(role, [lesson])]
         worded = lessons.of(role, mine)
         asked = f"{ticket.title}\n{ticket.spec}"
         key = central.key(self.model[1])
@@ -50,19 +78,26 @@ class Learning:
         return self.workspace.begun(ticket.id) and self.workspace.save(ticket.id, ticket.title)
 
     def begin(self, ticket: Ticket) -> None:
-        """Put the lessons kept where the ticket's auditor finds them. At a later attempt
-        the file is left as the auditor wrote it."""
+        """Put the lessons kept where the ticket's auditor finds them, and remember which
+        they were: the user may change them meanwhile. At a later attempt the file is left
+        as the auditor wrote it."""
         if not self._written(ticket):
-            file = self.workspace.prepare(ticket.id) / lessons.FILE
+            kept, file = _kept(self.tickets), self.workspace.prepare(ticket.id) / lessons.FILE
             file.parent.mkdir(exist_ok=True)
-            file.write_text("".join(f"{lesson}\n" for lesson in self._kept()))
+            file.write_text("".join(f"{lesson}\n" for lesson in kept))
+            for lesson in ["", *kept]:  # "" says that it was handed them, also when there is none
+                self.tickets.give(ticket.id, lesson)
 
     def drawn(self, ticket: Ticket) -> tuple[list[str], list[str]]:
         """The lessons the ticket's auditor adds to those kept, and those it takes out.
         Neither, where no auditor wrote: a file the project still has is not theirs."""
         if not self._written(ticket):
             return [], []
-        return lessons.changed(self.workspace.text(ticket.id, lessons.FILE), self._kept())
+        kept = _kept(self.tickets)
+        handed = [lesson for number, lesson in self.tickets.given() if number == ticket.id]
+        # None: an older dk began the ticket, and remembered nothing
+        added, gone = lessons.changed(self.workspace.text(ticket.id, lessons.FILE), handed or kept)
+        return added, [lesson for lesson in gone if lesson in kept]
 
     def keep(self, ticket: Ticket) -> None:
         """Keep what the ticket's auditor drew, and no longer what it took out, nor a

@@ -11,7 +11,7 @@ import io
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from dk import behaviour, epics, orders, writing
+from dk import behaviour, epics, learning, orders, writing
 from dk.tickets import Tickets
 
 
@@ -76,6 +76,11 @@ _ORDERS: dict[object, Callable[[Tickets, _Order], None]] = {
     "describe": lambda tickets, order: epics.reword(
         tickets, order.text("epic"), order.line("name", "an epic needs a name"), order.text("spec")
     ),
+    "learn": lambda tickets, order: learning.write(
+        *(tickets, order.text("lesson"), order.text("whose")),
+        *(order.line("text", "say what to do or not to do"), order.line("prevents")),
+    ),
+    "unlearn": lambda tickets, order: learning.forget(tickets, order.text("lesson")),
 }
 
 
