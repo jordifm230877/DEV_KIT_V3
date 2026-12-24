@@ -54,8 +54,6 @@ function pages(project, page, projects) {
       lead("audits", to.audits(id), "Audits")]);
 }
 
-const PART_OF = { doc: "docs", work: "", job: "" };
-
 function setTheme(name) {
   document.documentElement.dataset.theme = name;
   remember("theme", name);
@@ -78,7 +76,7 @@ export const bar = (projects, inside, page) => h("header", { id: "bar" },
   h(inside ? "p" : "h1", { class: "name" }, h("a", { href: to.all, "data-key": "name" }, "DevKit")),
   projects && [
     inside ? place(inside, projects) : filter(projects),
-    pages(inside, PART_OF[page] ?? page, projects),
+    pages(inside, page === "doc" ? "docs" : page, projects),
     fresh()],
   themes(),
   projects && h("button", { "class": "boxed", "data-key": "lock", onclick: () => unlock("") },

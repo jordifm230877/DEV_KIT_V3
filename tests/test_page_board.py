@@ -157,19 +157,19 @@ def test_a_long_list_is_cut_after_those_that_matter_first(board: Tab, site_of: S
     board.see("Work 6", "Show fewer")
 
 
-def kept(tab: Tab) -> Any:
-    """The keys of the bar that are down: what the reader keeps on the page."""
-    down = "[aria-label='Projects on the page'] [aria-pressed=true]"
-    return tab.eval(f"[...document.querySelectorAll({down!r})].map((one) => one.innerText)")
+def down(tab: Tab, group: str) -> Any:
+    """Which keys of a group of the bar are down."""
+    keys = f"[aria-label='{group}'] [aria-pressed=true]"
+    return tab.eval(f"[...document.querySelectorAll({keys!r})].map((one) => one.innerText)")
 
 
 def test_the_reader_keeps_only_the_projects_they_want(board: Tab) -> None:
-    assert kept(board) == ["All projects"]
+    assert down(board, "Projects on the page") == ["All projects"]
 
     board.click("field-notes. Nothing")
     board.gone("Second boat on one booking")
     board.see("Tide tables offline", "Not shown: harbor-bookings.")
-    assert kept(board) == ["field-notes"]
+    assert down(board, "Projects on the page") == ["field-notes"]
 
     board.again()
     board.see("Tide tables offline")
@@ -197,7 +197,7 @@ def test_the_projects_say_how_many_tickets_wait_for_the_reader(board: Tab) -> No
     assert board.has("field-notes. Nothing waits for you. 1 of 3 done")
 
 
-def test_one_ticket_that_waits_is_told_in_the_bar(board: Tab, site_of: Site) -> None:
+def test_the_bar_tells_one_as_it_tells_many_and_never_a_zero(board: Tab, site_of: Site) -> None:
     waits = epic("Tides", ticket(31, "Tide tables offline", "approve"))
     site_of.data["projects"] = {"projects": [HARBOR, project("2", "field-notes", waits)]}
 
@@ -208,10 +208,10 @@ def test_one_ticket_that_waits_is_told_in_the_bar(board: Tab, site_of: Site) -> 
     board.go("#/p/2").see("All projects 3 / field-notes")
     site_of.data["projects"] = {"projects": [project("2", "field-notes", waits)]}
     board.look()
-    board.see("All projects 1 / field-notes")
+    board.see("All projects 1 / field-notes", "Lessons Documentation")
     site_of.data["projects"] = {"projects": [NOTES]}
     board.look()
-    board.see("All projects / field-notes")
+    board.see("All projects / field-notes", "Lessons 1 Documentation")
 
 
 def test_there_is_nothing_to_choose_with_a_single_project(tab: Tab, site_of: Site) -> None:
@@ -472,12 +472,14 @@ def test_the_reader_chooses_light_or_dark(tab: Tab, site_of: Site) -> None:
     tab.theme("dark")
     tab.go().see("Second boat")
     dark = tab.eval(paper)
+    assert down(tab, "Theme") == ["Dark"]
 
     tab.click("Light")
     light = tab.eval(paper)
     tab.again()
 
     assert dark != light == tab.eval(paper) == "rgb(255, 255, 255)", "the choice is remembered"
+    assert down(tab, "Theme") == ["Light"]
     tab.click("Dark")
     assert tab.eval(paper) == dark
 
