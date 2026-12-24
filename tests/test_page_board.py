@@ -566,43 +566,64 @@ def test_an_answer_that_a_later_one_overtook_is_not_drawn(tab: Tab, site_of: Sit
     assert "harbor-berths" in tab.text
 
 
-def test_back_finds_the_board_where_it_was_left(board: Tab, site_of: Site) -> None:
-    """Drawn a moment late, the board was put where the page in between, a short one, let it."""
-    many = [HARBOR | {"id": str(n), "name": f"harbor-{n}"} for n in range(6)]
-    site_of.data["projects"] = {"projects": [*many, NOTES]}
-    board.resize(1440, 600)
-    board.go().see("harbor-5")
-    for _ in range(6):  # it was so about half of the times
-        board.eval("scrollTo(0, 1200)")
-        board.wait("scrollY === 1200", "the board further down")
-        board.eval("location.hash = '#/p/2/docs'")
-        board.see("There")
-
-        board.eval("history.back()")
-
-        board.see("harbor-5")
-        board.wait("scrollY === 1200", "the board where it was")
-
-
-def test_a_page_begins_at_its_top_and_a_ticket_leaves_the_board_where_it_is(
-    board: Tab, site_of: Site
-) -> None:
+@pytest.fixture
+def tall(board: Tab, site_of: Site) -> Tab:
+    """The board of seven projects, and forty lessons: two pages longer than the window."""
     many = [HARBOR | {"id": str(n), "name": f"harbor-{n}"} for n in range(6)]
     site_of.data["projects"] = {"projects": [*many, NOTES]}
     site_of.data["lessons"] = {"projects": {"1": [lesson(f"Lesson {n}.") for n in range(40)]}}
-    site_of.data["p/1/ticket/251"] = whole(SECOND, "Booking")
     board.resize(1440, 600)
     board.go().see("harbor-5")
+    return board
+
+
+def further_down(board: Tab) -> None:
     board.eval("scrollTo(0, 1200)")
     board.wait("scrollY === 1200", "the board further down")
 
-    board.eval("location.hash = '#/p/1/ticket/251'")
-    board.see("What was asked")
-    assert board.eval("scrollY") == 1200
-    board.eval("location.hash = '#/lessons'")
-    board.see("Lesson 0.")
 
-    assert board.eval("scrollY") == 0
+def test_back_finds_the_board_where_it_was_left(tall: Tab) -> None:
+    """Drawn a moment late, the board was put where the page in between, a short one, let it."""
+    for _ in range(6):  # it was so about half of the times
+        further_down(tall)
+        tall.eval("location.hash = '#/p/2/docs'")
+        tall.see("There")
+
+        tall.eval("history.back()")
+
+        tall.see("harbor-5")
+        tall.wait("scrollY === 1200", "the board where it was")
+
+
+def test_back_finds_the_board_where_it_was_left_when_its_answer_comes_late(tall: Tab) -> None:
+    """Locked and opened again, the page has to ask anew for what the board shows."""
+    further_down(tall)
+    tall.eval("location.hash = '#/lessons'")
+    tall.see("Lesson 0.")
+    tall.click("Lock")
+    tall.write("Your code", "the-code")
+    tall.click("Open the page")
+    tall.see("Lesson 0.")
+
+    tall.eval("history.back()")
+
+    tall.see("Merged and spent")
+    assert tall.eval("scrollY") == 1200
+
+
+def test_a_page_begins_at_its_top_and_a_ticket_leaves_the_board_where_it_is(
+    tall: Tab, site_of: Site
+) -> None:
+    site_of.data["p/1/ticket/251"] = whole(SECOND, "Booking")
+    further_down(tall)
+
+    tall.eval("location.hash = '#/p/1/ticket/251'")
+    tall.see("What was asked")
+    assert tall.eval("scrollY") == 1200
+    tall.eval("location.hash = '#/lessons'")
+    tall.see("Lesson 0.")
+
+    assert tall.eval("scrollY") == 0
 
 
 def test_a_server_that_does_not_answer_is_said_and_what_was_known_stays(
