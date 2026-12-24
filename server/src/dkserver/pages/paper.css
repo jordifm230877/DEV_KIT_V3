@@ -99,15 +99,16 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: v
   padding: 0 6px; background: var(--press); color: var(--on-press);
   font: 500 13px/18px var(--table); white-space: nowrap;
 }
-.step { display: grid; grid-template-columns: 58px minmax(0, 1fr); }
-.step b { color: var(--soft); font-weight: 500; white-space: nowrap; }
+.step { display: grid; grid-template-columns: minmax(58px, auto) minmax(0, 1fr); }
+.step b { padding-right: 8px; color: var(--soft); font-weight: 500; white-space: nowrap; }
 .examples { margin: 4px 0 4px 58px; border-collapse: collapse; }
 .examples :is(th, td) { padding: 1px 18px 1px 0; border-bottom: 1px solid var(--hair); }
 .examples th { color: var(--soft); }
 .gone .step, .gone .examples { color: var(--soft); }
-.scenario pre { margin: 0 0 0 58px; }
-.feature pre { font: 400 13px/21px var(--code); white-space: pre-wrap; }
-.whole { margin: 8px 0 0; }
+.feature pre {
+  min-height: 21px; margin: 0 0 0 58px; font: 400 13px/21px var(--code); white-space: pre-wrap;
+}
+.feature .whole { margin: 8px 0 0; }
 .scenario .writing { margin-top: 10px; }
 .write { padding: 7px 0 0 30px; }
 

@@ -379,6 +379,42 @@ def test_what_is_marked_for_all_the_scenarios_is_shown(paper: Tab, site_of: Site
     paper.see("# For the port", "@skip @manual", "@wip", "# Always so")
 
 
+def test_a_text_in_quotes_keeps_its_blank_lines(paper: Tab, site_of: Site) -> None:
+    letter = ['"""', "Dear skipper,", "", "your berth is free.", '"""']
+    quoted = "".join(f"      {line}".rstrip() + "\n" for line in letter)
+    text = BOATS.replace("berth A12 is free\n", f"the letter\n{quoted}")
+    text = text.replace("her tender\n", f"her tender\n{quoted}")
+    site_of.data["p/1/ticket/251"] = whole(SECOND, "Booking", tests=[feature(text)])
+
+    paper.go("#/p/1/ticket/251").see("3 scenarios")
+
+    lines = """[...document.querySelectorAll('.feature pre')].map((one) =>
+      [one.innerText, one.offsetHeight, one.nextSibling?.offsetTop - one.offsetTop])"""
+    drawn = paper.eval(lines)
+    assert [words.strip() for words, _, _ in drawn] == [*letter, *letter]
+    apart = {tall for _, tall, _ in drawn} | {to_next for _, _, to_next in drawn if to_next}
+    assert len(apart) == 1, "each line as tall as the others, and right under the one before"
+
+
+def test_the_name_of_some_examples_stands_beside_the_word(paper: Tab, site_of: Site) -> None:
+    text = BOATS.replace("Examples:", "Examples: small boats")
+    site_of.data["p/1/ticket/251"] = whole(SECOND, "Booking", tests=[feature(text)])
+    paper.go("#/p/1/ticket/251").see("small boats")
+
+    word, name = paper.eval("""(() => {
+      const line = [...document.querySelectorAll('.step')].find((one) =>
+        one.innerText.startsWith('Examples'));
+      const edges = [...line.children].map((one) => {
+        const range = document.createRange();
+        range.selectNodeContents(one);
+        return range.getBoundingClientRect();
+      });
+      return [edges[0].right, edges[1].left];
+    })()""")
+
+    assert name - word > 4
+
+
 def test_once_approved_the_tests_are_only_read(paper: Tab, site_of: Site) -> None:
     site_of.data["p/1/ticket/252"]["tests"] = [feature(BOATS)]
 
