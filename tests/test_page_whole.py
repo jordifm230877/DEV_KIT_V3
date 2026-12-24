@@ -5,11 +5,12 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+from typing import Any
 
 import pytest
 from browser import Chromium, Tab
 from conftest import Project, Site, on_a_server
-from invented import BOOKING, HARBOR, SECOND, feature, lesson, paper, whole
+from invented import BOATS, BOOKING, HARBOR, SECOND, feature, lesson, paper, whole
 from test_behaviour_tests import APPROVED_TEXT, HELLO, TESTER
 from test_page import LOOKS
 
@@ -126,6 +127,21 @@ def test_a_lesson_is_written_changed_and_taken_out(project: Project, page: Tab) 
     page.see("This project keeps no lesson yet.")
 
 
+def unlike(real: Any, made: Any, where: str = "") -> list[str]:
+    """Where an invented answer is not made as a real one: the parts of each thing, and the
+    kind of each value. A list that is empty in one of the two says nothing of what it holds."""
+    if type(real) is not type(made):
+        return [f"{where}: {real!r} is no {made!r}"]
+    if isinstance(real, dict) and (missing := real.keys() ^ made.keys()):
+        return [f"{where}: {missing}"]
+    pairs = (
+        real
+        if isinstance(real, dict)
+        else range(min(len(real), len(made), 1) if isinstance(real, list) else 0)
+    )
+    return [said for one in pairs for said in unlike(real[one], made[one], f"{where}/{one}")]
+
+
 def test_the_invented_answers_are_made_as_the_real_ones(project: Project, site: Site) -> None:
     project.configure(coder=LOOKS, tester=TESTER)
     project.dk("add", "Greet", "--spec", "Say hello.", "--epic", "Manners")
@@ -135,14 +151,21 @@ def test_the_invented_answers_are_made_as_the_real_ones(project: Project, site: 
     project.tickets().learn("- [coder] Bow low.")
 
     # As it was while its agent was at work, which is when a line of the team is whole
-    every = json.loads((project.root.parent / "tools" / "home.json").read_text())["projects"]
+    seen = project.root.parent / "tools"
+    every = json.loads((seen / "home.json").read_text())["projects"]
     (mine,) = [one for one in every if one["id"] == project.number]
-    assert mine.keys() == HARBOR.keys()
-    assert mine["agents"][0].keys() == HARBOR["agents"][0].keys()
-    assert mine["epics"][0].keys() == BOOKING.keys()
-    assert mine["epics"][0]["tickets"][0].keys() == SECOND.keys()
-    ticket = site("/api/ticket/1")
-    assert ticket.keys() - {"project"} == whole(SECOND).keys()
-    assert ticket["tests"][0].keys() == feature("").keys()
-    assert site("/api/epic/Manners").keys() - {"project"} == paper(BOOKING).keys()
-    assert site("/api/lessons")["projects"][project.number][0].keys() == lesson("").keys()
+    assert not unlike(mine, HARBOR)
+    job = {"id": 7, "step": "code", "attempt": 0, "agent": "coder-1", "computer": "juniper"}
+    job |= {
+        "ended": "2026-12-24 09:10:00",
+        "took": 60,
+        "answer": "done",
+        "said": "",
+        "spent": [1, 2],
+    }
+    invented = whole(SECOND, "Booking", tests=[feature(BOATS)], history=[["", ""]], jobs=[job])
+    for ticket in (json.loads((seen / "ticket.json").read_text()), site("/api/ticket/1")):
+        assert not unlike(ticket, invented | {"project": ""})
+    assert not unlike(site("/api/epic/Manners"), paper(BOOKING) | {"project": ""})
+    kept = site("/api/lessons")["projects"][project.number]
+    assert not unlike(kept, [lesson("", tickets=[1])])

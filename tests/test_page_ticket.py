@@ -188,13 +188,13 @@ def test_what_somebody_wrote_is_never_read_as_markup(paper: Tab, site_of: Site) 
 
 def test_a_ticket_at_work_leads_to_what_its_agent_is_writing(paper: Tab, site_of: Site) -> None:
     site_of.data["p/1/ticket/252"]["since"] = "2026-12-24 09:10:00"
-    site_of.data["p/1/ticket/252"]["spent"] = "tokens: 1.2M in, 34k out"
+    site_of.data["p/1/ticket/252"]["spent"] = [1_200_000, 34_000]
     site_of.data["p/1/work/juniper/coder-1"] = {
         **{"computer": "juniper", "agent": "coder-1", "lines": "Reading the berths…"},
     }
 
-    paper.go("#/p/1/ticket/252").see("coder-1 on juniper since 24 Dec 09:10")
-    paper.see("tokens: 1.2M in, 34k out")
+    paper.go("#/p/1/ticket/252")
+    paper.see("coder-1 on juniper since 24 Dec 09:10, tokens 1.2M in, 34k out")
     paper.click("coder-1 on juniper")
 
     paper.shut()

@@ -21,9 +21,10 @@ LOOKS = """
 from urllib.request import Request, urlopen
 here = pathlib.Path(sys.argv[0]).parent
 code = {"X-Code": (here / "code.txt").read_text()}
-home = (here / "site.txt").read_text().partition("p/")[0] + "projects"
-with urlopen(Request(home, headers=code)) as answer:
-    (here / "home.json").write_bytes(answer.read())
+mine = (here / "site.txt").read_text()
+for name, what in (("home", mine.partition("p/")[0] + "projects"), ("ticket", mine + "ticket/1")):
+    with urlopen(Request(what, headers=code)) as answer:
+        (here / f"{name}.json").write_bytes(answer.read())
 pathlib.Path('greeting.txt').write_text('hello\\n')
 print('RESULT: done')
 """

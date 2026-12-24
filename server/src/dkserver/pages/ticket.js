@@ -88,14 +88,17 @@ function inShort(project, text, key) {
       onclick: (event) => flip(opened, key, event) }, whole ? "Show less" : "Show all")];
 }
 
+// The tokens an agent was sent and those it wrote, or nothing before the first ones.
+const used = ([sent, written]) =>
+  (sent + written > 0 ? `${short(sent)} in, ${short(written)} out` : "");
+
 function jobLine(project, key, { agent, step, answer, said, id, computer, took, spent }) {
-  const [sent, written] = spent;
   const words = `${answer}${said && answer !== "done" ? `: ${said}` : ""}`;
   return [
     h("td", null, h("a", { href: to.job(project.id, id) }, `${agent} at ${step}`), ": ",
       inShort(project, words, key)),
     h("td", { class: "soft" }, computer), h("td", { class: "figure" }, lasted(took)),
-    h("td", { class: "figure" }, sent + written > 0 && `${short(sent)} in, ${short(written)} out`)];
+    h("td", { class: "figure" }, used(spent))];
 }
 
 function happenedPart({ project, ticket, key: of }) {
@@ -113,7 +116,7 @@ const STANDING = {
   working({ project }, { worker, computer, since, spent }) {
     const at = computer ? h("a", { href: to.work(project.id, computer, worker),
       title: "What it is writing now" }, `${worker} on ${computer}`) : worker;
-    return [at, ` since ${lately(begun(since))}${spent && `, ${spent}`}`];
+    return [at, ` since ${lately(begun(since))}`, used(spent) && `, tokens ${used(spent)}`];
   },
   held: ({ project }, { waits }) =>
     linked(project, `Waits for ${listed(waits.map((n) => `#${n}`))}`),

@@ -50,8 +50,9 @@ def whole(one: Facts, of: str = "", **more: Any) -> Facts:
     waits = one["kind"] == "yours"
     steps = ["specify", "vet", "approve", "code", "check", "verify", "merge"]
     since = f"{ago(0)} 09:10:00" if one["worker"] else ""
-    about = {"epic": of, "attempts": 0, "behaviour": True, "note": "", "spent": "", "since": since}
+    about = {"epic": of, "attempts": 0, "behaviour": True, "note": "", "since": since}
     lists: Facts = {name: [] for name in ("follows", "leads", "notes", "tests", "history", "jobs")}
+    lists["spent"] = [0, 0]
     said = {"spec": SPEC, "approval": waits, "editable": waits or one["kind"] == "proposed"}
     return {**one, **about, **lists, **said, "steps": steps, **more}
 
