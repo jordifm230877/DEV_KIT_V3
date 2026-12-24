@@ -108,6 +108,16 @@ def test_a_span_of_time_is_told_in_its_own_size() -> None:
     assert calls("words.lasted", *([n] for n in told)) == list(told.values())
 
 
+def test_one_is_told_as_one_and_a_sentence_begins_with_a_capital() -> None:
+    assert calls("words.count", [0, "ticket"], [1, "ticket"], [2, "ticket"]) == [
+        "0 tickets",
+        "1 ticket",
+        "2 tickets",
+    ]
+    said = calls("words.capital", ["there is no epic Prices"], ["élan"], [""])
+    assert said == ["There is no epic Prices", "Élan", ""]
+
+
 def test_names_are_listed_as_in_a_sentence() -> None:
     names = ["juniper", "basalt", "heron"]
 
