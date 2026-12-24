@@ -59,8 +59,9 @@ function chapter(project, kept, inside) {
   const heads = ["For", "Lesson", "From", "Kept since", "Given to", ""];
   return h("section", { "class": "list", "aria-label": project.name },
     h("header", null,
-      h("h2", null, inside ? "Lessons" : h("a", { href: to.lessons(project.id) }, project.name)),
-      h("span", null, count(kept.length, "lesson")),
+      h("h2", null, inside ? count(kept.length, "lesson")
+        : h("a", { href: to.lessons(project.id) }, project.name)),
+      !inside && h("span", null, count(kept.length, "lesson")),
       !writing && opener("Write a lesson", key,
         () => writes(project, NEW, "Add the lesson", LONG), inside ? null : `for ${project.name}`)),
     writing,

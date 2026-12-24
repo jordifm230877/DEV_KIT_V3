@@ -78,6 +78,7 @@
 .ticket.cancelled { text-decoration: line-through; }
 .ticket .on { padding: 0 5px; font-size: 13px; line-height: 16px; }
 .ticket .mark { margin-right: 5px; vertical-align: -1px; }
+.ticket:not(.yours, .stopped) .number { color: var(--soft); }
 .fold:focus-visible, .epic:focus-visible, .ticket:focus-visible, .more:focus-visible {
   outline-offset: -2px;
 }

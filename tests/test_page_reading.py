@@ -36,6 +36,16 @@ def test_the_documents_are_listed_by_their_folder(page: Tab, site_of: Site) -> N
     ]
 
 
+def test_documents_with_numbers_are_listed_as_one_counts(page: Tab, site_of: Site) -> None:
+    files = ["docs/a/x.md", "docs/trial-1.md", "docs/trial-10.md", "docs/trial-2.md"]
+    site_of.data["p/1/docs"] = {"files": files}
+
+    page.go("#/p/1/docs").see("4 documents")
+
+    names = "[...document.querySelectorAll('.folders a')].map((one) => one.innerText)"
+    assert page.eval(names) == ["trial-1", "trial-2", "trial-10", "x"]
+
+
 def test_a_document_is_drawn_and_its_links_stay_in_the_project(page: Tab, site_of: Site) -> None:
     text = "# A\n\n[B](b.md), [C](../c.md) and [the web](https://example.org/#/doc/x.md)"
     site_of.data["p/1/doc/docs/howto/a.md"] = {"path": "docs/howto/a.md", "text": text}

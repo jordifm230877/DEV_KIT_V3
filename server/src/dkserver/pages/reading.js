@@ -8,8 +8,13 @@ import { begun, capital, count, lately } from "./words.js";
 const page = (...inside) => h("div", { class: "text" }, inside);
 const none = (words) => h("p", { class: "none" }, words);
 
+// Those of docs/ itself first, and “trial-2” before “trial-10”.
+const { compare } = new Intl.Collator("en", { numeric: true });
+
 export function docs({ id }, _, { files }) {
-  const folders = Map.groupBy(files, (file) => file.split("/").slice(1, -1).join("/"));
+  const inside = (file) => file.split("/").slice(1, -1).join("/");
+  const sorted = files.toSorted((a, b) => compare(inside(a), inside(b)) || compare(a, b));
+  const folders = Map.groupBy(sorted, inside);
   const name = (file) => file.split("/").at(-1).replace(/\.md$/, "");
   return page(h("p", { class: "lead" }, h("b", null, count(files.length, "document"))),
     !files.length && none("This project has no documents under docs/."),

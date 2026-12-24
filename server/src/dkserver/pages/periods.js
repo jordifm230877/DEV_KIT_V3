@@ -22,7 +22,7 @@ function first(unit, last, back) {
 
 // The last periods of a unit, the oldest first, each with the `day` it began and its `sums`. They
 // go back to the first day anything is known of, and are `most` at most.
-export function periods(days, unit, last, most = 14) {
+export function periods(days, unit, last, most) {
   const known = days.reduce((least, [day]) => (day < least ? day : least), last);
   const found = [];
   for (let back = 0; back < most; back += 1) {

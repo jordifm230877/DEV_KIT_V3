@@ -68,6 +68,13 @@
   .part, .part + .part { margin: 0; padding: 16px 16px 20px; }
   .top, .foot > * { padding-inline: 16px; }
   .foot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .sheet .foot { border-top: 0; border-bottom: 1px solid var(--ink); }
+  .sheet .stop { max-height: none; }
+  .trail { flex-wrap: nowrap; }
+  .trail > * { flex: none; }
+  .trail > :nth-child(2) {
+    flex: 0 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  }
 
   .lessons, .lessons tbody, .lessons tr, .lessons td { display: block; }
   .lessons thead { display: none; }

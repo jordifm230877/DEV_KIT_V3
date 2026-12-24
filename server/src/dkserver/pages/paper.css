@@ -76,8 +76,8 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: v
 .prose :is(p, li) { white-space: pre-wrap; }
 .prose h4 { margin-top: 14px; font-weight: 600; font-size: 14px; }
 .prose h4:first-child { margin-top: 0; }
-.prose li { position: relative; padding-left: 18px; }
-.prose li::before { content: "–"; position: absolute; left: 0; color: var(--soft); }
+.prose li { position: relative; padding-left: 24px; }
+.prose li i { position: absolute; left: 0; color: var(--soft); }
 .prose li + li { margin-top: 4px; }
 
 /* Behaviour tests */

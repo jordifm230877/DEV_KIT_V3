@@ -49,7 +49,8 @@ def whole(one: Facts, of: str = "", **more: Any) -> Facts:
     """A ticket as its own page has it, of the epic `of`."""
     waits = one["kind"] == "yours"
     steps = ["specify", "vet", "approve", "code", "check", "verify", "merge"]
-    about = {"epic": of, "attempts": 0, "behaviour": True, "since": "", "note": "", "spent": ""}
+    since = f"{ago(0)} 09:10:00" if one["worker"] else ""
+    about = {"epic": of, "attempts": 0, "behaviour": True, "note": "", "spent": "", "since": since}
     lists: Facts = {name: [] for name in ("follows", "leads", "notes", "tests", "history", "jobs")}
     said = {"spec": SPEC, "approval": waits, "editable": waits or one["kind"] == "proposed"}
     return {**one, **about, **lists, **said, "steps": steps, **more}

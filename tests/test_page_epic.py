@@ -14,7 +14,8 @@ def page(tab: Tab, site_of: Site) -> Tab:
     site_of.data["p/1/epic/Booking"] = paper(BOOKING, leads=["Prices"])
     site_of.data["p/1/epic/Prices"] = paper(PRICING)
     site_of.data["p/2/epic/Notes on paper"] = paper(PAPERS)
-    site_of.data["p/1/epic/"] = paper(epic("", ticket(9, "Audit: tests", "done"), AUDIT))
+    past = [ticket(9, "Audit: tests", "done"), ticket(11, "Audit: code", "done")]
+    site_of.data["p/1/epic/"] = paper(epic("", *past, AUDIT, ticket(8, "Old idea", "cancelled")))
     return tab
 
 
@@ -27,7 +28,7 @@ def test_an_epic_opens_over_the_board_and_says_all_of_itself(page: Tab) -> None:
     assert page.hash == "#/p/1/epic/Booking"
     here = "document.querySelector('.route [aria-current=step]').innerText"
     assert page.eval(here) == "Building"
-    page.see("Followed by Prices")
+    page.see("Followed by Prices", "Approve #251 Second boat on one booking")
     states = "[...document.querySelectorAll('.states dt')].map((one) => one.innerText)"
     assert page.eval(states) == ["Approve", "Code", "Done"]
 
@@ -131,7 +132,8 @@ def test_the_tickets_in_no_epic_are_listed_together(page: Tab) -> None:
 
     page.click("7 done in no epic")
 
-    page.see("In no epic", "Audit: tests", "Audit: security", "1 of 2 done")
+    page.see("In no epic", "Code #260 Audit: security")
+    page.see("Done #11 Audit: code #9 Audit: tests", "Given up #8 Old idea")  # the last ones first
     assert page.hash == "#/p/1/epic/" and not page.has("Edit")
 
 

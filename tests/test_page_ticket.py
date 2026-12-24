@@ -112,6 +112,19 @@ def test_a_ticket_says_where_it_is_and_what_it_was_asked(paper: Tab) -> None:
     assert paper.has("#12")
 
 
+def test_the_lists_and_the_code_of_a_description_are_drawn_as_such(
+    paper: Tab, site_of: Site
+) -> None:
+    site_of.data["p/1/ticket/255"]["spec"] = (
+        "Wanted:\n1. Read `core/#12.rs` first.\n2. See #12.\nThen paint `both sides."
+    )
+
+    paper.go("#/p/1/ticket/255").see("1. Read core/#12.rs first. 2. See #12.", "`both sides.")
+
+    assert paper.eval("document.querySelectorAll('.prose li').length") == 2
+    assert paper.eval("document.querySelector('.prose code').innerText") == "core/#12.rs"
+
+
 def test_what_somebody_wrote_is_never_read_as_markup(paper: Tab, site_of: Site) -> None:
     trick = "<img src=x onerror='window.tricked = 1'> <b>bold</b>"
     site_of.data["p/1/ticket/255"] = whole(
@@ -148,6 +161,8 @@ def test_what_happened_is_told_once_with_the_way_to_each_job(paper: Tab, site_of
             ["2026-12-20 08:01:00", "coder-1 started"],
             ["2026-12-20 08:21:00", "coder-1 used 1.2M in, 34k out"],
             ["2026-12-20 08:21:00", "check: 1 test fails"],
+            ["2026-12-20 08:21:00", "code: blocked: see #12"],
+            ["2026-12-20 08:25:00", "sent on by the user: go on"],
             ["2026-12-20 08:30:00", "coder-2 started"],
         ],
         "jobs": [
@@ -166,12 +181,28 @@ def test_what_happened_is_told_once_with_the_way_to_each_job(paper: Tab, site_of
     paper.go("#/p/1/ticket/252").see("coder-1 at code: blocked: see #12", "20 min")
     paper.see("1.2M in, 34k out", "Check: 1 test fails", "Coder-2 started")
     assert "Coder-1 started" not in paper.text and "Coder-1 used" not in paper.text
+    assert "Code: blocked" not in paper.text and "Sent on by the user: go on" in paper.text
 
     paper.click("coder-1 at code")
     paper.shut()
     paper.see("I read the berths and stopped.", "coder-1 at code on juniper, a job of #252")
     paper.click("#252")
     paper.see("What happened")
+
+
+def test_a_long_line_of_what_happened_is_cut_until_the_reader_asks(
+    paper: Tab, site_of: Site
+) -> None:
+    long = f"edited by ann; it said: {'one more berth, ' * 60}and the last"
+    site_of.data["p/1/ticket/252"]["history"] = [["2026-12-20 08:00:00", long]]
+
+    paper.go("#/p/1/ticket/252").see("Edited by ann; it said: one more berth")
+    assert "and the last" not in paper.text
+    paper.click("Show all")
+    paper.see("and the last")
+    paper.click("Show less")
+
+    paper.gone("and the last")
 
 
 # ---- What is asked for can be written anew until it is approved.
@@ -380,6 +411,15 @@ def test_an_answer_that_does_not_come_says_so(paper: Tab, site_of: Site) -> None
     paper.click("Pause")
 
     paper.see("The server did not answer. See whether it was done before you try again.")
+
+
+def test_a_question_on_a_phone_leaves_room_to_read_the_ticket(paper: Tab, site_of: Site) -> None:
+    site_of.data["p/1/ticket/254"]["note"] = f"question: {'Do prices change on Monday? ' * 12}"
+    paper.resize(390, 844)
+
+    paper.go("#/p/1/ticket/254").see("Question", "Your answer", "What was asked")
+
+    assert paper.eval("document.querySelector('.sheet').clientHeight / innerHeight") > 0.6
 
 
 def test_a_ticket_fits_a_phone(paper: Tab) -> None:

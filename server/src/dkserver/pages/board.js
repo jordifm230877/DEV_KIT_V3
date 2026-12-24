@@ -25,13 +25,16 @@ function widths(shown) {
   return STEPS.map((step) => `minmax(0, ${share(step)}fr)`).join(" ");
 }
 
-// A ticket: its title and, while somebody is on it, their computer.
-export function ticketLink(id, one) {
+// A ticket: its title and, while somebody is on it, their computer. A list that is not read
+// beside the others, where many may have one title, has it `numbered`.
+export function ticketLink(id, one, numbered = false) {
   const href = to.ticket(id, one.id), where = one.computer || one.worker;
   const says = KINDS[one.kind];
   return h("a", { "class": `ticket ${one.kind}`, href, "data-key": href,
     title: `#${one.id} ${says}`,
-    "aria-label": `${one.title}. ${says}${one.worker && `, on ${where}`}` },
+    "aria-label": `${one.title}${numbered ? `, #${one.id}` : ""}. ${says}`
+      + `${one.worker && `, on ${where}`}` },
+  numbered && [h("span", { class: "number" }, `#${one.id}`), " "],
   one.kind === "paused" && mark("pause"), one.title,
   one.worker && [" ", h("b", { class: "on" }, where)]);
 }

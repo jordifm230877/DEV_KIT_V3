@@ -44,12 +44,13 @@ export const head = (trail, title, line, standing) => h("div", { class: "top" },
   h("h2", { id: "paper-title", tabindex: -1 }, title),
   h("div", { class: "where" }, line, h("p", { class: "standing" }, standing)));
 
-// Two columns side by side; where there is room for only one, the parts one after another.
-export function sheet(first, second, facts) {
+// Two columns side by side; where there is room for only one, the parts one after another, with
+// what comes `before` them all.
+export function sheet(first, second, facts, before) {
   const inOrder = first.flatMap((one, n) => [one, second[n]]).filter(Boolean);
   const nodes = (parts) => parts.map((one) => one.node);
   if (narrow.matches) {
-    return h("div", { class: "sheet" }, index(inOrder), nodes(inOrder), known(facts));
+    return h("div", { class: "sheet" }, before, index(inOrder), nodes(inOrder), known(facts));
   }
   return h("div", { class: "sheet" },
     h("div", { class: "beside" }, index(inOrder), known(facts)),
@@ -57,11 +58,12 @@ export function sheet(first, second, facts) {
     h("div", { class: "pane" }, nodes(second)));
 }
 
-// A text with each #12 as the way to that ticket. The numbers go up one by one, so that every
-// one up to the last on the board is a ticket, also those of epics that were closed.
+// A text with its `code` as code and each #12 as the way to that ticket. The numbers go up one by
+// one, so that every one up to the last on the board is a ticket, also those of closed epics.
 export function linked(project, text) {
   const last = Math.max(0, ...tickets(project).map(({ ticket }) => ticket.id));
-  return text.split(/(#\d+\b|https?:\/\/[^\s)]*[^\s).,;:])/).map((piece) => {
+  return text.split(/(`[^`\n]+`|#\d+\b|https?:\/\/[^\s)]*[^\s).,;:])/).map((piece) => {
+    if (/^`.+`$/.test(piece)) return h("code", null, piece.slice(1, -1));
     if (/^https?:/.test(piece)) {
       return h("a", { href: piece, target: "_blank", rel: "noopener" }, piece);
     }
@@ -75,10 +77,12 @@ export function linked(project, text) {
 export function prose(project, text) {
   const made = [];
   for (const line of text.split("\n").filter((each) => each.trim())) {
+    const [, sign, words] = /^\s*([-*]|\d+[.)]) (.*)$/.exec(line) || [];
     if (/^[A-Z][^.]{0,40}:$/.test(line)) made.push(h("h4", null, line.slice(0, -1)));
-    else if (/^\s*[-*] /.test(line)) {
+    else if (sign) {
       if (made.at(-1)?.tagName !== "UL") made.push(h("ul"));
-      made.at(-1).append(h("li", null, linked(project, line.replace(/^\s*[-*] /, ""))));
+      made.at(-1).append(h("li", null, h("i", null, /\d/.test(sign) ? sign : "–"), " ",
+        linked(project, words)));
     } else made.push(h("p", null, linked(project, line)));
   }
   return h("div", { class: "prose" }, made);

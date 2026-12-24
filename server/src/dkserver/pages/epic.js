@@ -7,7 +7,7 @@ import { opener, place } from "./forms.js";
 import { head, part, prose, route, sheet } from "./paper.js";
 import { order } from "./server.js";
 import { changed, now } from "./state.js";
-import { STATES, STEPS, column, progress, stateOf, writing } from "./steps.js";
+import { STATES, STEPS, column, over, progress, stateOf, writing } from "./steps.js";
 import { capital, listed } from "./words.js";
 
 function aboutPart(project, epic, key) {
@@ -31,15 +31,29 @@ function aboutPart(project, epic, key) {
     epic.closed && h("p", { class: "why" }, "Closed: nothing in it changes any more."));
 }
 
-function ticketsPart(project, epic) {
+function byState(project, some) {
   const states = [...STEPS.map(({ name, title }) => [title, name]), ["Done", "done"],
     ["Given up", "cancelled"]];
-  const rows = states.map(([title, name]) =>
-    [title, epic.tickets.filter((one) => column(one) === name)]).filter(([, some]) => some.length);
+  return h("dl", { class: "states" }, states
+    .map(([title, name]) => [title, some.filter((one) => column(one) === name)])
+    .filter(([, here]) => here.length)
+    .map(([title, here]) => [h("dt", null, title),
+      h("dd", null, here.map((one) => ticketLink(project.id, one, true)))]));
+}
+
+function ticketsPart(project, epic) {
   const { done, total } = progress(epic), act = h("span", null, `${done} of ${total} done`);
   return part("Tickets", { figure: epic.tickets.length || "", act },
-    h("dl", { class: "states" }, rows.map(([title, some]) => [h("dt", null, title),
-      h("dd", null, some.map((one) => ticketLink(project.id, one)))])));
+    byState(project, epic.tickets));
+}
+
+// The tickets in no epic never end being more: those to do, and those that ended, the last first.
+function looseParts(project, { tickets }) {
+  const { false: open = [], true: ended = [] } = Object.groupBy(tickets, over);
+  const listed = (title, some, none) => part(title, { figure: some.length || "" },
+    some.length ? byState(project, some) : h("p", { class: "none" }, none));
+  return [[listed("Open", open, "Nothing is left to do.")],
+    [listed("Ended", ended.toReversed(), "None has ended yet.")]];
 }
 
 // The documentation and the lessons that are still being written of an epic that was closed.
@@ -85,8 +99,8 @@ export function epicPaper(project, name, epic) {
   const facts = [["Follows", ways(project, epic.follows)],
     ["Followed by", ways(project, epic.leads)], ["Being written", writings(project, epic)]];
   if (!name) {
-    const whole = "Audits, reports and whatever else is of the whole project.";
-    return [head(trail, "In no epic", null, whole), sheet([ticketsPart(project, epic)], [], facts)];
+    const whole = "Proposals without an epic, audits and whatever else is of the whole project.";
+    return [head(trail, "In no epic", null, whole), sheet(...looseParts(project, epic), facts)];
   }
   const { title, says, at } = stateOf(epic), names = STATES;
   const also = epic.writing.length > 0 ? ` ${capital(listed(epic.writing.map(writing)))}.` : "";

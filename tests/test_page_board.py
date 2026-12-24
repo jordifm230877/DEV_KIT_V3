@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from browser import Site, Tab
-from invented import HARBOR, NOTES, answers, epic, project, ticket
+from invented import HARBOR, NOTES, ago, answers, epic, project, ticket
 
 
 @pytest.fixture
@@ -241,6 +241,10 @@ def test_an_address_that_leads_nowhere_says_so(tab: Tab, site_of: Site) -> None:
 @pytest.mark.parametrize("width", [390, 720, 1024, 1440, 3072])
 def test_nothing_is_wider_than_the_window(tab: Tab, site_of: Site, width: int) -> None:
     site_of.data = answers()
+    # As two real projects had it after a month: the longest a figure gets
+    site_of.data["numbers"] = {
+        "projects": {"1": [[ago(n), 1226, 136_000_000, 106_000_000] for n in range(40)]}
+    }
     tab.resize(width)
 
     for where in ("", "#/p/1", "#/p/1/epic/Booking"):

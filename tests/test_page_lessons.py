@@ -53,6 +53,8 @@ def test_the_lessons_of_the_projects_picked_and_of_one(page: Tab) -> None:
     page.see("Documentation")
 
     assert page.hash == "#/p/2/lessons" and len(rows(page)) == 1
+    page.see("1 lesson Write a lesson")
+    assert "Lessons 1 lesson" not in page.text
 
 
 def test_a_lesson_leads_to_the_tickets_it_came_from(page: Tab) -> None:

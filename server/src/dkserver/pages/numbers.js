@@ -5,6 +5,7 @@ import { h } from "./draw.js";
 import { UNITS, called, periods, today } from "./periods.js";
 import { answered } from "./server.js";
 import { changed, now } from "./state.js";
+import { small } from "./team.js";
 import { capital, short } from "./words.js";
 
 export const NUMBERS = `numbers/${Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"}`;
@@ -45,7 +46,7 @@ function keys(unit, all, chosen) {
 }
 
 function line(unit, days) {
-  const all = periods(days, unit, today());
+  const all = periods(days, unit, today(), small.matches ? 9 : 14);
   const chosen = now.period?.unit === unit ? Math.min(now.period.back, all[0].back) : 0;
   const one = all.find(({ back }) => back === chosen), name = called(unit, one);
   const [merged, sent, written] = one.sums, over = pointing(unit, all);
