@@ -144,6 +144,18 @@ def test_a_lesson_is_taken_out_once_the_user_is_sure(page: Tab, site_of: Site) -
     assert site_of.asked() == [{"project": "1", "do": "unlearn", "lesson": SORT["lesson"]}]
 
 
+def test_enter_pressed_twice_takes_no_lesson_out(page: Tab, site_of: Site) -> None:
+    page.go("#/p/1/lessons").see("Sort the berths")
+    page.eval(f"{page.pressable('Remove “Sort the berths before you compare them.”')}.focus()")
+
+    page.press("Enter")
+    page.see("No agent is given it from now on.")
+    page.press("Enter")
+
+    page.gone("No agent is given it from now on.")
+    assert site_of.orders == []
+
+
 def test_a_project_with_no_lesson_says_so(page: Tab, site_of: Site) -> None:
     site_of.data["lessons"] = {"projects": {"1": [SORT], "2": []}}
 

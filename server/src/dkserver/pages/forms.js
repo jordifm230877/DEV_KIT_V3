@@ -107,10 +107,12 @@ async function send(key, node, boxes, save) {
 }
 
 // Opens a form, unless it is open, and gives its place. `save` is given what each field says.
+// One with nothing to write in asks for a yes: it begins at the way out, so that a key pressed
+// twice is no yes.
 export function form(key, about) {
   if (forms.has(key)) return place(key);
   const { fields = [], says, words, save, quits = "Cancel", look = "save" } = about;
-  const boxes = fields.map((field, n) => boxOf(field, n ? null : `${key}/box`));
+  const first = `${key}/box`, boxes = fields.map((field, n) => boxOf(field, n ? null : first));
   const error = h("p", { class: "error", role: "alert" });
   const again = () => {
     error.textContent = "";
@@ -120,9 +122,9 @@ export function form(key, about) {
       h("label", null, label, note && h("small", null, note), boxes[n])),
     says && h("p", null, says),
     h("div", { class: "acts" },
-      h("button", { "class": `button ${look}`, "data-key": boxes.length ? null : `${key}/box` },
-        words),
-      quits && h("button", { type: "button", class: "quiet", onclick: () => cancel(key) }, quits),
+      h("button", { class: `button ${look}` }, words),
+      quits && h("button", { "type": "button", "class": "quiet", onclick: () => cancel(key),
+        "data-key": boxes.length ? null : first }, quits),
       error));
   node.addEventListener("submit", (event) => {
     event.preventDefault();
