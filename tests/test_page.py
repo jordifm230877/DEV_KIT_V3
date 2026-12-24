@@ -196,6 +196,7 @@ def test_a_ticket_that_waits_for_the_reader_is_told_from_one_that_stopped(
     (epic,) = board(project, site)["epics"]
 
     assert [ticket["kind"] for ticket in epic["tickets"]] == ["yours", "stopped", "paused"]
+    assert site("/api/ticket/2")["note"] == "question: which language?"
 
 
 def test_a_tickets_page_has_what_was_asked_what_happened_and_its_behaviour_tests(
