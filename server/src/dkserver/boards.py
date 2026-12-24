@@ -122,6 +122,7 @@ def project(ask: Ask, number: str, name: str) -> dict[str, Any]:
         **{"id": number, "name": name, "lessons": len(tickets.lessons())},
         "done": done.total(),
         "total": len(listed) - [*steps.values()].count(process.CANCELLED),
+        "last": max(steps, default=0),  # the number of the last ticket, wherever it is
         "agents": [*_team(ask("teams"), listed)],
         "epics": shown,
         "loose": [facts(ticket, steps) for ticket in loose],

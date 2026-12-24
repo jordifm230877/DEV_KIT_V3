@@ -38,8 +38,10 @@ def project(number: str, name: str, *epics: Facts, **more: Any) -> Facts:
     inside = [one for some in epics for one in some["tickets"]]
     done = sum(one["step"] == "done" for one in inside)
     past = more.get("ended", 0) + sum(one["done"] for one in more.get("closed", []))
+    last = max((one["id"] for one in [*inside, *loose]), default=0)
     return {
         **{"id": number, "name": name, "lessons": 0, "agents": [], "closed": [], "ended": 0},
+        "last": last,
         **{"done": done + past, "total": len(inside) + len(loose) + past},
         **{"epics": [*epics], "loose": [], **more},
     }

@@ -3,7 +3,6 @@
 import { leave, to } from "./address.js";
 import { lost } from "./bar.js";
 import { h, mark } from "./draw.js";
-import { tickets } from "./steps.js";
 
 export const narrow = matchMedia("(max-width: 999px)");
 
@@ -64,19 +63,18 @@ export function sheet(first, second, facts, before) {
 }
 
 // A text with its `code` as code and each #12 as the way to that ticket. The numbers go up one by
-// one, so that every one up to the last on the board is a ticket, also those of closed epics.
+// one, so that every one up to the last is a ticket, also those of closed epics.
 const PIECES = new RegExp("(`[^`\\n]+`|#\\d+\\b"
   + "|https?://(?:\\([^\\s()]*\\)|[^\\s()\"<>])+(?<![.,;:!?']))");
 export function linked(project, text) {
-  const last = Math.max(0, ...tickets(project).map(({ ticket }) => ticket.id));
   return text.split(PIECES).map((piece) => {
     if (/^`.+`$/.test(piece)) return h("code", null, piece.slice(1, -1));
     if (/^https?:/.test(piece)) {
       return h("a", { href: piece, target: "_blank", rel: "noopener" }, piece);
     }
     const number = Number(/^#(\d+)$/.exec(piece)?.[1]);
-    return number > 0 && number <= last ? h("a", { href: to.ticket(project.id, number) }, piece)
-      : piece;
+    const is = number > 0 && number <= project.last;
+    return is ? h("a", { href: to.ticket(project.id, number) }, piece) : piece;
   });
 }
 

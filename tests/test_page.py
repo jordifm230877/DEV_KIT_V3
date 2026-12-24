@@ -72,6 +72,7 @@ def test_an_epic_that_has_no_ticket_yet_is_on_the_board_too(project: Project, si
     mine, winter = board(project, site), site("/api/epic/Winter")
 
     assert [(epic["name"], epic["tickets"]) for epic in mine["epics"]] == [("Winter", [])]
+    assert mine["last"] == 0
     assert (winter["description"], winter["tickets"]) == ("Goal: to skate.", [])
 
 
@@ -95,6 +96,7 @@ def test_what_is_over_is_told_from_what_is_not(project: Project, site: Site) -> 
     assert mine["closed"] == [{"name": "Access", "done": 1}]
     assert (mine["loose"], mine["ended"]) == ([], 0), "a proposal turned down is not shown"
     assert (mine["done"], mine["total"]) == (1, 2)
+    assert mine["last"] == 5, "the numbers up to there are tickets, whatever the board shows"
 
 
 def test_the_board_says_which_agent_is_on_which_ticket(project: Project, site: Site) -> None:
