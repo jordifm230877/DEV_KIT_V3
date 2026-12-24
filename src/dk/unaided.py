@@ -30,6 +30,7 @@ from dk.tickets import Ticket, Tickets
 from dk.workspace import Workspace
 
 _LOOK = 30  # seconds between two looks at a pull request that waits
+MERGED = "merged"  # how the history of a ticket says that its work joined the project
 
 
 @dataclass(frozen=True)
@@ -149,12 +150,14 @@ class Unaided:
     def _joined(self, ticket: Ticket, trouble: str | None) -> Outcome:
         if trouble:
             return Stopped(trouble)
+        left = ""
         try:
             self.workspace.discard(ticket.id)
         except (OSError, RuntimeError) as error:
             # A test left in the copy a mount whose program had ended: the ticket, merged,
             # stayed at its merge and the work stopped. The work is in; the copy can wait.
-            self.tickets.record(ticket.id, f"merged; its copy could not be removed: {error}")
+            left = f"; its copy could not be removed: {error}"
+        self.tickets.record(ticket.id, f"{MERGED}{left}")  # the page counts merges by day
         return Passed()
 
     def _pulled(self, ticket: Ticket, logs: Path) -> Outcome:

@@ -15,6 +15,7 @@ ENOUGH = 10  # finished tickets given a lesson before it is weighed, and those c
 BEFORE = 20  # the finished tickets before a lesson that are counted
 SINCE = 100  # the tickets finished since a lesson before it is asked how many were given it
 FEW = 5  # of those, the tickets given a lesson that stays
+DRAW = "Draw the lessons of epic "  # how the ticket that draws them begins
 QUIET = "Nothing in it was rejected, blocked or asked."
 WEIGH = "Old enough to weigh, with the finished tickets before and after each:"
 WEIGHED = "lessons weighed"  # what a verifier rejects when some did not help
@@ -161,7 +162,7 @@ def wanted(epic: str, troubled: list[int], weigh: Sequence[str] = ()) -> str:
         f"On these tickets of it work was rejected, or an agent was blocked or had to ask: "
         f"{numbers}."
     )
-    drawn = f"Draw the lessons of epic {epic}, now closed. {learn if troubled else QUIET}"
+    drawn = f"{DRAW}{epic}, now closed. {learn if troubled else QUIET}"
     return "\n".join([drawn, *(["", WEIGH, *weigh] if weigh else [])])
 
 

@@ -307,13 +307,14 @@ def team(project: Project, program: str, *roles: str, settings: str = "", each: 
 
 
 Site = Callable[[str], Any]
+ALL = ("home", "numbers/")  # what the page asks of every project at once
 on_a_server = pytest.mark.parametrize("project", ["server"], indirect=True)  # only they have a page
 
 
 @pytest.fixture
 def site(project: Project, served: tuple[str, str, str], code: str) -> Site:
     """Ask the server's page as a browser where the user typed their code would. What is
-    asked under `/api/` is asked of this project, except `/api/home`."""
+    asked under `/api/` is asked of this project, except what is of them all (`ALL`)."""
     address = served[0]
     mine = f"{address}/api/p/{project.number}/"
     tools = project.root.parent / "tools"
@@ -323,7 +324,7 @@ def site(project: Project, served: tuple[str, str, str], code: str) -> Site:
 
     def get(path: str) -> Any:
         about = path.removeprefix("/api/")
-        whole = address + path if about in (path, "home") else mine + about
+        whole = address + path if about == path or about.startswith(ALL) else mine + about
         with urlopen(Request(whole, headers={"X-Code": code})) as answer:
             text = answer.read().decode()
             return json.loads(text) if "json" in answer.headers["Content-Type"] else text

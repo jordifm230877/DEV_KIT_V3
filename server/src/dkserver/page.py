@@ -15,6 +15,7 @@ from dk.audits import report
 from dk.jobs import PRINCIPAL
 from dk.tickets import Ask, Ticket, Tickets
 from dk.views import kind
+from dkserver import numbers
 from dkserver.store import Store
 
 _REPORT = re.compile(report("(.+)", r"(\d{4}-\d\d-\d\d)"))  # an audit's report: its day, its kind
@@ -177,12 +178,16 @@ def _asking(store: Store, project: str, by: str) -> Ask:
 
 
 def data(store: Store, what: str) -> object:
-    """What the page asks for: `home`, or `p/PROJECT/...` for something of one project.
-    LookupError for what there is not."""
+    """What the page asks for: `home`, `numbers/ZONE` for what each project merged and spent
+    by the days of a time zone, or `p/PROJECT/...` for something of one project. LookupError
+    for what there is not; ValueError for what cannot be asked so."""
     projects = store.projects()
     if what == "home":
         found = [_home(_asking(store, number, ""), number, name) for number, name in projects]
         return {"projects": found}
+    if what.startswith("numbers/"):
+        zone = what.partition("/")[2]
+        return {"projects": {n: numbers.by_day(_asking(store, n, ""), zone) for n, _ in projects}}
     match what.split("/", 2):
         case ["p", project, about] if project in dict(projects):
             name = dict(projects)[project]

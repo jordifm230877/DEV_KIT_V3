@@ -11,6 +11,13 @@ import os
 from dk import agents, forms, process
 from dk.tickets import Ticket, Tickets
 
+SUITE = "Run the project's whole test suite;"  # how the ticket that closes an epic begins
+
+
+def whole_suite(epic: str) -> str:
+    """What the ticket that closes an epic asks for."""
+    return f"{SUITE} {epic} closes when it passes."
+
 
 def close(tickets: Tickets, epic: str, suite: bool) -> None:
     """Mark an epic as complete; only one whose tickets are all merged or given up. Where
@@ -22,8 +29,8 @@ def close(tickets: Tickets, epic: str, suite: bool) -> None:
     if unfinished:
         raise LookupError(f"#{unfinished[0].id} is not finished")
     if suite:
-        wanted = f"Run the project's whole test suite; {epic} closes when it passes."
-        number = tickets.add(f"Close {epic}", wanted, process.CLOSING[0].name, epic, [])
+        first = process.CLOSING[0].name
+        number = tickets.add(f"Close {epic}", whole_suite(epic), first, epic, [])
         print(f"#{number} written; {epic} closes when the whole test suite passes")
         return
     tickets.close(epic)

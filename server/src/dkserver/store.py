@@ -91,6 +91,10 @@ _ALL = (
     " FROM ticket WHERE project = %(p)s"
 )
 _ONE = "WHERE project = %(p)s AND id ="
+# An amount as `dk` writes it, 900, 1.5k or 2.3M: part {0} of what was found, its unit {1}.
+_ADDED = (
+    "sum(m[{0}]::numeric * CASE m[{1}] WHEN 'k' THEN 1000 WHEN 'M' THEN 1000000 ELSE 1 END)::bigint"
+)
 # %(p)s is the project, %(by)s the computer asking, %(1)s onwards what `dk` sent, in its order.
 ASKED = {
     "add": "WITH next AS (UPDATE project SET tickets = tickets + 1 WHERE id = %(p)s"
@@ -128,6 +132,20 @@ ASKED = {
     " FROM history WHERE project = %(p)s AND ticket = %(1)s ORDER BY id",
     "said": "SELECT what FROM history WHERE project = %(p)s AND strpos(what, %(1)s) = 1"
     " ORDER BY id",
+    # The tickets merged on each day of the time zone %(1)s: when their history says so, or,
+    # before it did, when it ends. Those whose text begins as one of %(2)s merge nothing.
+    "merged": "SELECT to_char(at AT TIME ZONE %(1)s, 'YYYY-MM-DD'), count(*) FROM (SELECT"
+    " coalesce(max(at) FILTER (WHERE what ~ '^merged(;|$)'), max(at)) AS at"
+    " FROM history JOIN ticket ON ticket.project = history.project AND ticket.id = ticket"
+    " WHERE history.project = %(p)s AND step = 'done' AND NOT spec ^@ ANY(%(2)s::text[])"
+    " GROUP BY ticket.id) AS ended GROUP BY 1",
+    # The tokens sent and written on each of those days, as each job's line says them.
+    "spent": "SELECT to_char(at AT TIME ZONE %(1)s, 'YYYY-MM-DD'),"
+    f" {_ADDED.format(1, 2)}, {_ADDED.format(3, 4)} FROM (SELECT at, regexp_match(what,"
+    " '^[^:]*(?: used| interrupted [(]started [^)]*[)][.] Last reported usage was)"
+    " ([0-9.]+)([kM]?) tokens in, ([0-9.]*[0-9])([kM]?) out[.]?$') AS m FROM history"
+    " WHERE project = %(p)s AND strpos(what, ' tokens in, ') > 0) AS said"
+    " WHERE m IS NOT NULL GROUP BY 1",
     # A lesson is kept with the place the history had reached, to tell the tickets after it.
     "learn": "INSERT INTO lesson (project, text, since) SELECT %(p)s, %(1)s,"
     " coalesce(max(id), 0) FROM history WHERE project = %(p)s ON CONFLICT DO NOTHING",

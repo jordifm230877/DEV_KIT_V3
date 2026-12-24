@@ -12,7 +12,8 @@ LONGEST = 60_000  # the characters kept of a report, half from each end
 ENDED = 20  # the tickets reports asked for that ended, shown to whoever reads the next
 FOUND = "Found by the report on "  # how a ticket's text says that a report asked for it
 AGAIN = "a report on the same commit was handed in again"
-_WANTED = "A report on commit {commit}, handed in from outside dk:"
+REPORT = "A report on commit "  # how the job that reads one begins
+_WANTED = REPORT + "{commit}, handed in from outside dk:"
 # How a ticket's place is told to whoever reads a report; at any other step it is open.
 _PLACES = {"proposed": "waits for the user", "cancelled": "turned down", "done": "finished"}
 

@@ -77,6 +77,8 @@ class _Answers(BaseHTTPRequestHandler):
             self._say(401, {"error": str(error)})
         except LookupError as error:
             self._say(404, {"error": str(error)})
+        except ValueError as error:
+            self._say(400, {"error": str(error)})
 
     def _say(self, status: int, what: object) -> None:
         self._send(status, _DATA, json.dumps(what).encode())
