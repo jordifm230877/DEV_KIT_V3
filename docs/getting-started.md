@@ -242,8 +242,8 @@ acceptance criteria and what is out of scope.
 In Herdr the tab you talk in is named `Principal` while the conversation lasts, a `status`
 tab says which agent is on which ticket and lists the unfinished tickets, and each agent
 has a tab showing what it is doing (`--no-tabs` opens none). Outside Herdr,
-`dk status --watch` in another terminal shows the same board, and so does the page of a
-project kept on a server (section 10). Next to a working agent the board says how many
+`dk status --watch` in another terminal shows the same board; a project kept on a server
+also has one on its page (section 10). Next to a working agent the board says how many
 tokens its job has sent to the model and how many the model wrote so far; `dk show NUMBER`
 lists the same for each job that ended. The terminal shows jobs on other computers on
 separate lines, for example `coder-1 on laptop`. After a crash, the next `dk run`, `dk talk`
@@ -279,6 +279,7 @@ afterwards reads it.
 
 A ticket nobody has worked on yet can be rewritten: `dk edit N --title "..." --spec "..."`,
 or with neither, in your editor (`$VISUAL` or `$EDITOR`). Only you and the Principal can.
+On the page (section 10) you can also rewrite one whose behaviour tests wait for you.
 
 A ticket you no longer want: `dk cancel N`, or tell the Principal. Its unmerged work is
 thrown away.
@@ -316,7 +317,10 @@ dk reject 3 --note "what to change"
 ```
 
 For a project kept on a server they are easiest to read and decide on in its page
-(section 10).
+(section 10). There you can also change them before you approve: write a scenario of your
+own, change one, or remove one and say why, which the agents are told so that none writes it
+again. A removed one can be put back until you decide. Once you approve, they are what the
+coder has to build.
 
 Only you can approve: `dk` refuses this to any agent, the Principal included. After
 approval the scenarios are read-only. A coder that changes one has it put back and the work
@@ -470,8 +474,9 @@ asked of you, and the epic does not wait for it.
 
 `dk lessons` shows the lessons kept, each with its place and the day it was kept;
 `dk lessons --remove N` takes out one you find wrong, and `dk lessons --given N` shows
-those the tester and the coder of ticket N were given. A project that kept them in
-`docs/lessons.md` no longer has that file read: remove it.
+those the tester and the coder of ticket N were given. The page of the server (section 10)
+has those of every project, and there you can also write, change and remove them. A project
+that kept them in `docs/lessons.md` no longer has that file read: remove it.
 
 Claude agents started by DevKit keep no notes of their own between jobs; the lessons are
 what the project remembers. Your own Claude sessions are not affected.
@@ -679,12 +684,30 @@ logs and each ticket's copy stay on the computer that does the work.
 
 **The page.** The server has one page for all its projects, at its own address. It opens
 locked: type the code whoever runs the server made for you; the browser keeps it until you
-press *Lock*. Its front page lists what waits for you in every project, the agents working
-now and the projects. Inside a project are its board, its epics and tickets with their
-behaviour tests, its documents under *Documentation* and its audit reports under *Audits*,
-by day, the latest first. You approve, send back, answer, pause, give up, trust an epic and
-rewrite a ticket there, as with the commands. A project that keeps its tickets in its
-folder has no page.
+press *Lock*. *Light* and *Dark*, beside it, change how it looks. A project that keeps its
+tickets in its folder has no page.
+
+- *The board* has a column for each state a ticket goes through and a row for each epic,
+  whose own state is marked under its name. A ticket shows its title and, while somebody is
+  on it, the name of their computer. In orange is what waits for you: an answer, or your
+  approval. The proposals are in the first column.
+- *Which projects.* The board begins with every project. Press the names at the top to see
+  only some, or a project's own title to go into it: there you have its board alone, its
+  lessons, its documents under *Documentation* and its audit reports under *Audits*, by day,
+  the latest first.
+- *Above the board* are the tickets merged and the tokens spent today, this week, this month
+  and this year, in the projects you see, and who is working now. Press one of these to open
+  its ticket; the agent's name there leads to what it is writing.
+- *A ticket* opens over the board when you press it: what was asked, your notes and the
+  agents', its behaviour tests, what each agent did and all that happened to it. What you can
+  decide is at its foot: accept or turn down, approve or send back, answer, pause, give up.
+  Its title and text can be changed until you approve it; after that you can add notes, which
+  whoever works on it next reads.
+- *An epic* opens the same way, and there you can change its name and description and trust
+  it. Once closed it no longer changes; until its documentation and its lessons are written
+  it stays on the board and says so.
+- *Lessons* has those of the projects you see, with the tickets they come from and how many
+  tickets each was given to.
 
 The page has what each computer sent it. A ticket's behaviour tests arrive when they are
 written. While `dk run`, `dk talk` or `dk night` goes on, the computer sends every few
@@ -692,9 +715,9 @@ seconds the Markdown files under `docs/` that changed, as they are in its folder
 last 200 lines of each agent's work; all of an agent's work stays in `.devkit/logs/`. A
 computer that is cut off without ending stays listed as working until it works again.
 
-When a job ends, the computer also sends all the agent wrote in it. The page of a ticket
-lists them under *What the agents did*: who, at which step, how it answered, how long it
-took and what it spent; each leads to the whole of it. Nothing of this is thrown away.
+When a job ends, the computer also sends all the agent wrote in it. A ticket has them on
+the page under *What happened*: who, at which step, how it answered, how long it took and
+what it spent; each leads to the whole of it. Nothing of this is thrown away.
 Bring the server up to date before `dk`: an older server refuses the jobs it is sent.
 
 **Merging by pull request.** With several people on a project, have each ticket merged by a

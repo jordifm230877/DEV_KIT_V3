@@ -52,9 +52,11 @@ time.
 | `director` | Carries out the step each ticket waits for; the only piece that decides | Talk to models or Git directly |
 | `unaided` | The steps the program carries out itself, with no agent: a ticket's checks, the whole test suite when an epic is closed, the merge; a composer | Decide what comes next |
 | `jobs` | The jobs agents are given on a ticket: what each is told and what its answer means; a composer | Decide where a ticket goes next |
-| `orders` | What the user, or the Principal for them, asks of a ticket with a command or from the page: send on, give up, pause, decide; a composer | Start anything |
+| `behaviour` | The behaviour tests of a ticket: read-only for its coder, and what the user makes of them on the page until the ticket's copy has it; a composer | Read Gherkin |
+| `asked` | What the user asks for from the page: each order by its name, carried out as the command that does it; a composer | Start anything |
+| `orders` | What the user, or the Principal for them, asks of a ticket with a command or from the page: send on, give up, pause, add a note, decide; a composer | Start anything |
 | `writing` | What is asked to be written in the ticket list: a ticket, a proposal, a ticket rewritten, a proposal moved, a fault seen again; a composer | Start anything |
-| `epics` | What is asked about an epic: describe, close, reopen, trust; a composer | Start anything |
+| `epics` | What is asked about an epic: describe, rename, close, reopen, trust; a composer | Start anything |
 | `upkeep` | Work on the whole project, not one ticket: writes audits and documentation runs for the user, the close of an epic and the night shift, the lessons of a closed epic and the job that reads a report from outside; sets when the night shift starts; a composer | Start anything |
 | `nightly` | Has the system start commands at set times, given as a crontab line (systemd timers, or launchd on macOS) | Know what a command does |
 | `principal` | What the Principal is told, in the conversation and about a stopped ticket | Start anything |
@@ -67,7 +69,7 @@ time.
 | `lessons` | The form of a lesson and how long it may be; whose a lesson is; which are old enough to weigh; what the verifier who weighs them, the auditor who writes them, the verifier who checks them and those given them are told | — |
 | `triage` | A report handed in from outside: how it is kept as a job, which tickets whoever reads it is shown, what that agent is told | Know the ticket list |
 | `choosing` | Which of many lessons a ticket is given: those a small model says apply to what it asks (an Ollama on the network, or OpenAI's Decisions API), or the nearest by shared words | Know what a lesson is |
-| `learning` | The lessons kept with the ticket list: which a ticket is given, what an auditor finds in its copy and what is kept of what it leaves; a composer | Start anything |
+| `learning` | The lessons kept with the ticket list: which a ticket is given, what an auditor finds in its copy, what is kept of what it leaves, and what the user writes and takes out; a composer | Start anything |
 | `workspace` | A separate copy of the code per ticket; merging; bringing the project from its remote and sending it there | Decide when to merge |
 | `pulls` | Opens, looks at and merges a ticket's pull request on GitHub, through `gh` | Know what a ticket is |
 | `checks` | Runs the project's check commands | Interpret results |
@@ -85,10 +87,12 @@ time.
 | conversation (`dk talk`) | The Principal talks with the user; its only tool is the `dk` command | Approve or reject unless the user says so, finish tickets or skip steps |
 | stop review | A ticket that stops goes to the Principal as a job: it answers from what the project already says, or explains the stop to the user | Decide for the user, change files |
 
-The server (`server/src/dkserver/`) has three pieces of its own: `store` keeps the lists in
+The server (`server/src/dkserver/`) has a few pieces of its own: `store` keeps the lists in
 PostgreSQL and carries out each question `dk` names; `answers` answers `dk` and the page over
-HTTP; `page` says what the page shows and carries out what is decided there with `dk`'s own
-pieces. The page itself (`pages/`) is plain HTML, CSS and JavaScript with no build step.
+HTTP; `page` knows what the page may ask for and has each thing said by one piece (`boards`,
+`papers`, `numbers`, `taught`, `written`), or carried out by `dk`'s own. The page itself
+(`pages/`) is plain HTML, CSS and JavaScript modules with no build step, one file for each
+part of it, and its letters (`fonts/`) come from the server too: it asks nothing of the web.
 
 An agent answers every job in one of three ways: done, blocked (with the reason), or a
 question for the user. It never needs to know what happens next.
@@ -201,14 +205,38 @@ the user's projects have moved; then the one in the folder goes.
 
 ### The page
 
-- **One page for every project**, handed out by the server: first what waits for the user
-  in all projects, then the agents working now, then the projects; inside a project, its
-  board, epics, tickets, documents and audit reports. A project that keeps its list in its
-  folder has no page.
-- **What is decided there**: approve or send back behaviour tests, accept or turn down a
-  proposal, answer, give up, pause or rewrite a ticket, trust an epic or withdraw that. The
-  server carries these out with the same code as the commands, and still touches no Git,
-  agent or check.
+- **One board for every project**, handed out by the server. Its columns are the states a
+  ticket goes through, and each epic is a band across them that says which of its own states
+  it is in (proposed, preparing, building, closing, closed) and what is still being written
+  of it, its documentation or its lessons. A ticket there is its title and, while somebody is
+  on it, the name of their computer. The board of all the projects is narrowed to some of them
+  with a press; inside a project it is the same with that project alone. Above it are the
+  numbers and who is working now. Agreed with the user on 2026-12-24, who chose this look
+  among three. A project that keeps its list in its folder has no page.
+- **Papers.** A ticket or an epic opens as a paper over the board, with an address of its
+  own: what was asked, what was added to it since and by whom, its behaviour tests, what
+  each agent did and what happened, and at its foot what can be decided now. What waits for
+  the user is not listed apart, as the user asked: it is marked on the board, comes first in
+  its column, and the title of the browser's tab counts it.
+- **What is done there**: approve behaviour tests or send them back, and first write, change
+  or take out a scenario; accept, turn down or move a proposal; answer, give up, pause or add
+  a note to a ticket; rewrite one that still waits for the user's word; name and describe an
+  epic, trust it or withdraw that; write, change and take out lessons. The server carries
+  these out with the same code as the commands, and still touches no Git, agent or check.
+- **The numbers** are the tickets merged and the tokens sent and written, by day, week, month
+  and year, of the projects shown. They are read from the tickets' histories, where each job
+  leaves what it spent and, since this page, the merge its moment: a ticket finished before
+  that counts on the day of the last thing that happened to it. The days are those of the
+  time zone the browser is in.
+- **It keeps itself up to date.** Every two seconds the page asks for what it shows and draws
+  it over what is there: what is being written, where the reader is and what they unfolded
+  stay. What is written and not saved is kept, for each ticket and epic, while the page is
+  open.
+- **Tried in a real browser.** `tests/test_page_*.py` press and read the page in a Chromium
+  (`tests/browser.py` starts it and speaks to it) with invented projects, and in
+  `test_page_whole.py` with a real server and `dk` behind it. They are skipped where there is
+  no Chromium. They took the place of a stand-in for a browser, which could not tell where the
+  focus went, what a finger can press or that a part of the page never arrived.
 - **Who may look and decide.** Whoever has a code (`python -m dkserver code NAME`), typed
   into the page; the server keeps its fingerprint. Without it the page shows nothing, as it
   holds every project's documents. A computer's key does not unlock it: that computer's
@@ -227,7 +255,7 @@ the user's projects have moved; then the one in the folder goes.
   first line that says how much was left out: the end is where it failed, a request
   carries ten megabytes and a character can take twelve bytes of it. The longest of 2 412
   real jobs had 132 368. Nothing is thrown away yet: how much it takes is looked at first.
-  The page of a ticket lists its jobs and leads to each. A server older than `dk` does not
+  The paper of a ticket lists its jobs and leads to each. A server older than `dk` does not
   know the question and refuses every job, so the server is brought up to date first. A
   project that keeps its list in its folder sends nothing. Not kept: the output of the
   checks, which stays under `.devkit/logs/ticket-N/`; its failure is in the ticket's history.
@@ -278,8 +306,13 @@ What the product does now, by subject. How each decision was reached is in Git.
   option, in the user's editor). The user and the Principal may; the history keeps what it
   said before. Once worked on it is refused, as tests or code would be left for a ticket
   that says something else; `retry --note` adds to it instead.
-- What the user says with `dk retry --note` or `dk reject --note` is added to the ticket
-  itself, so every agent after reads it.
+- On the page the user rewrites a ticket until they have approved it: a proposal, and also
+  one whose behaviour tests wait for them, since there they see the two together and can
+  change both or send the tests back. Agreed with the user on 2026-12-24. Approved, it only
+  takes notes.
+- What the user says with `dk retry --note` or `dk reject --note`, or notes on the page, is
+  added to the ticket itself, so every agent after reads it. The page tells it apart from
+  what was asked.
 - `dk close EPIC`, once all its tickets are merged or given up, is the user's statement that
   it is finished: the list shows it as one line and it takes no more tickets. `dk reopen`
   undoes it.
@@ -324,6 +357,19 @@ What the product does now, by subject. How each decision was reached is in Git.
   the history says so. On a job no agent can. Sending tests back uses up no attempt.
 - Read-only means the `.feature` files the ticket's test-writer wrote; a coder may add
   scenarios of its own. Changed or deleted ones are put back and the work is returned.
+- The user has the last word on the scenarios themselves, on the page and while they wait for
+  approval: they write some of their own, change them, or take one out and say why. Agreed
+  with the user on 2026-12-24.
+  - The page alone reads the Gherkin: it sends all that the file is to say and what was done
+    to which scenario. The server keeps both apart from what the test-writer left, so that a
+    scenario taken out can be put back.
+  - Nothing is written in the ticket's copy until the user decides, since another computer may
+    have it. Approved, the ticket waits at `approve` with the note `approved with the user's
+    own changes` until that computer has written them there, and they are then as read-only as
+    the rest. A ticket left with none goes on as one that takes none.
+  - Sent back, they are written there before the test-writer begins. Either way the ticket
+    says which scenarios are the user's, to be kept, and which they took out and why, so that
+    no agent writes them again.
 - `dk reject` also works after approval: wrong tests go back to the test-writer and are
   approved again. Once a ticket is merged, a later ticket's test-writer may change or remove
   its tests, approved again as that ticket's own.
@@ -591,7 +637,10 @@ What the product does now, by subject. How each decision was reached is in Git.
   ticket harder to choose: on a real project 24 of the 40 lessons a week old or more had
   not reached them, and the day the rule was built it would take 16 of its 56 out. One given to 5 stays for good.
   Agreed with the user on 2026-12-22. `dk lessons` shows them, and
-  `dk lessons --remove N` takes one out. A project that had them in `docs/lessons.md`, as
+  `dk lessons --remove N` takes one out. On the page the user reads them for every project,
+  with how many tickets each was given to, and writes, changes and takes them out. One the
+  user writes names no ticket and is held to the 40 words alone; it is chosen and weighed as
+  the others are. A project that had them in `docs/lessons.md`, as
   three did, has that file read no more: the user removes it.
 - A closed epic has its lessons drawn, where there is an auditor, if work in it was
   rejected or an agent was blocked or asked: `learn`, `confirm`, `keep`. The auditor, who
@@ -609,9 +658,9 @@ What the product does now, by subject. How each decision was reached is in Git.
   changes is a new lesson. One whose form is wrong or that is too long goes back to the
   auditor before any verifier is asked.
 - The ticket of an epic's lessons waits for any such ticket not yet finished: four epics
-  closed together once all added to the same lessons, and each starts from those kept.
-  Known and left: a lesson the user takes out while such a ticket is at work comes back
-  with it.
+  closed together once all added to the same lessons, and each starts from those kept. Which
+  those were is remembered with the ticket, to tell what the auditor did from what the user
+  wrote or took out meanwhile: before, a lesson the user took out came back with it.
 - A lesson says which kind of rejection it is to prevent (`Prevents: …`), and is weighed
   once 10 merged tickets were given it: the ticket of an epic's
   lessons then begins with `weigh`, and is written for that alone when nothing went wrong
@@ -809,6 +858,7 @@ What the product does now, by subject. How each decision was reached is in Git.
   again.
 - No command takes over a ticket another computer holds: cancel it and write it again.
 - If the server cannot be reached, no project on it can be worked.
+- What is written on the page and not saved is lost when the page is closed or loaded again.
 - What a person writes in a review on GitHub is not carried to the coder.
 - A ticket can break a scenario of an earlier one; it shows only when the epic is closed.
 - That no check reads `docs/` is assumed: what comes there at a merge has no check run again.
@@ -822,5 +872,5 @@ What the product does now, by subject. How each decision was reached is in Git.
 
 Beads, backups and retention, a separate watcher process for Git, per-role credentials,
 resuming a job that was cut off or failed (only one that stopped to ask is picked up again),
-writing tickets or epics and editing epics or behaviour tests from the page, taking up on
-one computer a ticket begun on another, a second server kept as a copy of the first.
+writing tickets or epics from the page, taking up on one computer a ticket begun on another,
+a second server kept as a copy of the first.

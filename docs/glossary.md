@@ -21,7 +21,7 @@
 - **Brief** — the instructions an agent receives for one job.
 - **Answer** — the last line of an agent's reply (`RESULT: ...`): done, blocked or question.
 - **Verdict** — a reviewer's answer: approved, or rejected with what must change.
-- **Note** — one line a coder may add to its answer for the user (`RESULT: done: ...`); kept in the ticket's history and shown to no reviewer.
+- **Note** — what the user adds to a ticket (`--note`, or on the page): it becomes part of it, and every agent after reads it. A coder's note is one line it may add to its answer for the user (`RESULT: done: ...`), kept in the ticket's history and shown to no reviewer.
 - **Session** — what an agent program remembers of one job; with it, an agent that stopped to ask picks its job up again instead of starting afresh.
 - **Outcome** — how a step ended: passed, failed (the work goes back to be redone), lost (the step gave nothing usable and is done again) or stopped (the user decides).
 - **Attempt** — one try at a ticket; a failed or lost outcome uses one up.
@@ -38,7 +38,8 @@
 - **Test timing** — a row a runner can print in a check log to show a test's elapsed time, combined worker time, case count and result to the suite auditor.
 - **Component** — a part of a project tested and audited apart, named under `[components]` with the paths it holds. A check may be for one (`component = "NAME"` or `paths`), and so may an audit (`dk audit KIND NAME`).
 - **Whole test suite** — the commands under `[checks.epic]`, run only when an epic is closed. What fails becomes a ticket of that epic, and the suite is run again once it is merged.
-- **Behaviour test** — a Gherkin scenario written before the code and approved by the user.
+- **Behaviour test** — a Gherkin scenario written before the code and approved by the user, who may write, change or remove some on the page before that.
+- **Own changes** — what the user made of a ticket's behaviour tests on the page: the text of the files and a mark for each scenario they wrote, changed or removed. The server keeps them until the ticket's computer writes them in its copy.
 - **Vetting** — the look a reviewer takes at new behaviour tests before the user is asked to approve them (step `vet`).
 - **Protected** — a behaviour-test file the user approved; the program puts it back if a coder changes it.
 - **Without behaviour tests** — a ticket written, accepted or sent on with `--no-behaviour-tests` because it changes nothing a user of the product can see; it goes to the coder with no test-writer.
@@ -54,7 +55,7 @@
 - **Night shift** — `dk night`: the audits that have something new to look at, a documentation run when one is due, then the unfinished tickets.
 - **Part of the night shift** — `audit`, `document` or `tickets`: `dk night PART` does that work alone, and each part may start by itself at times of its own. `dk night audit KIND...` is the audits of those kinds alone, with times of their own.
 - **Work on the whole project** — an audit, a documentation run or the lessons of an epic; one computer does it at a time.
-- **Board** — the view that redraws itself (`dk status --watch`, the `status` tab, a project on the page): what each agent is doing and the unfinished tickets.
+- **Board** — the view that redraws itself. In the terminal (`dk status --watch`, the `status` tab): what each agent is doing and the unfinished tickets. On the page: a column for each state of a ticket and a row for each epic, of one project or of many.
 - **Tab** — a Herdr tab that shows one agent's work as it happens; nothing typed there reaches the agent.
 - **Reasoning** — how hard an agent's model thinks before it answers, set per agent (`reasoning = "high"`); the program's default when left out.
 - **Spent** — the tokens a job has sent to its model and the tokens the model wrote, as the agent's program reports them; it measures cost, not how full the model's memory is.
@@ -65,5 +66,7 @@
 - **Transfer** — moving the ticket list a project keeps in its folder to a server (`dk transfer ADDRESS`), with its numbers, epics, history and documents.
 - **Ticket's computer** — the computer that took a ticket of a project kept on the server; it alone works on it, and the others show it as `on NAME`.
 - **Computer's key** — what a computer shows the server to be answered; one per computer, kept in `~/.config/devkit/keys.toml`, never in Git.
-- **Page** — the one page the server hands out for all its projects: what waits for the user, the agents working now, and each project's board, tickets, documents and audit reports.
+- **Page** — the one page the server hands out for all its projects: their board, the agents working now, what was merged and spent, the lessons, and each project's documents and audit reports.
+- **Paper** — a ticket or an epic opened over the board on the page, with all there is on it and what can be decided at its foot.
+- **Merged** — said of a ticket whose work joined the project, by pull request or directly; the page counts them by day.
 - **Code** — what a person types to unlock the page, made for them by whoever runs the server. Not a computer's key, which that computer's agents can read.
