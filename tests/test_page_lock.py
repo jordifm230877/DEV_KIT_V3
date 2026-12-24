@@ -69,7 +69,7 @@ def test_locking_the_page_forgets_the_code_and_what_was_shown(page: Tab) -> None
 
     page.see("This page is locked")
     assert "Second boat" not in page.text and page.eval(KEPT) is None
-    assert page.title == "DevKit"
+    assert page.title == "DevKit" and "not known" not in page.text
 
 
 def test_locking_the_page_forgets_what_was_being_written(page: Tab, site_of: Site) -> None:
@@ -84,6 +84,17 @@ def test_locking_the_page_forgets_what_was_being_written(page: Tab, site_of: Sit
     page.click("Leaving before the last night")
 
     assert page.value("Add a note") == ""
+
+
+def test_an_order_with_a_code_taken_back_meanwhile_locks_the_page(page: Tab, site_of: Site) -> None:
+    site_of.data["p/1/ticket/252"] = whole(LEAVING, "Booking")
+    page.go("#/p/1/ticket/252").write("Add a note", "Between us.")
+
+    site_of.knows = False
+    page.click("Add the note")
+
+    page.see("This page is locked", "That code is not known.")
+    assert site_of.orders == []
 
 
 def test_locking_one_tab_locks_the_others(page: Tab) -> None:

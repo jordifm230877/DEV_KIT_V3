@@ -96,7 +96,6 @@ async function carriedOut(project, what) {
   } catch {
     throw new Error("The server did not answer. See whether it was done before you try again.");
   }
-  if (answer.status === 401) unlock("", true);
   if (!answer.ok) throw new Error(capital(words.error));
   return words.said;
 }

@@ -517,6 +517,43 @@ def test_what_changes_is_drawn_without_a_reload(board: Tab, site_of: Site) -> No
     assert board.eval("document.querySelector('table.board').mine") == 1
 
 
+def test_the_numbers_are_asked_once_a_minute_and_the_rest_each_time(
+    board: Tab, site_of: Site
+) -> None:
+    """The server reads every ticket there ever was to count them."""
+    for many in range(2, 5):
+        board.look()
+        while site_of.asked_for.count("projects") < many:
+            board.see("Up to date")
+
+    assert len([one for one in site_of.asked_for if one.startswith("numbers/")]) == 1
+
+
+def test_an_answer_that_a_later_one_overtook_is_not_drawn(tab: Tab, site_of: Site) -> None:
+    """It says how things were before what the reader sees now."""
+    site_of.data = answers()
+    tab.first("""{ const ask = fetch; window.fetch = async (...what) => {
+      const late = window.late, answer = await ask(...what);
+      if (late) await late;
+      return answer; }; }""")
+    tab.go().see("Second boat on one booking")
+    came = "window.late = new Promise((go) => { window.comes = go; }) && undefined"
+    tab.eval(came)
+    asked = len(site_of.asked_for)
+    tab.look()  # this one is held on its way back
+    while len(site_of.asked_for) == asked:
+        time.sleep(0.02)
+
+    site_of.data["projects"] = {"projects": [HARBOR | {"name": "harbor-berths"}, NOTES]}
+    tab.eval("window.late = null")
+    tab.look()
+    tab.see("harbor-berths")
+    tab.eval("window.comes()")
+    tab.eval("new Promise((go) => setTimeout(go, 100))")
+
+    assert "harbor-berths" in tab.text
+
+
 def test_back_finds_the_board_where_it_was_left(board: Tab, site_of: Site) -> None:
     """Drawn a moment late, the board was put where the page in between, a short one, let it."""
     many = [HARBOR | {"id": str(n), "name": f"harbor-{n}"} for n in range(6)]

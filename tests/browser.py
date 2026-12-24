@@ -345,6 +345,8 @@ class Site:
         self.does: Callable[[dict[str, Any]], None] = lambda order: None
         self._goes_on: threading.Event | None = None
         self.down = False
+        self.knows = True  # whether the code of the reader is still one of the server's
+        self.asked_for: list[str] = []
         self.drops: list[str] = []  # the parts of the page that get lost on the way, once each
 
     def hold(self) -> threading.Event:
@@ -361,6 +363,7 @@ class Site:
         return self.orders
 
     def answer(self, store: object, what: str) -> Any:
+        self.asked_for.append(what)
         if self.down:
             raise ConnectionError("the server is down")
         if what.startswith("numbers/"):
@@ -384,8 +387,11 @@ class Site:
 class _People:
     """Stands where the store does, and knows one reader."""
 
+    def __init__(self, site: Site) -> None:
+        self._site = site
+
     def known(self, key: str, whose: str = "computer") -> str:
-        return "reader" if key == CODE else ""
+        return "reader" if key == CODE and self._site.knows else ""
 
 
 @pytest.fixture(scope="session")
@@ -410,7 +416,7 @@ def invented(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[Site, str]]:
     monkeypatch.setattr(page, "order", site.order)
 
     class Answers(answers._Answers):
-        store = _People()  # type: ignore[assignment]
+        store = _People(site)  # type: ignore[assignment]
 
         def do_GET(self) -> None:
             if self.path not in site.drops:
