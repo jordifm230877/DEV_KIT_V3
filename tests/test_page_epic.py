@@ -83,6 +83,23 @@ def test_an_epic_with_another_name_is_found_under_it(page: Tab, site_of: Site) -
     assert page.hash == "#/p/1"
 
 
+def test_an_epic_with_no_ticket_leaves_with_its_description(page: Tab, site_of: Site) -> None:
+    def gone(order: dict[str, object]) -> None:
+        del site_of.data["p/1/epic/Winter"]
+
+    site_of.does = gone
+    site_of.data["p/1/epic/Winter"] = paper(epic("Winter"))
+    page.go("#/p/1/epic/Winter").see("It has no tickets yet.")
+
+    page.click("Edit")
+    page.see("Left empty, the epic goes")
+    page.write("Description", "")
+    page.click("Save")
+    page.shut()
+
+    assert page.hash == "#/p/1"
+
+
 def test_trusting_an_epic_is_asked_first(page: Tab, site_of: Site) -> None:
     page.go("#/p/1/epic/Booking").see("Trust this epic")
 

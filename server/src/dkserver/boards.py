@@ -69,12 +69,13 @@ def writing(tickets: list[Ticket], steps: dict[int, str]) -> dict[str, list[dict
 
 
 def _epics(
-    tickets: list[Ticket], steps: dict[int, str], closed: Collection[str], trusted: set[str]
+    tickets: list[Ticket], steps: dict[int, str], listed: Tickets, closed: Collection[str]
 ) -> Iterator[dict[str, Any]]:
-    """Each epic that is open, or closed and still written of, with its tickets. One that
-    follows a closed epic is held back by nothing, so only the open ones are named."""
-    late = writing(tickets, steps)
-    for epic in sorted({ticket.epic for ticket in tickets if ticket.epic}):
+    """Each epic that is open, also one only described so far, or closed and still written of,
+    with its tickets. One that follows a closed epic is held back by nothing, so only the open
+    ones are named."""
+    late, trusted = writing(tickets, steps), listed.trusted()
+    for epic in sorted({one.epic for one in tickets if one.epic} | listed.described().keys()):
         if epic in closed and epic not in late:
             continue
         yield {
@@ -112,7 +113,7 @@ def project(ask: Ask, number: str, name: str) -> dict[str, Any]:
     listed = tickets.all()
     steps = {ticket.id: ticket.step for ticket in listed}
     closed = tickets.closed()
-    shown = [*_epics(listed, steps, closed, tickets.trusted())]
+    shown = [*_epics(listed, steps, tickets, closed)]
     done = Counter(ticket.epic for ticket in listed if ticket.step == process.DONE)
     folded = sorted(closed - {epic["name"] for epic in shown})
     loose = [ticket for ticket in listed if not ticket.epic and ticket.step not in OVER]

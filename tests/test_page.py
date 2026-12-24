@@ -64,6 +64,16 @@ def test_the_board_has_every_open_epic_with_its_tickets(project: Project, site: 
     assert (mine["done"], mine["total"], mine["closed"]) == (0, 4, [])
 
 
+def test_an_epic_that_has_no_ticket_yet_is_on_the_board_too(project: Project, site: Site) -> None:
+    project.configure(coder=HELLO)
+    project.dk("epic", "Winter", "--spec", "Goal: to skate.")
+
+    mine, winter = board(project, site), site("/api/epic/Winter")
+
+    assert [(epic["name"], epic["tickets"]) for epic in mine["epics"]] == [("Winter", [])]
+    assert (winter["description"], winter["tickets"]) == ("Goal: to skate.", [])
+
+
 def test_what_is_over_is_told_from_what_is_not(project: Project, site: Site) -> None:
     project.configure(coder=HELLO)
     for title, epic in (("Greet", "Access"), ("Never", "Access"), ("Wave", "Vault")):

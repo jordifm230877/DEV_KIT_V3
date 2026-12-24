@@ -126,6 +126,7 @@ ASKED = {
     "trusted": "SELECT epic FROM trusted WHERE project = %(p)s",
     "describe": "INSERT INTO epic (project, name, description) VALUES (%(p)s, %(1)s, %(2)s)"
     " ON CONFLICT (project, name) DO UPDATE SET description = EXCLUDED.description",
+    "undescribe": "DELETE FROM epic WHERE project = %(p)s AND name = %(1)s",
     "described": "SELECT name, description FROM epic WHERE project = %(p)s",
     "rename": "WITH inside AS (UPDATE ticket SET epic = %(2)s WHERE project = %(p)s"
     " AND epic = %(1)s), said AS (UPDATE epic SET name = %(2)s WHERE project = %(p)s"

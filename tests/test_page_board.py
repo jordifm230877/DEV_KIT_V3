@@ -78,6 +78,15 @@ def test_an_epic_says_where_it_is(board: Tab, site_of: Site) -> None:
     ]
 
 
+def test_an_epic_that_has_no_ticket_yet_says_so(board: Tab, site_of: Site) -> None:
+    site_of.data["home"] = {"projects": [project("1", "harbor-bookings", epic("Winter"))]}
+
+    board.look()
+    board.see("Winter no tickets Proposed")
+
+    assert "It has no tickets yet." in str(board.eval("document.querySelector('.epic').title"))
+
+
 def test_an_epic_says_what_is_written_of_it_after_it_was_closed(board: Tab) -> None:
     row = "[...document.querySelectorAll('.epic')].find((one) => one.innerText.startsWith('Notes'))"
 

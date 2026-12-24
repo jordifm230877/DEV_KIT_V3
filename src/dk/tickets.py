@@ -164,6 +164,10 @@ class Tickets:
         """Say what an epic is for, in place of what was said before."""
         self._ask("describe", epic, description)
 
+    def undescribe(self, epic: str) -> None:
+        """Forget what an epic was said to be for."""
+        self._ask("undescribe", epic)
+
     def rename(self, epic: str, name: str) -> None:
         """Call an epic something else, with all that is in it."""
         self._ask("rename", epic, name)

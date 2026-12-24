@@ -80,7 +80,8 @@ function epicHead(id, epic) {
   const says = [epic.trusted && "trusted", after, ...epic.writing.map(writing)];
   const title = `Epic. ${stateOf(epic).says}${trust}`;
   return h("a", { "class": "epic", href, "data-key": href, title },
-    h("b", null, epic.name), h("span", null, `${done} of ${total}`), track(epic),
+    h("b", null, epic.name),
+    h("span", null, epic.tickets.length ? `${done} of ${total}` : "no tickets"), track(epic),
     says.some(Boolean) && h("small", null, says.filter(Boolean).join(", ")));
 }
 

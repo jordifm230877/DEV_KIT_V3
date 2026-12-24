@@ -63,7 +63,8 @@ const TOLD = [
 export function stateOf(epic) {
   const open = epic.tickets.filter((one) => !over(one));
   const [title] = TOLD.find(([, is]) => is(epic, open));
-  return { title, says: SAYS[title], at: STATES.indexOf(title === READY ? "Closing" : title) };
+  const says = epic.tickets.length ? SAYS[title] : "It has no tickets yet.";
+  return { title, says, at: STATES.indexOf(title === READY ? "Closing" : title) };
 }
 
 export const progress = (epic) => ({

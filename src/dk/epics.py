@@ -92,8 +92,10 @@ def reword(tickets: Tickets, epic: str, name: str, spec: str) -> None:
         raise LookupError(f"epic '{epic}' is closed: nothing in it changes")
     if name != epic:
         _rename(tickets, epic, name, inside)
-    if spec != said:
+    if spec:
         tickets.describe(name, spec)
+    elif said:  # with no tickets either, nothing is left of it
+        tickets.undescribe(name)
     print(f"{name} saved")
 
 

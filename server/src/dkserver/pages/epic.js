@@ -12,14 +12,17 @@ import { capital, listed } from "./words.js";
 
 function aboutPart(project, epic, key) {
   const form = place(key);
+  const bare = !epic.tickets.length;
   const save = async (name, spec) => {
     const said = { do: "describe", epic: epic.name, name, spec };
-    const called = name.trim().replace(/\s+/g, " ");
-    await order(project.id, said, () => location.replace(to.epic(project.id, called)));
+    const next = bare && !spec.trim() ? to.project(project.id)
+      : to.epic(project.id, name.trim().replace(/\s+/g, " "));
+    await order(project.id, said, () => location.replace(next));
   };
   const how = () => ({
     fields: [{ label: "Name", value: epic.name, rows: 1 },
-      { label: "Description", value: epic.description, rows: 8 }],
+      { label: "Description", value: epic.description, rows: 8,
+        note: bare && "Left empty, the epic goes: it has no tickets." }],
     words: "Save",
     unsaved: "The name and description have changes you have not saved.",
     save,
@@ -42,9 +45,11 @@ function byState(project, some) {
 }
 
 function ticketsPart(project, epic) {
+  if (!epic.tickets.length) {
+    return part("Tickets", {}, h("p", { class: "none" }, "It has no tickets yet."));
+  }
   const { done, total } = progress(epic), act = h("span", null, `${done} of ${total} done`);
-  return part("Tickets", { figure: epic.tickets.length || "", act },
-    byState(project, epic.tickets));
+  return part("Tickets", { figure: epic.tickets.length, act }, byState(project, epic.tickets));
 }
 
 // The tickets in no epic never end being more: those to do, and those that ended, the last first.

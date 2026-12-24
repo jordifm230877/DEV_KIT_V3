@@ -78,8 +78,8 @@ def epic(ask: Ask, name: str) -> dict[str, Any]:
     """An epic and all its tickets; with no name, the tickets in none."""
     tickets = Tickets(ask)
     listed = tickets.all()
-    inside = [one for one in listed if one.epic == name]
-    if name and not inside:
+    inside, said = [one for one in listed if one.epic == name], tickets.described().get(name, "")
+    if name and not inside and not said:
         raise LookupError(f"there is no epic {name}")
     steps = {one.id: one.step for one in listed}
     others = sorted({one.epic for one in listed} - {name, ""})
@@ -87,7 +87,7 @@ def epic(ask: Ask, name: str) -> dict[str, Any]:
         "name": name,
         "closed": name in tickets.closed(),
         "trusted": name in tickets.trusted(),
-        "description": tickets.described().get(name, ""),
+        "description": said,
         "follows": sorted(boards.ahead(name, listed)),
         "leads": [other for other in others if name in boards.ahead(other, listed)],
         "writing": boards.writing(listed, steps).get(name, []),

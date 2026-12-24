@@ -69,6 +69,21 @@ def test_an_epic_does_not_take_the_name_of_another(project: Project, site: Site)
     assert site("/api/epic/Manners")["description"] == "Goal: be kind."
 
 
+def test_an_epic_with_no_ticket_goes_when_nothing_is_said_of_it(
+    project: Project, site: Site
+) -> None:
+    greeted(project)
+    project.dk("epic", "Winter", "--spec", "Goal: to skate.")
+
+    said = renamed(project, "Winter", "Winter", "")
+    kept = renamed(project, "Manners", "Manners", "")
+
+    assert said.startswith("200") and kept.startswith("200")
+    assert [epic["name"] for epic in board(project, site)["epics"]] == ["Manners", "Vault"]
+    assert renamed(project, "Winter", "Winter").startswith("400 there is no epic")
+    assert renamed(project, "Vault", "Winter").startswith("200"), "its name is free again"
+
+
 def test_an_epic_is_not_renamed_while_its_whole_suite_runs(project: Project, site: Site) -> None:
     """The run closes the epic it began with, by its name."""
     greeted(project, settings=suite(project, needs_cake=False))
