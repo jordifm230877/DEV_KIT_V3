@@ -173,3 +173,9 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: v
 }
 .chooser [type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
 .told { font: 500 15px/20px var(--table); outline: none; }
+/* The second of two quick presses is not meant for what the first one put there: a question for
+   a yes or, after it, the choice of trust */
+#sure ~ button, .writing:not(:has(textarea, input)) button, .foot .chooser:only-child {
+  animation: unread .5s;
+}
+@keyframes unread { from, to { pointer-events: none; } }

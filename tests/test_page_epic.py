@@ -150,6 +150,49 @@ def test_trusting_an_epic_is_asked_first(page: Tab, site_of: Site) -> None:
     assert site_of.asked() == [{"project": "1", "do": "trust", "epic": "Booking", "given": True}]
 
 
+def test_two_quick_taps_do_not_give_the_trust(page: Tab, site_of: Site) -> None:
+    """The question grows the foot, and on a phone its yes comes right under the finger."""
+    page.resize(390, 844)
+    page.go("#/p/1/epic/Booking")
+    page.wait(page.pressable("Trust this epic"), "the choice")
+    x, y = page.middle(page.box("Trust this epic"))
+
+    page.press_at(x, y)
+    page.press_at(x, y)
+
+    page.see("a verifier alone", "Trust it")
+    assert under(page, "[data-key='trust/yes']", x, y), "the second one was on the yes"
+    assert site_of.orders == []
+
+
+def test_two_quick_taps_on_the_yes_do_not_take_the_trust_back(page: Tab, site_of: Site) -> None:
+    def trusted(order: dict[str, object]) -> None:
+        site_of.data["p/1/epic/Booking"] |= {"trusted": order["given"]}
+
+    site_of.does = trusted
+    page.resize(390, 844)
+    page.go("#/p/1/epic/Booking").click("Trust this epic")
+    page.wait(page.pressable("Trust it"), "the yes")
+    x, y = page.middle(page.pressable("Trust it"))
+
+    page.press_at(x, y)
+    page.press_at(x, y)
+
+    page.wait(f"{page.box('Trust this epic')}.checked", "the epic trusted")
+    page.gone("a verifier alone")
+    assert under(page, ".foot .chooser", x, y), "the second one was on the choice"
+    assert site_of.orders == [{"project": "1", "do": "trust", "epic": "Booking", "given": True}]
+
+
+def under(page: Tab, what: str, x: float, y: float) -> bool:
+    """Whether something is where the reader pressed."""
+    left, top, right, bottom = page.eval(
+        "(({ left, top, right, bottom }) => [left, top, right, bottom])"
+        f"(document.querySelector({what!r}).getBoundingClientRect())"
+    )
+    return bool(left < x < right and top < y < bottom)
+
+
 def test_trust_is_withdrawn_at_once(page: Tab, site_of: Site) -> None:
     page.go("#/p/1/epic/Prices").see("Trust this epic")
     assert page.eval("document.querySelector('dialog [type=checkbox]').checked") is True

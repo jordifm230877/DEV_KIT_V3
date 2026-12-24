@@ -41,7 +41,8 @@ _KEYS = {
 # What can be pressed and seen, in the paper while one is open, by the words it goes by.
 _FIND = """((words, nth) => {
   const place = document.querySelector("dialog[open]") || document.body;
-  const seen = (one) => one.checkVisibility() && one.getBoundingClientRect().width > 0;
+  const seen = (one) => one.checkVisibility() && one.getBoundingClientRect().width > 0
+    && getComputedStyle(one).pointerEvents !== "none";
   const plain = (text) => (text || "").replace(/\\s+/g, " ").trim();
   const all = [...place.querySelectorAll("a, button, label, select, [role=slider]")]
     .filter(seen).map((one) => [one, [one.getAttribute("aria-label"), one.innerText].map(plain)]);
@@ -230,18 +231,23 @@ class Tab:
         """Wait until no paper is open."""
         self.wait("!document.querySelector('dialog[open]')", "the page with no paper")
 
+    def pressable(self, words: str, nth: int = 0) -> str:
+        """What can be pressed and goes by these words, as an expression."""
+        return f"{_FIND}({json.dumps(words)}, {nth})"
+
     def has(self, words: str) -> bool:
-        """Whether something that goes by these words can be pressed."""
-        return bool(self.eval(f"Boolean({_FIND}({json.dumps(words)}, 0))"))
+        return bool(self.eval(f"Boolean({self.pressable(words)})"))
 
     def click(self, words: str, nth: int = 0) -> None:
-        found = f"{_FIND}({json.dumps(words)}, {nth})"
+        found = self.pressable(words, nth)
         self.wait(found, words)
         self.click_at(found)
 
     def click_at(self, found: str) -> None:
         """Press what an expression gives, in its middle and with the mouse."""
-        x, y = self.middle(found)
+        self.press_at(*self.middle(found))
+
+    def press_at(self, x: float, y: float) -> None:
         for kind in ("mouseMoved", "mousePressed", "mouseReleased"):
             self.mouse(kind, x, y)
 
