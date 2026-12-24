@@ -4,6 +4,7 @@ project, for whoever has a code; and what each computer sends for it while it wo
 from __future__ import annotations
 
 import json
+from typing import Any
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -11,18 +12,27 @@ import pytest
 from conftest import Project, Site, on_a_server
 from test_behaviour_tests import APPROVED_TEXT, HELLO, TESTER
 
-# A coder that, in the middle of its job, asks the site what the user's browser would.
-pytestmark = on_a_server
+from dk import central
 
+pytestmark = on_a_server
+# A coder that, in the middle of its job, asks the site what the user's browser would.
 LOOKS = """
 from urllib.request import Request, urlopen
 here = pathlib.Path(sys.argv[0]).parent
 code = {"X-Code": (here / "code.txt").read_text()}
-with urlopen(Request((here / "site.txt").read_text() + "board", headers=code)) as answer:
-    (here / "board.json").write_bytes(answer.read())
+home = (here / "site.txt").read_text().partition("p/")[0] + "home"
+with urlopen(Request(home, headers=code)) as answer:
+    (here / "home.json").write_bytes(answer.read())
 pathlib.Path('greeting.txt').write_text('hello\\n')
 print('RESULT: done')
 """
+
+
+def board(project: Project, site: Site, home: Any = None) -> dict[str, Any]:
+    """This project as the page shows it among all."""
+    every = (home or site("/api/home"))["projects"]
+    found: dict[str, Any] = next(one for one in every if one["id"] == project.number)
+    return found
 
 
 def refused(site: Site, path: str) -> tuple[int, str]:
@@ -31,56 +41,48 @@ def refused(site: Site, path: str) -> tuple[int, str]:
     return error.value.code, error.value.read().decode()
 
 
-def test_the_board_lists_the_agents_and_the_tickets_of_each_epic(
-    project: Project, site: Site
-) -> None:
-    project.configure(coder=HELLO, verifier="print('RESULT: approved')")
+def test_the_board_has_every_open_epic_with_its_tickets(project: Project, site: Site) -> None:
+    project.configure(coder=HELLO)
     project.dk("add", "Sign in", "--spec", "a", "--epic", "Access")
     project.dk("add", "Sign out", "--spec", "b", "--epic", "Access", "--after", "1")
     project.dk("add", "List items", "--spec", "c", "--epic", "Vault", "--after", "2")
     project.dk("propose", "Tidy", "--spec", "d")
 
-    board = site("/api/board")
+    mine = board(project, site)
 
-    assert (board["project"], board["agents"]) == ("project", []), "no computer is working"
-    loose, access, vault = board["epics"]
-    assert [epic["name"] for epic in board["epics"]] == ["", "Access", "Vault"]
-    assert [ticket["id"] for ticket in access["tickets"]] == [1, 2]
-    assert [ticket["title"] for ticket in loose["tickets"]] == ["Tidy"]
+    assert (mine["name"], mine["agents"]) == ("project", []), "no computer is working"
+    access, vault = mine["epics"]
+    assert [epic["name"] for epic in mine["epics"]] == ["Access", "Vault"]
     first, second = access["tickets"]
-    assert (first["kind"], first["step"], first["waits"]) == ("ticket", "specify", [])
-    assert first["behaviour"] is True
-    assert (second["kind"], second["follows"], second["waits"]) == ("held", [1], [1])
+    assert (first["id"], first["title"], first["step"]) == (1, "Sign in", "specify")
+    assert (first["kind"], first["waits"], first["worker"]) == ("queued", [], "")
+    assert (second["kind"], second["waits"]) == ("held", [1])
     assert (access["follows"], vault["follows"]) == ([], ["Access"])
-    assert (access["done"], access["closed"]) == (0, False)
+    assert access["trusted"] is False
+    assert [(ticket["title"], ticket["kind"]) for ticket in mine["loose"]] == [("Tidy", "proposed")]
+    assert (mine["done"], mine["total"], mine["closed"]) == (0, 4, [])
 
 
-def test_the_board_has_what_each_epic_is_for(project: Project, site: Site) -> None:
+def test_what_is_over_is_told_from_what_is_not(project: Project, site: Site) -> None:
     project.configure(coder=HELLO)
-    project.dk("epic", "Access", "--spec", "Goal: people get in.")
-    project.dk("add", "Sign in", "--spec", "a", "--epic", "Access")
-    project.dk("propose", "Tidy", "--spec", "d")
-
-    loose, access = site("/api/board")["epics"]
-
-    assert (loose["description"], access["description"]) == ("", "Goal: people get in.")
-
-
-def test_the_board_says_what_is_finished_and_which_epics_are_closed(
-    project: Project, site: Site
-) -> None:
-    project.configure(coder=HELLO)
-    project.dk("add", "Greet", "--spec", "a", "--epic", "Access")
-    project.dk("add", "Never", "--spec", "b", "--epic", "Access")
+    for title, epic in (("Greet", "Access"), ("Never", "Access"), ("Wave", "Vault")):
+        project.dk("add", title, "--spec", "a", "--epic", epic)
+    project.dk("add", "Bow", "--spec", "a", "--epic", "Vault", "--after", "1")
     project.dk("cancel", "2")
+    project.dk("cancel", "3")
+    project.dk("propose", "Tidy", "--spec", "d")
+    project.dk("reject", "5", "--note", "no")
     project.dk("run")
     project.dk("close", "Access")
 
-    (access,) = site("/api/board")["epics"]
+    mine = board(project, site)
 
-    assert [ticket["kind"] for ticket in access["tickets"]] == ["done", "cancelled"]
-    assert (access["done"], access["closed"]) == (1, True)
-    assert access["tickets"][1]["waits"] == []
+    (vault,) = mine["epics"]
+    assert [ticket["kind"] for ticket in vault["tickets"]] == ["cancelled", "stopped"]
+    assert vault["follows"] == [], "Access, which it follows, is closed: it holds nothing back"
+    assert mine["closed"] == [{"name": "Access", "done": 1}]
+    assert (mine["loose"], mine["ended"]) == ([], 0), "a proposal turned down is not shown"
+    assert (mine["done"], mine["total"]) == (1, 2)
 
 
 def test_the_board_says_which_agent_is_on_which_ticket(project: Project, site: Site) -> None:
@@ -90,27 +92,64 @@ def test_the_board_says_which_agent_is_on_which_ticket(project: Project, site: S
 
     project.dk("run")
 
-    seen = json.loads((project.root.parent / "tools" / "board.json").read_text())
+    home = json.loads((project.root.parent / "tools" / "home.json").read_text())
+    seen = board(project, site, home)
     coder, verifier = seen["agents"]
     assert (coder["name"], coder["ticket"], coder["computer"]) == ("coder-1", 1, "tests")
+    assert (coder["title"], coder["step"], coder["spent"]) == ("Greet", "code", [0, 0])
     assert coder["since"] and coder["role"] == "coder"
-    assert verifier == {
-        **{"computer": "tests", "name": "verifier-1", "role": "verifier"},
-        **{"ticket": None, "since": "", "spent": ""},
-    }
-    assert seen["epics"][0]["tickets"][0]["worker"] == "coder-1"
-    assert site("/api/board")["agents"] == [], "its computer no longer works on the project"
-    assert site("/api/ticket/1")["computer"] == "tests"
+    assert verifier == {"computer": "tests", "name": "verifier-1", "role": "verifier"}
+    (ticket,) = seen["epics"][0]["tickets"]
+    assert (ticket["kind"], ticket["worker"], ticket["computer"]) == ("working", "coder-1", "tests")
+    now = board(project, site)
+    assert now["agents"] == [], "its computer no longer works on the project"
 
 
-def test_the_board_says_why_a_ticket_stopped(project: Project, site: Site) -> None:
-    project.configure(coder="print('RESULT: question: which language?')")
-    project.dk("add", "Vague", "--spec", "Do the thing.")
+def test_the_board_says_every_ticket_the_same_check_is_running_on(
+    project: Project, site: Site
+) -> None:
+    """Two tickets of a real project had their `features` check running at once, and the
+    page, as the terminal's view did, showed one of them."""
+    project.configure(coder=HELLO)
+    project.dk("add", "Greet", "--spec", "Say hello.")
+    project.dk("add", "Part", "--spec", "Say goodbye.")
+    project.dk("add", "Bow", "--spec", "Bow.")
+    tickets = project.tickets()
+    for number, step, who in (
+        (1, "check", "check unit"),
+        (2, "check", "check unit"),
+        (3, "code", "principal-1"),
+    ):
+        tickets.move(number, step, 0, "", False)
+        assert tickets.claim(number)
+        tickets.assign(number, who)
+    sent = central.Project(project.server.split('"')[1], project.number)
+    sent("here", json.dumps([["principal-1", "principal"], ["coder-1", "coder"]]))
+
+    agents = board(project, site)["agents"]
+    sent("gone")
+
+    assert [(one["name"], one["role"], one.get("ticket")) for one in agents] == [
+        ("principal-1", "principal", 3),
+        ("coder-1", "coder", None),
+        ("check unit", "", 1),
+        ("check unit", "", 2),
+    ]
+
+
+def test_a_ticket_that_waits_for_the_reader_is_told_from_one_that_stopped(
+    project: Project, site: Site
+) -> None:
+    project.configure(coder="print('RESULT: question: which language?')", tester=TESTER)
+    project.dk("add", "Greet", "--spec", "Say hello.")
+    project.dk("add", "Vague", "--spec", "Do the thing.", "--no-behaviour-tests")
+    project.dk("add", "Later", "--spec", "Do it.", "--no-behaviour-tests")
+    project.dk("pause", "3")
     project.dk("run")
 
-    (ticket,) = site("/api/board")["epics"][0]["tickets"]
+    (epic,) = board(project, site)["epics"]
 
-    assert (ticket["kind"], ticket["note"]) == ("stopped", "question: which language?")
+    assert [ticket["kind"] for ticket in epic["tickets"]] == ["yours", "stopped", "paused"]
 
 
 def test_a_tickets_page_has_what_was_asked_what_happened_and_its_behaviour_tests(
@@ -123,9 +162,10 @@ def test_a_tickets_page_has_what_was_asked_what_happened_and_its_behaviour_tests
     ticket = site("/api/ticket/1")
 
     assert (ticket["title"], ticket["spec"], ticket["epic"]) == ("Greet", "Say hello.", "Access")
-    assert (ticket["kind"], ticket["approval"]) == ("stopped", True)
-    assert any("tester-1 started" in line for line in ticket["history"])
-    assert ticket["tests"] == [{"name": "features/greet.feature", "text": APPROVED_TEXT}]
+    assert (ticket["kind"], ticket["approval"], ticket["computer"]) == ("yours", True, "tests")
+    assert ["tester-1 started"] in [line[1:] for line in ticket["history"]]
+    (test,) = ticket["tests"]
+    assert (test["name"], test["text"]) == ("features/greet.feature", APPROVED_TEXT)
 
 
 def test_the_behaviour_tests_of_a_merged_ticket_can_still_be_read(
@@ -140,7 +180,7 @@ def test_the_behaviour_tests_of_a_merged_ticket_can_still_be_read(
     ticket = site("/api/ticket/1")
 
     assert (ticket["kind"], ticket["approval"]) == ("done", False)
-    assert ticket["tests"] == [{"name": "features/greet.feature", "text": APPROVED_TEXT}]
+    assert [test["text"] for test in ticket["tests"]] == [APPROVED_TEXT]
 
 
 def test_asking_for_what_is_not_there_says_so(project: Project, site: Site) -> None:
@@ -150,7 +190,8 @@ def test_asking_for_what_is_not_there_says_so(project: Project, site: Site) -> N
     assert refused(site, "/api/nothing")[0] == 404
     assert refused(site, "/nothing.html")[0] == 404
     assert refused(site, "/../devkit.toml")[0] == 404
-    assert refused(site, "/api/p/none/board")[0] == 404
+    assert refused(site, "/api/p/none/docs")[0] == 404
+    assert refused(site, "/api/epic/None")[0] == 404
 
 
 def test_the_page_and_its_parts_are_served(project: Project, site: Site) -> None:
@@ -335,10 +376,8 @@ def test_the_last_lines_of_an_agents_work_reach_the_page_while_it_works(
     work, home = json.loads((project.root.parent / "tools" / "seen.json").read_text())
     assert "thinking about the greeting" in work["lines"]
     assert (work["project"], work["computer"], work["agent"]) == ("project", "tests", "coder-1")
-    (mine,) = [one for one in home["projects"] if one["id"] == project.number]
-    (agent,) = mine["working"]
+    (agent,) = board(project, site, home)["agents"]
     assert (agent["name"], agent["computer"], agent["ticket"]) == ("coder-1", "tests", 1)
-    assert (agent["title"], agent["step"], mine["computers"]) == ("Greet", "code", ["tests"])
     assert "RESULT: done" in site("/api/work/tests/coder-1")["lines"], "what it ended with"
 
 
@@ -363,25 +402,6 @@ def test_an_agent_that_has_not_worked_has_no_lines(project: Project, site: Site)
     assert code == 404 and "coder-1" in said
 
 
-def test_the_front_page_has_what_waits_for_the_user_in_every_project(
-    project: Project, site: Site
-) -> None:
-    project.configure(coder="print('RESULT: question: which language?')")
-    project.dk("add", "Vague", "--spec", "Do the thing.", "--no-behaviour-tests")
-    project.dk("add", "Fine", "--spec", "Do it.", "--after", "1")
-    project.dk("add", "Never", "--spec", "Not this.")
-    project.dk("cancel", "3")
-    project.dk("propose", "Tidy", "--spec", "d")
-    project.dk("run")
-
-    (mine,) = [one for one in site("/api/home")["projects"] if one["id"] == project.number]
-
-    assert (mine["name"], mine["done"], mine["total"]) == ("project", 0, 3)
-    assert [(one["id"], one["kind"]) for one in mine["needs"]] == [(1, "stopped"), (4, "proposed")]
-    assert mine["needs"][0]["note"] == "question: which language?"
-    assert (mine["working"], mine["computers"]) == ([], [])
-
-
 def ask(address: str, code: str = "", sent: bytes | None = None) -> int:
     try:
         with urlopen(Request(address, sent, {"X-Code": code})) as answer:
@@ -402,7 +422,7 @@ def test_the_page_shows_nothing_and_changes_nothing_without_a_code(
 
     for wrong in ("", "not-the-code", key):  # a computer's key, which its agents can read
         assert ask(f"{address}/api/home", wrong) == 401, wrong
-        assert ask(f"{mine}/board", wrong) == 401, wrong
+        assert ask(f"{mine}/docs", wrong) == 401, wrong
         assert ask(f"{mine}/order", wrong, retry) == 401, wrong
     assert "stopped at code" in project.dk("status"), "nobody sent it on"
     assert ask(f"{address}/", "") == 200, "the page itself, which then asks for the code"

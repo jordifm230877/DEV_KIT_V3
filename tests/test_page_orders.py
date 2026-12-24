@@ -40,7 +40,7 @@ def test_the_user_is_given_a_code_that_nobody_could_guess(project: Project, site
     project.configure(coder=HELLO)
     code = (project.root.parent / "tools" / "code.txt").read_text()
 
-    assert len(code) >= 20 and code not in site("/page.js") + json.dumps(site("/api/board"))
+    assert len(code) >= 20 and code not in site("/page.js") + json.dumps(site("/api/home"))
 
 
 def test_behaviour_tests_are_approved_from_the_page(project: Project, site: Site) -> None:
@@ -168,7 +168,7 @@ def test_the_page_is_told_why_an_order_cannot_be_carried_out(project: Project, s
 def test_what_is_not_an_order_is_refused(project: Project, site: Site) -> None:
     tools = project.root.parent / "tools"
     headers = {"X-Code": (tools / "code.txt").read_text()}
-    for path, body in (("order", b"not json"), ("order", b"[1]"), ("board", b"{}")):
+    for path, body in (("order", b"not json"), ("order", b"[1]"), ("docs", b"{}")):
         request = Request((tools / "site.txt").read_text() + path, body, headers)
         with pytest.raises(HTTPError) as error:
             urlopen(request)

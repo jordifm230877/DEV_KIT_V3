@@ -7,14 +7,17 @@ ticket list. It starts nothing.
 
 from __future__ import annotations
 
+import re
 import shlex
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from dk import audits, config, documents, learning, lessons, nightly, process, triage
+from dk import audits, config, documents, epics, learning, lessons, nightly, process, triage
 from dk.tickets import Ticket, Tickets
 from dk.workspace import Workspace
+
+_AUDIT = re.compile(rf"(?:{'|'.join(map(str.capitalize, audits.AUDITS))}) audit(?: of .+)?")
 
 
 def _staffed(project: Path, steps: tuple[process.Step, ...]) -> bool:
@@ -25,6 +28,23 @@ def _staffed(project: Path, steps: tuple[process.Step, ...]) -> bool:
 def _needs(project: Path, steps: tuple[process.Step, ...]) -> None:
     if not _staffed(project, steps):
         raise config.ConfigError(f"no agent has the role '{steps[0].role}'")
+
+
+def work(ticket: Ticket) -> tuple[process.Step, ...]:
+    """The process a ticket goes through or, once it is over, went through: its step no
+    longer says which then, but how it was written does."""
+    if ticket.step not in (process.DONE, process.CANCELLED):
+        return process.of(ticket.step)
+    begins = {
+        epics.SUITE: process.CLOSING,
+        lessons.DRAW: process.LESSONS,
+        triage.REPORT: process.TRIAGE,
+    }
+    own = [steps for beginning, steps in begins.items() if ticket.spec.startswith(beginning)]
+    if not own and not ticket.epic:
+        own = [process.DOCUMENT] * (ticket.title == documents.TITLE)
+        own += [process.AUDIT] * bool(_AUDIT.fullmatch(ticket.title))
+    return own[0] if own else process.PROCESS
 
 
 def auditor(project: Path) -> None:

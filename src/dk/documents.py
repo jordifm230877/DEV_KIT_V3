@@ -128,16 +128,24 @@ RESULT: done
 {always}"""
 
 
+_OF = "Bring up to date the documentation of what epic "  # how what `closed` says begins
+_CLOSED = " built, now that it is closed: "
+
+
 def closed(epic: str, built: list[str]) -> str:
     """What the run that follows the close of an epic is to do; `built` are its finished
     tickets, each as "#number title"."""
     return (
-        f"Bring up to date the documentation of what epic {epic} built, now that it is "
-        f"closed: {'; '.join(built)}. `git log --grep='Ticket #N:'` shows the work of "
+        f"{_OF}{epic}{_CLOSED}{'; '.join(built)}. `git log --grep='Ticket #N:'` shows the work of "
         "ticket N. Leave the rest of the documentation as it is, but for index.md and the "
         "links to what you move. Propose, as said below, only for the studies and plans "
         "this epic was built from: its tickets and docs/decisions.md name them."
     )
+
+
+def epic(asked: str) -> str:
+    """The closed epic a run that asks this documents; "" for one that goes through all."""
+    return asked[len(_OF) :].partition(_CLOSED)[0] if asked.startswith(_OF) else ""
 
 
 def brief(about: str, always: str, command: str, known: list[str]) -> str:

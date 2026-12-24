@@ -14,7 +14,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from queue import Empty, Queue
 
-from dk import briefs, principal
+from dk import briefs, principal, writing
 from dk.config import Agent, Config, ConfigError
 from dk.jobs import PRINCIPAL, Jobs, label
 from dk.process import (
@@ -209,7 +209,7 @@ class Director:
             self._free[PRINCIPAL].put(agent)
         self.workspace.restore(number)
         if reply.kind == "done" and reply.text:
-            self.tickets.amend(number, f"The Principal answered: {reply.text}")
+            self.tickets.amend(number, writing.ADDED["the Principal"] + reply.text)
             self.tickets.record(number, f"sent on by {agent.name}: {reply.text}")
             position = retry(position)
         elif reply.kind != "unclear":

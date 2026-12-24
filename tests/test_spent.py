@@ -9,6 +9,7 @@ import sqlite3
 
 import pytest
 from conftest import Programs, Project, Site, on_a_server, team
+from test_page import board
 
 # What each program reports as it works: 1 500 tokens sent in all, and how many written.
 PI = """
@@ -45,13 +46,14 @@ from urllib.request import Request, urlopen
 sys.stdout.flush()
 tools = here.parent / "tools"
 code = {"X-Code": (tools / "code.txt").read_text()}
+every, _, mine = (tools / "site.txt").read_text().strip("/").rpartition("/p/")
 for _ in range(100):  # each count takes a moment to reach whoever keeps the list
-    with urlopen(Request((tools / "site.txt").read_text() + "board", headers=code)) as answer:
-        seen = answer.read()
-    if json.loads(seen)["agents"][0]["spent"].endswith("WRITTEN out"):
+    with urlopen(Request(f"{every}/home", headers=code)) as answer:
+        seen = [one for one in json.load(answer)["projects"] if one["id"] == mine]
+    if seen[0]["agents"][0]["spent"][1] == WRITTEN:
         break
     time.sleep(0.05)
-(tools / "board.json").write_bytes(seen)
+(tools / "board.json").write_text(json.dumps(seen[0]))
 """
 
 
@@ -84,8 +86,8 @@ def test_the_board_says_what_a_job_has_spent_so_far(
     project.dk("run")
 
     seen = json.loads((project.root.parent / "tools" / "board.json").read_text())
-    assert seen["agents"][0]["spent"] == f"1.5k tokens in, {written} out"
-    assert site("/api/board")["agents"] == [], "nobody once it has ended"
+    assert seen["agents"][0]["spent"] == [1500, written]
+    assert board(project, site)["agents"] == [], "nobody once it has ended"
 
 
 @on_a_server

@@ -31,7 +31,7 @@ def _stopped(tickets: Tickets, number: int) -> tuple[Ticket, process.Position]:
 def _said(tickets: Tickets, number: int, what: str, words: str) -> None:
     """What the user says about a ticket becomes part of it, for every agent after."""
     if words:
-        tickets.amend(number, f"The user added later: {words}")
+        tickets.amend(number, writing.ADDED["the user"] + words)
     tickets.record(number, f"{what} by the user{': ' + words if words else ''}")
 
 

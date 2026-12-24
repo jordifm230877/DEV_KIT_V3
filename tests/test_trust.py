@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import pytest
 from conftest import Project, Site, on_a_server
+from test_page import board
 from test_page_orders import order
 
 from dk import config, views
@@ -112,15 +113,14 @@ def test_an_epic_that_is_not_there_is_not_trusted(project: Project) -> None:
 @on_a_server
 def test_an_epic_is_trusted_from_the_page_and_shown_as_such(project: Project, site: Site) -> None:
     written(project)
-    before = site("/api/board")["epics"][0]["trusted"]
+    before = board(project, site)["epics"][0]["trusted"]
 
     status, answer = order(project, do="trust", epic="Manners")
     project.dk("run")
 
     assert (before, status) == (False, 200) and "without your approval" in answer["said"]
-    assert site("/api/board")["epics"][0]["trusted"] is True
+    assert board(project, site)["epics"][0]["trusted"] is True
     assert "#1 done" in project.dk("status")
-    assert 'do: "trust"' in site("/board.js")
 
 
 @on_a_server
@@ -131,7 +131,7 @@ def test_trust_is_withdrawn_from_the_page(project: Project, site: Site) -> None:
     status, answer = order(project, do="trust", epic="Manners", given=False)
 
     assert status == 200 and "wait for your approval again" in answer["said"]
-    assert site("/api/board")["epics"][0]["trusted"] is False
+    assert board(project, site)["epics"][0]["trusted"] is False
 
 
 @on_a_server

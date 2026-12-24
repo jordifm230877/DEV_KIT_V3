@@ -16,6 +16,7 @@ BEFORE = 20  # the finished tickets before a lesson that are counted
 SINCE = 100  # the tickets finished since a lesson before it is asked how many were given it
 FEW = 5  # of those, the tickets given a lesson that stays
 DRAW = "Draw the lessons of epic "  # how the ticket that draws them begins
+_ON = "On these tickets of it work was rejected"
 QUIET = "Nothing in it was rejected, blocked or asked."
 WEIGH = "Old enough to weigh, with the finished tickets before and after each:"
 WEIGHED = "lessons weighed"  # what a verifier rejects when some did not help
@@ -158,12 +159,15 @@ def wanted(epic: str, troubled: list[int], weigh: Sequence[str] = ()) -> str:
     """What the ticket asks for; `troubled` are the tickets to learn from, `weigh` the
     lessons that are due."""
     numbers = ", ".join(f"#{number}" for number in troubled)
-    learn = (
-        f"On these tickets of it work was rejected, or an agent was blocked or had to ask: "
-        f"{numbers}."
-    )
+    learn = f"{_ON}, or an agent was blocked or had to ask: {numbers}."
     drawn = f"{DRAW}{epic}, now closed. {learn if troubled else QUIET}"
     return "\n".join([drawn, *(["", WEIGH, *weigh] if weigh else [])])
+
+
+def epic(spec: str) -> str:
+    """The closed epic whose lessons a ticket that asks this draws; "" for any other."""
+    found = re.match(rf"{DRAW}(.+), now closed\. (?:{_ON}|{QUIET})", spec)
+    return found[1] if found else ""
 
 
 def idle(spec: str) -> bool:

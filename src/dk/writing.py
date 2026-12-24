@@ -8,12 +8,27 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 from collections.abc import Callable
 
 from dk import agents, forms, process, triage
 from dk.tickets import Ticket, Tickets
 
 Write = Callable[[str, str], tuple[str, str]]  # the user's editor: a title and a text, changed
+# How a ticket's text begins each thing added to it later, by who said it.
+ADDED = {"the user": "The user added later: ", "the Principal": "The Principal answered: "}
+_LATER = re.compile(rf"\n\n(?=(?:{'|'.join(ADDED.values())}))")
+
+
+def parted(spec: str) -> tuple[str, list[tuple[str, str]]]:
+    """What a ticket asks for, and what was added to it later: who said each thing, and it."""
+    asked, *later = _LATER.split(spec)
+    return asked, [
+        (who, one.removeprefix(begins))
+        for one in later
+        for who, begins in ADDED.items()
+        if one.startswith(begins)
+    ]
 
 
 def agent() -> str:
