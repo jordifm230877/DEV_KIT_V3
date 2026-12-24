@@ -16,7 +16,7 @@
 .board thead .turn { background: var(--turn); }
 .board thead .none { font-weight: 400; }
 .board thead :is(small, .sum, .track, .none) { color: var(--soft); font-weight: 400; }
-.board thead .sum { margin-left: 6px; }
+.board thead .sum { margin-left: 3px; }
 .board thead .turn .sum, .board thead .turn small { color: var(--ink); }
 .board thead .approve .sum { font-weight: 600; }
 .board small { display: block; font-size: 13px; line-height: 17px; }

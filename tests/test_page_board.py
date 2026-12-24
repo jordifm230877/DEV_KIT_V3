@@ -157,10 +157,69 @@ def test_a_long_list_is_cut_after_those_that_matter_first(board: Tab, site_of: S
     board.see("Work 6", "Show fewer")
 
 
+@pytest.mark.parametrize(
+    ("ready", "last"), [(4, "Work 3 Work 4 In no"), (5, "Work 3 2 more In no")]
+)
+def test_a_list_is_never_cut_to_say_that_there_is_one_more(
+    board: Tab, site_of: Site, ready: int, last: str
+) -> None:
+    many = [ticket(n, f"Work {n}", "merge") for n in range(1, ready + 1)]
+    harbor = project("1", "harbor-bookings", epic("Ideas", *many), ended=1)
+    site_of.data["projects"] = {"projects": [harbor]}
+
+    board.look()
+
+    board.see(f"Work 1 Work 2 {last} epic")
+
+
+def test_a_ticket_left_for_later_has_the_mark_of_a_pause(board: Tab, site_of: Site) -> None:
+    later = ticket(1, "Left for later", "code", kind="paused")
+    harbor = project("1", "harbor-bookings", epic("Ideas", later, SECOND, LEAVING))
+    site_of.data["projects"] = {"projects": [harbor]}
+
+    board.look()
+    board.see("Left for later")
+
+    marked = "[...document.querySelectorAll('.ticket:has(.mark)')].map((one) => one.innerText)"
+    assert board.eval(marked) == ["Left for later"]
+    assert board.has("Left for later. Paused by you")
+
+
 def down(tab: Tab, group: str) -> Any:
     """Which keys of a group of the bar are down."""
     keys = f"[aria-label='{group}'] [aria-pressed=true]"
     return tab.eval(f"[...document.querySelectorAll({keys!r})].map((one) => one.innerText)")
+
+
+def columns(tab: Tab) -> dict[str, float]:
+    """How wide the column of each state is."""
+    found: dict[str, float] = tab.eval(
+        """Object.fromEntries([...document.querySelectorAll(".board thead th")].map((one) =>
+          [one.innerText.split(/\\s/)[0], one.getBoundingClientRect().width]))"""
+    )
+    return found
+
+
+def test_a_state_says_whose_it_is_and_how_many_tickets_it_has(board: Tab) -> None:
+    board.see("Proposed 1 you Specify 1 tester Vet verifier Approve 1 you Code 4 coder Check 1")
+
+
+def test_a_state_is_half_as_wide_while_nothing_is_there(board: Tab, site_of: Site) -> None:
+    wide = columns(board)
+    assert wide["Check"] == pytest.approx(wide["Verify"], abs=0.1)
+    assert wide["Vet"] == pytest.approx(wide["Check"] / 2, abs=0.1)
+    assert wide["Proposed"] > wide["Code"] > wide["Check"], "where long lists and titles are"
+
+    moved = epic("Booking", SECOND | {"step": "code", "kind": "queued"}, trusted=False)
+    site_of.data["projects"] = {"projects": [HARBOR | {"epics": [moved]}, NOTES]}
+    board.look()
+    board.gone("Signs on the pier")
+    assert columns(board) == wide, "it holds still under the eyes of who reads it"
+
+    board.click("field-notes")
+    board.gone("Second boat on one booking")
+    assert wide["Approve"] > wide["Verify"]
+    assert columns(board)["Approve"] < columns(board)["Verify"]
 
 
 def test_the_reader_keeps_only_the_projects_they_want(board: Tab) -> None:
@@ -315,6 +374,17 @@ def test_an_agent_leads_to_the_ticket_it_is_on(board: Tab, site_of: Site) -> Non
     board.click("coder-1 Code Leaving")
 
     assert board.hash == "#/p/1/ticket/252"
+
+
+def test_a_single_closed_epic_is_told_as_one(board: Tab, site_of: Site) -> None:
+    past = {"closed": [{"name": "First berths", "done": 1}]}
+    site_of.data["projects"] = {"projects": [project("1", "harbor-bookings", **past)]}
+
+    board.look()
+
+    board.see("1 closed epic")
+    figure = "document.querySelector('.closed .done button').getAttribute('aria-label')"
+    assert board.eval(figure) == "1 closed epic, 1 ticket"
 
 
 def test_finished_tickets_and_closed_epics_are_unfolded(board: Tab) -> None:

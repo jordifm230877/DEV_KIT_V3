@@ -114,7 +114,7 @@ function closedRow({ id, closed }) {
   return [
     h("tr", { class: "row closed" },
       h("th", { scope: "row" }, unfolds(`${key}/name`, {}, words, key)),
-      STEPS.map(() => h("td")), figure(key, done, `${words}, ${done} tickets`)),
+      STEPS.map(() => h("td")), figure(key, done, `${words}, ${count(done, "ticket")}`)),
     opened.has(key) && listRow("Tickets in each", closed.map((one) => pastLine(id, one)))];
 }
 
@@ -152,7 +152,7 @@ function stateHead(all, { name, title, who, says }) {
   const here = all.filter((one) => column(one) === name).length;
   const looks = [name, YOURS.includes(name) && "turn", !here && "none"].filter(Boolean).join(" ");
   return h("th", { "class": looks, scope: "col", title: says }, title,
-    here > 0 && h("span", { class: "sum" }, here), h("small", null, who));
+    here > 0 && [" ", h("span", { class: "sum" }, here)], h("small", null, who));
 }
 
 function chapterOf(project, inside) {
