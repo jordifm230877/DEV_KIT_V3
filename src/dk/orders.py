@@ -65,7 +65,10 @@ def _untested(tickets: Tickets, ticket: Ticket, drafts: Workspace) -> None:
         raise LookupError(
             f"#{ticket.id}: {ticket.worker} is at work on its behaviour tests; ask again after that"
         )
-    drafts.forget(ticket.id, behaviour.TESTS)
+    if ticket.elsewhere:  # what was written is in the copy there, and would go on with it
+        raise LookupError(f"#{ticket.id} is on {ticket.elsewhere}; ask for this there")
+    if drafts.begun(ticket.id):
+        drafts.forget(ticket.id, behaviour.TESTS)
     tickets.untested(ticket.id)
     tickets.protect(ticket.id, {}, {})
     tickets.record(ticket.id, "no behaviour tests: decided when the ticket was sent on")

@@ -492,6 +492,20 @@ def test_a_ticket_is_sent_on_without_behaviour_tests_only_once_nobody_writes_the
     assert project.merged("features/greet.feature") is None
 
 
+def test_a_ticket_paused_before_anybody_began_it_goes_on_without_behaviour_tests(
+    project: Project,
+) -> None:
+    project.configure(coder=HELLO, tester=TESTER)
+    project.dk("add", "Greet", "--spec", "Say hello.")
+    project.dk("pause", "1")
+
+    project.dk("retry", "1", "--no-behaviour-tests")
+    project.dk("run")
+
+    assert "#1 done" in project.dk("status") and project.merged("greeting.txt") == "hello\n"
+    assert project.merged("features/greet.feature") is None
+
+
 IN_TURN = (
     "pathlib.Path('log.txt').open('a').write(prompt.split('Ticket #')[1][0])\nprint('RESULT: done')"
 )

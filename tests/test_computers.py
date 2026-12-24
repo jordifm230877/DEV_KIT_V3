@@ -289,6 +289,25 @@ def test_a_ticket_begun_on_one_computer_is_left_to_it(project: Project, laptop: 
         assert "on tests" not in there.dk("status")
 
 
+def test_a_ticket_goes_on_without_behaviour_tests_from_the_computer_that_has_it(
+    project: Project, laptop: Laptop
+) -> None:
+    """What its test-writer drafted is in the copy there, and would have gone on with it."""
+    project.configure(coder=DONE, tester=ASKS)
+    project.git("push", "-q", "origin", "main")
+    laptop.project.git("pull", "-q")
+    without = ("retry", "1", "--no-behaviour-tests")
+    project.dk("add", "Greet", "--spec", "Say hello.")
+    project.dk("run")
+
+    with laptop.here() as there:
+        assert "#1 is on tests" in there.refused(*without)
+    project.dk(*without)
+    project.dk("run")
+
+    assert "#1 done" in project.dk("status")
+
+
 def test_the_page_lists_an_agent_on_the_ticket_its_own_computer_has(
     project: Project, laptop: Laptop, site: Site
 ) -> None:

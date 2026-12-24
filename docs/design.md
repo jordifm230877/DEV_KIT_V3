@@ -344,8 +344,9 @@ What the product does now, by subject. How each decision was reached is in Git.
 - Accepting a proposal with `--no-behaviour-tests` records that before the ticket starts,
   since a run going on takes it up at once.
 - A ticket stopped before its behaviour tests are approved can be sent on without them
-  (`dk retry N --no-behaviour-tests`): what its test-writer wrote leaves the copy. It is
-  refused once tests are approved, and while they are being written.
+  (`dk retry N --no-behaviour-tests`, on the computer that has its copy): what its
+  test-writer wrote leaves the copy. It is refused once tests are approved, and while they
+  are being written.
 - A test-writer that writes no scenarios sends the ticket on as one that takes none: it is
   told to write none when no user would see the change.
 - The test-writer puts scenarios where the project's `AGENTS.md` says, else under
