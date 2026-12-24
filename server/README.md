@@ -24,6 +24,13 @@ itself, whose code carries out what is decided from the page.
 nginx takes one megabyte per request unless its site says more; give it ten
 (`client_max_body_size 10M;`). A document larger than that does not reach the page.
 
+## Update it
+
+Bring it up to date before `dk` on the computers, as a newer `dk` asks what an older server
+does not know. Then update `dk` on every one of them and start again what was running: a `dk`
+from before the user could change behaviour tests and lessons on the page writes its own over
+what was changed there.
+
 ## Let a computer in
 
     docker exec devkit python -m dkserver key NAME

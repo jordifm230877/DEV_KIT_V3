@@ -226,12 +226,13 @@ the user's projects have moved; then the one in the folder goes.
 - **The numbers** are the tickets merged and the tokens sent and written, by day, week, month
   and year, of the projects shown. They are read from the tickets' histories, where each job
   leaves what it spent and, since this page, the merge its moment: a ticket finished before
-  that counts on the day of the last thing that happened to it. The days are those of the
-  time zone the browser is in.
+  that counts on the day of the last thing that happened to it. One that merges nothing (the
+  whole test suite, lessons, documentation found up to date) is not counted. The days are
+  those of the time zone the browser is in.
 - **It keeps itself up to date.** Every two seconds the page asks for what it shows and draws
   it over what is there: what is being written, where the reader is and what they unfolded
   stay. What is written and not saved is kept, for each ticket and epic, while the page is
-  open.
+  open; a title or a description that somebody else changed meanwhile is not written over.
 - **Tried in a real browser.** `tests/test_page_*.py` press and read the page in a Chromium
   (`tests/browser.py` starts it and speaks to it) with invented projects, and in
   `test_page_whole.py` with a real server and `dk` behind it. They are skipped where there is
@@ -360,9 +361,12 @@ What the product does now, by subject. How each decision was reached is in Git.
 - The user has the last word on the scenarios themselves, on the page and while they wait for
   approval: they write some of their own, change them, or take one out and say why. Agreed
   with the user on 2026-12-24.
-  - The page alone reads the Gherkin: it sends all that the file is to say and what was done
-    to which scenario. The server keeps both apart from what the test-writer left, so that a
-    scenario taken out can be put back.
+  - The page alone reads the Gherkin: it sends all that the file is to say, all that it said
+    before and what was done to which scenario. The server keeps what was made apart from what
+    the test-writer left, so that a scenario taken out can be put back, and refuses a change
+    made to a file that says something else by then, as it would undo another.
+  - A scenario is told by its name: those that share one in a file, and a file in another
+    language of Gherkin, are shown and only read. They can be sent back.
   - Nothing is written in the ticket's copy until the user decides, since another computer may
     have it. Approved, the ticket waits at `approve` with the note `approved with the user's
     own changes` until that computer has written them there, and they are then as read-only as

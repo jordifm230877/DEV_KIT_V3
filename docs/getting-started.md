@@ -684,8 +684,8 @@ logs and each ticket's copy stay on the computer that does the work.
 
 **The page.** The server has one page for all its projects, at its own address. It opens
 locked: type the code whoever runs the server made for you; the browser keeps it until you
-press *Lock*. *Light* and *Dark*, beside it, change how it looks. A project that keeps its
-tickets in its folder has no page.
+press *Lock*, which locks it in every tab. *Light* and *Dark*, beside it, change how it
+looks. A project that keeps its tickets in its folder has no page.
 
 - *The board* has a column for each state a ticket goes through and a row for each epic,
   whose own state is marked under its name. A ticket shows its title and, while somebody is
