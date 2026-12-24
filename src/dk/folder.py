@@ -51,7 +51,10 @@ _ASKED = {
     " VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
     "all": f"{_ALL} ORDER BY id",
     "get": f"{_ALL} WHERE id = ?",
-    "move": "UPDATE ticket SET step = ?, attempts = ?, note = ?, stopped = ? WHERE id = ?",
+    # The job an agent left to ask something is of its step: the next one's is not to go on
+    # in that conversation, where nothing told it what is its own to do.
+    "move": "UPDATE ticket SET asking = CASE step WHEN ?1 THEN asking ELSE 'null' END,"
+    " step = ?1, attempts = ?2, note = ?3, stopped = ?4 WHERE id = ?5",
     "rewrite": "UPDATE ticket SET title = ?, spec = ? WHERE id = ?",
     "amend": "UPDATE ticket SET spec = spec || ? WHERE id = ?",
     "file": "UPDATE ticket SET epic = ? WHERE id = ?",

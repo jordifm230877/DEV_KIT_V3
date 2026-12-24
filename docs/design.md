@@ -434,7 +434,8 @@ What the product does now, by subject. How each decision was reached is in Git.
   tools, and what any reviewer changes is thrown away.
 - Each job is a fresh run with no memory; what it needs is in its brief. An agent that stops
   to ask picks its job up again when the ticket is sent on (Pi, Claude and Codex keep a
-  session), as starting again made agents decide rather than ask.
+  session), as starting again made agents decide rather than ask. Once the ticket is at
+  another step that session is forgotten.
 - Claude agents start with their own notes off (`CLAUDE_CODE_DISABLE_AUTO_MEMORY`): a
   verifier's grew unread and a habit written there cost a ticket hours. The lessons are the
   one memory a project keeps.

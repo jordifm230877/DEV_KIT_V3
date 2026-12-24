@@ -96,8 +96,9 @@ class Jobs:
         if left and not agent.command:
             brief = briefs.answered(ticket.spec[left.known :], note)
         reply = self.ask(agent, writes, brief, ticket, left.session if left else "")
-        asked = reply.kind in ("blocked", "question") and reply.session
-        now = Asking(agent.program, reply.session, len(ticket.spec)) if asked else None
+        asked = reply.session if reply.kind in ("blocked", "question") else ""
+        still = self.tickets.get(ticket.id).step == ticket.step  # not sent back meanwhile
+        now = Asking(agent.program, asked, len(ticket.spec)) if asked and still else None
         self.tickets.leave(ticket.id, now)
         return reply
 

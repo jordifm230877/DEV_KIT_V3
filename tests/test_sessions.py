@@ -3,6 +3,9 @@ starting again without what it had understood."""
 
 from __future__ import annotations
 
+import json
+import sys
+
 import pytest
 from conftest import Programs, Project, team
 
@@ -118,3 +121,67 @@ def test_an_agent_of_another_program_starts_the_job_afresh(
 
     (call,) = programs.calls("codex")
     assert "resume" not in call and "Paint the wall" in call[-1]
+
+
+# A test-writer and a coder of one program, each with its own conversation. The test-writer
+# writes, or asks where it finds the file `asks`; the coder says that the tests are wrong,
+# after the user gave the orders in `orders.json`, if any, while it worked.
+TWO_ROLES = """
+import os, subprocess
+writes = "You write behaviour tests" in prompt
+emit(type="system", subtype="init", session_id="writer" if writes else "coder")
+if writes and not (here / "asks").exists():
+    test = "Feature: Greeting\\n  Scenario: Polite\\n    Then it says hello\\n"
+    pathlib.Path("greet.feature").write_text(test)
+    claude_says({"type": "text", "text": "RESULT: done"})
+else:
+    user = {name: value for name, value in os.environ.items() if name != "DK_AGENT"}
+    given = here / "orders.json"
+    for order in json.loads(given.read_text()) if given.exists() else []:
+        subprocess.run(order, env=user, stdout=sys.stderr, check=True)
+    claude_says({"type": "text", "text": "RESULT: blocked: the behaviour tests are wrong"})
+"""
+
+
+@pytest.mark.parametrize("at_work", [False, True])
+def test_behaviour_tests_sent_back_are_written_again_by_who_is_told_to(
+    project: Project, programs: Programs, at_work: bool
+) -> None:
+    """Their writer went on in the conversation where the coder, of the same program, had
+    stopped to ask, and was never told to write anything."""
+    programs.does("claude", TWO_ROLES)
+    team(project, "claude", "coder", "tester")
+    project.dk("add", "Greet", "--spec", "Say hello.")
+    project.dk("run")
+    project.dk("approve", "1")
+    orders = [["pause", "1"], ["reject", "1", "--note", "say good morning"]]
+    if at_work:
+        dk = [sys.executable, "-m", "dk", "--project", str(project.root)]
+        given = project.root.parent / "bin" / "orders.json"
+        given.write_text(json.dumps([[*dk, *order] for order in orders]))
+
+    project.dk("run")
+    if not at_work:
+        project.dk(*orders[-1])
+        project.dk("run")
+
+    *_, coded, wrote = programs.calls("claude")
+    assert "You write behaviour tests" not in coded[-1]
+    assert "--resume" not in wrote and "You write behaviour tests" in wrote[-1]
+    assert "say good morning" in wrote[-1]
+
+
+def test_a_ticket_sent_on_without_behaviour_tests_is_told_whole_to_its_coder(
+    project: Project, programs: Programs
+) -> None:
+    programs.does("claude", TWO_ROLES)
+    (project.root.parent / "bin" / "asks").touch()
+    team(project, "claude", "coder", "tester")
+    project.dk("add", "Greet", "--spec", "Say hello.")
+    project.dk("run")
+
+    project.dk("retry", "1", "--no-behaviour-tests")
+    project.dk("run")
+
+    _, coded = programs.calls("claude")
+    assert "--resume" not in coded and "Say hello." in coded[-1]

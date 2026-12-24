@@ -104,8 +104,9 @@ ASKED = {
     " %(4)s::text, %(5)s::text, %(6)s::boolean FROM next RETURNING id",
     "all": f"{_ALL} ORDER BY id",
     "get": f"{_ALL} AND id = %(1)s",
-    "move": "UPDATE ticket SET step = %(1)s, attempts = %(2)s, note = %(3)s, stopped = %(4)s"
-    f" {_ONE} %(5)s",
+    # A job left to ask something is of its step, as in `dk`'s own `folder`.
+    "move": "UPDATE ticket SET asking = CASE step WHEN %(1)s THEN asking ELSE 'null' END,"
+    f" step = %(1)s, attempts = %(2)s, note = %(3)s, stopped = %(4)s {_ONE} %(5)s",
     "rewrite": f"UPDATE ticket SET title = %(1)s, spec = %(2)s {_ONE} %(3)s",
     "amend": f"UPDATE ticket SET spec = spec || %(1)s::text {_ONE} %(2)s",
     "file": f"UPDATE ticket SET epic = %(1)s {_ONE} %(2)s",
