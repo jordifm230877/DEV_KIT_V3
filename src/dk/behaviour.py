@@ -125,9 +125,9 @@ def take_in(tickets: Tickets, workspace: Workspace, number: int) -> bool:
         return True
     copy = workspace.prepare(number)
     for name, text in left.items():
-        (copy / name).parent.mkdir(parents=True, exist_ok=True)
-        (copy / name).write_text(text)
-        if not text:
-            (copy / name).unlink()
+        if text:
+            (copy / name).write_text(text)
+        else:
+            (copy / name).unlink(missing_ok=True)  # gone already, if a run was cut right after
     workspace.save(number, "Behaviour tests as the user left them")
     return keep(tickets, workspace, number)

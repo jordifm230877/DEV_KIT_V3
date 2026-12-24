@@ -202,6 +202,17 @@ def test_a_ticket_left_with_no_scenario_goes_on_without_behaviour_tests(
     assert "no behaviour tests: the user left none" in project.dk("show", "1")
 
 
+def test_a_run_cut_as_it_wrote_what_the_user_left_goes_on(project: Project, site: Site) -> None:
+    waiting(project)
+    changed(project, "removed", "", "Polite", why="nothing here can be seen")
+    order(project, do="approve", ticket=1)
+    (project.root / ".devkit" / "work" / "ticket-1" / FILE).unlink()  # as far as it came
+
+    project.dk("run")
+
+    assert "#1 done" in project.dk("status") and project.merged(FILE) is None
+
+
 def test_sent_back_the_test_writer_starts_from_what_the_user_left(
     project: Project, site: Site
 ) -> None:

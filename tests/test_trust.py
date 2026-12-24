@@ -39,6 +39,7 @@ def test_a_ticket_of_a_trusted_epic_is_built_without_waiting_for_the_user(
     assert project.merged("features/greet.feature") == "Feature: Greeting\n"
     shown = project.dk("show", "1")
     assert "behaviour tests approved by a verifier alone: the user trusts Manners" in shown
+    assert "no behaviour tests" not in shown
 
 
 def test_a_ticket_of_another_epic_still_waits_for_the_user(project: Project) -> None:
