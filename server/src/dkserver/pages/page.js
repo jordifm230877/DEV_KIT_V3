@@ -221,9 +221,10 @@ document.addEventListener("keydown", (event) => {
   else leave();
 });
 paper.addEventListener("close", () => { if (here().paper) leave(); }); // by the browser itself
-// A press beside the paper; one that fills the window has only its scrollbar there.
-paper.addEventListener("mousedown", ({ target }) => {
-  if (target === paper && !narrow.matches) leave();
+// A press beside the paper, and not on its own scrollbar.
+paper.addEventListener("mousedown", ({ target, clientX: x, clientY: y }) => {
+  const { left, top, right, bottom } = paper.getBoundingClientRect();
+  if (target === paper && (x < left || x > right || y < top || y > bottom)) leave();
 });
 
 begin(questions);

@@ -1045,6 +1045,21 @@ def test_the_scrollbar_of_a_low_window_moves_the_ticket_and_does_not_close_it(pa
     assert paper.hash == "#/p/1/ticket/251"
 
 
+def test_the_scrollbar_a_long_answer_brings_does_not_close_the_paper(paper: Tab) -> None:
+    paper.scrollbars(True)
+    paper.resize(1366, 650)
+    paper.go("#/p/1/ticket/254").write("Your answer", "Only on Monday.\n" * 40)
+    dialog = "document.querySelector('dialog')"
+    edge = f"(({{ right, top }}) => [right - 8, top + 200])({dialog}.getBoundingClientRect())"
+    paper.wait(f"{dialog}.scrollHeight > {dialog}.clientHeight", "its scrollbar")
+    x, y = paper.eval(edge)
+    assert paper.eval(f"document.elementFromPoint({x}, {y}) === {dialog}"), "it is the paper's own"
+
+    paper.press_at(x, y)
+
+    assert paper.hash == "#/p/1/ticket/254" and "Your answer" in paper.text
+
+
 def test_a_low_window_scrolls_the_ticket_whole(paper: Tab) -> None:
     paper.resize(683, 325)  # a laptop's at twice the size; a phone lying down has little more
     paper.go("#/p/1/ticket/251").see("What was asked")
