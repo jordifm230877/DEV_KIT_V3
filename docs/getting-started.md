@@ -326,7 +326,9 @@ coder has to build.
 
 Only you can approve: `dk` refuses this to any agent, the Principal included. After
 approval the scenarios are read-only. A coder that changes one has it put back and the work
-returned; a coder that thinks one is wrong stops and tells you why.
+returned; a coder that thinks one is wrong stops and tells you why. If another ticket changed
+the same file meanwhile and the two collide, the ticket stops: `dk reject 3` has its
+test-writer join them, and you approve the result.
 
 An epic you trust need not wait for you: after `dk trust "EPIC"`, the behaviour tests of
 its tickets go on to the coder once a verifier has approved them. `dk trust` alone lists

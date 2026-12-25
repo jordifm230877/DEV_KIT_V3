@@ -81,6 +81,8 @@ def test_rejected_behaviour_tests_are_rewritten_with_the_users_reason(project: P
     [
         "pathlib.Path('features/greet.feature').write_text('Feature: anything goes\\n')",
         "pathlib.Path('features/greet.feature').unlink()",
+        "file = pathlib.Path('features/greet.feature'); file.unlink(); file.mkdir(); "
+        "(file / 'x').write_text('x')",
     ],
 )
 def test_a_coder_cannot_change_approved_behaviour_tests(project: Project, tamper: str) -> None:

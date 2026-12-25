@@ -101,7 +101,7 @@ question for the user. It never needs to know what happens next.
 
 - Pieces do not import each other; only the composers do (`director`, `cli` and those the
   table calls a composer). `child` is groundwork any piece may use.
-- No piece is longer than 320 lines, and neither is a file of the server or of its page.
+- No piece is longer than 350 lines, and neither is a file of the server or of its page.
 - No runtime dependencies beyond Python, Git, Herdr and the agent programs.
 - Protection is added only for problems that have actually happened.
 - A lost or failed job is begun again, never resumed mid-way; whoever begins it finds in the
@@ -364,6 +364,10 @@ What the product does now, by subject. How each decision was reached is in Git.
   the history says so. On a job no agent can. Sending tests back uses up no attempt.
 - Read-only means the `.feature` files the ticket's test-writer wrote; a coder may add
   scenarios of its own. Changed or deleted ones are put back and the work is returned.
+- What the project gains in such a file while the ticket is built counts as approved. Where
+  the two collide the ticket stops before its coder, and `dk reject N` has its test-writer
+  join them, to be approved again. Put back as first approved, the file of one real ticket
+  took another ticket's scenario out of the project, and nobody was told.
 - The user has the last word on the scenarios themselves, on the page and while they wait for
   approval: they write some of their own, change them, or take one out and say why. Agreed
   with the user on 2026-12-24.

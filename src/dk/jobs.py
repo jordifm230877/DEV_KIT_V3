@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from dk import agents, audits, behaviour, briefs, checks, documents, lessons, shown, spent, triage
@@ -123,8 +123,8 @@ class Jobs:
             return None
         # Not saved, it went with whatever the Principal left as it looked at the stop.
         half = f"Ticket #{ticket.id}: {ticket.title} (half done)"
-        approved = ticket.protected if agent.role == "coder" else ()
-        self.workspace.save_unfinished(ticket.id, half, *approved)
+        approved = ticket.protected if agent.role == "coder" else {}
+        self.workspace.save_unfinished(ticket.id, half, approved)
         if reply.kind in ("blocked", "question"):
             return Stopped(f"{reply.kind}: {reply.text}")
         return _unclear(agent, reply)
@@ -254,17 +254,20 @@ class Jobs:
         return Passed()
 
     def code(self, agent: Agent, ticket: Ticket, position: Position) -> Outcome:
-        tests = ticket.protected
         note = self._fresh(ticket, position.note)
+        tests, clashes = self.workspace.approved(ticket.id, ticket.protected)
+        if clashes:  # joined by a coder, nobody would have approved them
+            return Stopped(briefs.tests_clash(ticket.id, clashes))
+        ticket = replace(ticket, protected=tests)
         brief = briefs.coder(
             *(ticket.id, ticket.title, ticket.spec, note, sorted(tests)),
             *(self.config.quality_rules, self.command, self.learning.given(ticket, agent.role)),
             self._documented(documents.CODED),
         )
         outcome = self._produce(agent, brief, ticket, note=note)
-        changed = self.workspace.tampered(ticket.id, tests) if tests else []
+        changed = self.workspace.tampered(ticket.id, tests)
         if isinstance(outcome, Passed) and changed:
-            self.workspace.put_back(ticket.id, tests, changed)
+            self.workspace.put_back(ticket.id, tests)
             return Failed(briefs.tampering(changed))
         return outcome
 

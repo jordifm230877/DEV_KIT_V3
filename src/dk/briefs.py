@@ -268,6 +268,14 @@ def tampering(files: list[str]) -> str:
     return _TAMPERING.format(files=", ".join(files))
 
 
+def tests_clash(number: int, files: list[str]) -> str:
+    """Why a ticket stops whose approved behaviour tests collide with the project's."""
+    return (
+        "the project changed approved behaviour tests of this ticket too, and the two collide: "
+        f"{', '.join(files)}. `dk reject {number}` has them joined, for you to approve again"
+    )
+
+
 def clash(files: list[str]) -> str:
     """The note for a coder whose work collides with what was merged in the meantime."""
     return _CLASH.format(files=", ".join(files))

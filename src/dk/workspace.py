@@ -78,15 +78,14 @@ class Workspace:
         self._git(copy, "commit", "-qm", message)  # also concludes an update left to resolve
         return self._must(self._project, "rev-list", "--count", f"HEAD..ticket/{ticket}") != "0"
 
-    def save_unfinished(self, ticket: int, message: str, *but: str) -> None:
+    def save_unfinished(self, ticket: int, message: str, but: dict[str, str]) -> None:
         """Record what an agent that did not end its work left, as far as Git can take it, `but`
-        for its changes to these files, which go. Not while an update has files left to resolve:
+        for its changes to these files, put back. Not while an update has files left to resolve:
         whoever goes on would not be told of those without conflict markers."""
         copy = self._copy(ticket)
         if self._git(copy, "diff", "--name-only", "--diff-filter=U").stdout:
             return
-        for one in but:  # asked for no file, Git would forget an update that is resolved
-            self._git(copy, "checkout", "-q", "HEAD", "--", one)
+        self._write(copy, but)
         self._git(copy, "add", "-A", "--ignore-errors")
         self._git(copy, "commit", "-qm", message)
 
@@ -181,7 +180,7 @@ class Workspace:
         copy = self._copy(ticket)
         names = self._must(copy, "diff", "--name-only", self.base(ticket), "HEAD", "--", pattern)
         return {
-            name: self._must(copy, "rev-parse", f"HEAD:{name}")
+            name: self._content(copy, "HEAD", name)
             for name in names.splitlines()
             if (copy / name).exists()
         }
@@ -192,15 +191,42 @@ class Workspace:
         return [
             name
             for name, content in fingerprints.items()
-            if self._git(copy, "rev-parse", f"HEAD:{name}").stdout.strip() != content
+            if self._content(copy, "HEAD", name) != content
         ]
 
-    def put_back(self, ticket: int, fingerprints: dict[str, str], names: list[str]) -> None:
-        copy = self._copy(ticket)
-        for name in names:
-            (copy / name).parent.mkdir(parents=True, exist_ok=True)
-            content = self._git(copy, "cat-file", "blob", fingerprints[name]).stdout
-            (copy / name).write_text(content)
+    def approved(
+        self, ticket: int, fingerprints: dict[str, str]
+    ) -> tuple[dict[str, str], list[str]]:
+        """Those files with what the copy took in for them from the project, and which of them
+        collide with it. Told from Git's history alone: what an agent did to them meanwhile
+        does not count as approved."""
+        copy, came, now, clashes = self._copy(ticket), self._since(ticket), dict(fingerprints), []
+        own = self._must(copy, "rev-list", "HEAD", f"^{came}").split()
+        for name, content in fingerprints.items():
+            last = next((one for one in own if self._content(copy, one, name) == content), "")
+            if not last:
+                continue  # the copy was made anew without it
+            said = "--write-tree", "--name-only", "--no-messages", last, came
+            joined = self._git(copy, "merge-tree", *said)
+            if joined.returncode > 1:  # 1 is that some file collides
+                raise RuntimeError(f"git merge-tree failed: {joined.stderr.strip()}")
+            tree, *collide = joined.stdout.splitlines()
+            now[name] = self._content(copy, tree, name)
+            clashes += [name] if name in collide else []
+        return {name: content for name, content in now.items() if content}, clashes
+
+    def _content(self, copy: Path, where: str, name: str) -> str:
+        """The identity of what a file says in a commit or a tree, "" when it is not there."""
+        return self._git(copy, "rev-parse", "-q", "--verify", f"{where}:{name}").stdout.strip()
+
+    def _write(self, copy: Path, fingerprints: dict[str, str]) -> None:
+        for name, content in fingerprints.items():
+            entry = "--add", "--replace", "--cacheinfo", f"100644,{content},{name}"
+            self._git(copy, "update-index", *entry)  # one it cannot is compared again next time
+            self._git(copy, "checkout", "-qf", "--", name)
+
+    def put_back(self, ticket: int, fingerprints: dict[str, str]) -> None:
+        self._write(self._copy(ticket), fingerprints)
         self.save(ticket, "Put back approved behaviour tests")
 
     def update(self, ticket: int, over: bool = False) -> list[str]:
