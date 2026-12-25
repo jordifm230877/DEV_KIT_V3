@@ -359,3 +359,4 @@ def test_an_agent_that_cannot_read_the_report_stops_it_for_the_user(
 
     assert "#1 stopped at triage" in project.dk("status")
     assert "blocked: the commit is not in this project" in project.dk("show", "1")
+    assert len(told(tmp_path)) == 2, "the Principal looks at this stop as at any other"

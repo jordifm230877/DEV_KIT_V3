@@ -423,16 +423,18 @@ def test_a_ticket_stopped_before_its_behaviour_tests_can_be_sent_on_without_them
     assert "no behaviour tests: decided when the ticket was sent on" in shown
 
 
+@pytest.mark.parametrize("ends", ["done", "blocked: no user sees this"])
 def test_scenarios_nobody_approved_do_not_go_on_with_a_ticket_sent_on_without_them(
-    project: Project,
+    project: Project, ends: str
 ) -> None:
     """A real ticket was sent on without behaviour tests after the verifier refused its
-    scenarios; the refused file stayed in its copy, for the coder to remove or to be merged."""
+    scenarios; the refused file stayed in its copy, for the coder to remove or to be merged.
+    So did one whose test-writer had stopped halfway."""
     drafts = (
         "pathlib.Path('features/draft.feature').write_text('Feature: Draft\\n')\n"
         "pathlib.Path('features/old.feature').write_text('Feature: Changed\\n')\n"
         "pathlib.Path('features/gone.feature').unlink(missing_ok=True)\n"
-        "print('RESULT: done')"
+        f"print('RESULT: {ends}')"
     )
     (project.root / "features").mkdir()
     (project.root / "features" / "old.feature").write_text("Feature: Old\n")
@@ -451,6 +453,68 @@ def test_scenarios_nobody_approved_do_not_go_on_with_a_ticket_sent_on_without_th
     assert project.merged("features/draft.feature") is None
     assert project.merged("features/old.feature") == "Feature: Old\n"
     assert project.merged("features/gone.feature") == "Feature: Kept\n"
+
+
+def test_those_that_other_tickets_brought_stay_when_it_goes_on_without_its_own(
+    project: Project,
+) -> None:
+    """They had come in an update that its test-writer left to resolve, and went from the
+    project with its own."""
+    (project.root / "features").mkdir()
+    (project.root / "features" / "cart.feature").write_text("Feature: Cart\n")
+    project.git("add", "features")
+    tester = (
+        "if 'not that' in prompt:\n"
+        "    for name in ('pay', 'draft'):\n"
+        "        pathlib.Path(f'features/{name}.feature').write_text('Feature: Mine\\n')\n"
+        "    print('RESULT: blocked: no user sees this'); sys.exit()\n"
+        "pathlib.Path('features/cart.feature').write_text('Feature: Mine\\n')\n"
+        "print('RESULT: done')"
+    )
+    project.configure(coder=HELLO, tester=tester)
+    project.dk("add", "Greet", "--spec", "Say hello.")
+    project.dk("run")
+    (project.root / "features" / "cart.feature").write_text("Feature: Theirs\n")
+    (project.root / "features" / "pay.feature").write_text("Feature: Pay\n")
+    project.git("add", "features")
+    project.git("commit", "-qm", "another ticket's scenarios")
+    project.dk("reject", "1", "--note", "not that")
+    project.dk("run")
+
+    project.dk("retry", "1", "--no-behaviour-tests")
+    project.dk("run")
+
+    assert "#1 done" in project.dk("status") and project.merged("greeting.txt") == "hello\n"
+    assert project.merged("features/cart.feature") == "Feature: Theirs\n"
+    assert project.merged("features/pay.feature") == "Feature: Pay\n"
+    assert project.merged("features/draft.feature") is None
+
+
+def test_a_collision_in_code_that_a_test_writer_leaves_is_for_the_coder(project: Project) -> None:
+    """It writes no code, and in four tickets of a real project it had the files saved with
+    the conflict markers in them. No coder was told."""
+    coder = """
+if 'say good morning' not in prompt:
+    pathlib.Path('README.md').write_text('ours')
+elif 'README.md' in prompt:
+    pathlib.Path('README.md').write_text('both')
+print('RESULT: done')
+"""
+    check = "sys.exit(pathlib.Path('README.md').read_text() == 'ours')"
+    project.configure(coder, check, max_attempts=1, tester=TESTER)
+    project.dk("add", "Greet", "--spec", "Say hello.")
+    project.dk("run")
+    project.dk("approve", "1")
+    project.dk("run")
+    (project.root / "README.md").write_text("theirs")
+    project.git("commit", "-qam", "another ticket")
+    project.dk("reject", "1", "--note", "say good morning")
+    project.dk("run")
+
+    project.dk("approve", "1")
+    project.dk("run")
+
+    assert "#1 done" in project.dk("status") and project.merged("README.md") == "both"
 
 
 def test_approved_behaviour_tests_are_not_dropped_by_sending_the_ticket_on(

@@ -184,8 +184,9 @@ Things to know:
   tickets that receive it once it is merged; its history then says `settings: this work
   changes devkit.toml`. The agents and the limits are read from the project when the work
   starts.
-- **DevKit makes the commits**, one per step, with the ticket's title as the message. Agents
-  are told not to commit, so do not ask in `AGENTS.md` for anything in commit messages.
+- **DevKit makes the commits**, one per step, with the ticket's title as the message; one that
+  says `half done` holds what an agent left that did not end its work. Agents are told not to
+  commit, so do not ask in `AGENTS.md` for anything in commit messages.
 - **Coders are told how to work well**: failing test first, smallest change, fix causes,
   and to run `mutator` on what they changed where it is installed. The verifier rejects
   work with no test for new behaviour.
@@ -249,7 +250,8 @@ lists the same for each job that ended. The terminal shows jobs on other compute
 separate lines, for example `coder-1 on laptop`. After a crash, the next `dk run`, `dk talk`
 or `dk night` on that computer clears interrupted jobs from the board. Paused tickets stay
 paused. Ask the Principal how things are going whenever you like. Leaving the conversation
-(Ctrl-D) stops the work. Whatever was half done is redone next time.
+(Ctrl-D) stops the work. A job cut short is begun again next time: a coder finds what was
+written, and checks run anew.
 
 When a ticket is finished, its changes are merged into your branch as one merge commit.
 

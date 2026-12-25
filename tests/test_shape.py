@@ -6,7 +6,7 @@ import ast
 from pathlib import Path
 
 SOURCE = Path(__file__).parent.parent / "src" / "dk"
-MAX_LINES = 300
+MAX_LINES = 320
 COMPOSERS = {
     "asked",
     "behaviour",

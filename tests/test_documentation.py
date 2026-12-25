@@ -250,3 +250,29 @@ def test_the_documenter_of_a_closed_epic_is_told_which_it_was_and_what_it_built(
     assert "only for the studies and plans this epic was built from" in told
     assert "Wave" not in told, "the work of another epic"
     assert "#3 Bow" not in told, "a ticket nobody built"
+
+
+def test_documentation_that_collides_with_what_came_is_resolved_once(project: Project) -> None:
+    """Four lots of lessons, written like this then, collided at every try until they stopped:
+    what the agent had resolved was saved as if nothing had come."""
+    root = str(project.root)
+    documenter = f"""
+import subprocess
+page, theirs = (pathlib.Path(where, 'docs/howto/greet.md') for where in ('.', {root!r}))
+if not page.exists():
+    for one, text in ((page, 'mine'), (theirs, 'theirs')):
+        one.parent.mkdir(parents=True, exist_ok=True)
+        one.write_text(text)
+    for git in (['add', 'docs'], ['commit', '-qm', 'theirs']):
+        subprocess.run(['git', '-C', {root!r}, *git], check=True)
+elif '<<<<<<<' in page.read_text():
+    page.write_text('both')
+print('RESULT: done')
+"""
+    project.configure("print('RESULT: done')", documenter=documenter)
+    project.dk("document")
+
+    project.dk("run")
+
+    assert "#1 done" in project.dk("status")
+    assert project.merged("docs/howto/greet.md") == "both"

@@ -106,7 +106,7 @@ class Jobs:
         """Bring into the copy what the project gained since it was made. Returns the note
         for whoever works next, with the files to resolve if the two collide."""
         self.workspace.prepare(ticket.id)
-        _, clashes = self.workspace.update(ticket.id)
+        clashes = self.workspace.update(ticket.id)
         return f"{note}\n{briefs.clash(clashes)}".strip() if clashes else note
 
     def _work(
@@ -117,13 +117,17 @@ class Jobs:
         reply = self._resumed(agent, True, brief, ticket, note)
         if only:
             self.workspace.keep_only(ticket.id, *only)
+        if reply.kind == "done":
+            if reply.text:  # for the user and the Principal; no reviewer is shown it
+                self.tickets.record(ticket.id, f"{agent.name} noted: {reply.text}")
+            return None
+        # Not saved, it went with whatever the Principal left as it looked at the stop.
+        half = f"Ticket #{ticket.id}: {ticket.title} (half done)"
+        approved = ticket.protected if agent.role == "coder" else ()
+        self.workspace.save_unfinished(ticket.id, half, *approved)
         if reply.kind in ("blocked", "question"):
             return Stopped(f"{reply.kind}: {reply.text}")
-        if reply.kind != "done":
-            return _unclear(agent, reply)
-        if reply.text:  # for the user and the Principal; no reviewer is shown it
-            self.tickets.record(ticket.id, f"{agent.name} noted: {reply.text}")
-        return None
+        return _unclear(agent, reply)
 
     def _saved(self, ticket: Ticket) -> bool:
         """Record what an agent left. Returns whether the ticket has any work to show."""
@@ -134,8 +138,11 @@ class Jobs:
     ) -> Outcome:
         """Have the agent do work that must leave something; with `only`, that one file."""
         trouble = self._work(agent, brief, ticket, (only,) if only else (), note)
-        if trouble or self._saved(ticket):
-            return trouble or Passed()
+        if trouble:
+            return trouble
+        # What an earlier job left half done may be the report of another day.
+        if self._saved(ticket) and (self.workspace.prepare(ticket.id) / only).exists():
+            return Passed()
         missing = f"wrote no report at {only}" if only else "changed nothing"
         return Failed(f"{agent.name} said it was done but {missing}")
 

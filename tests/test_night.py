@@ -59,6 +59,7 @@ def test_a_project_that_changed_is_audited_again(project: Project) -> None:
 
     assert project.merged(report("tests")) == "# Findings\n['new.txt']\n"
     assert len(project.dk("status").splitlines()) == 2 * len(KINDS)
+    assert project.dk("night").count("nothing changed since its last report") == len(KINDS)
 
 
 def test_an_audit_that_waits_for_the_user_is_not_written_twice(project: Project) -> None:
