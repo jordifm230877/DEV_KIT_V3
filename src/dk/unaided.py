@@ -59,15 +59,23 @@ class Unaided:
         return Failed(failure) if failure else Passed()
 
     def suite(self, ticket: Ticket, logs: Path) -> Outcome:
-        """Run the whole test suite on the project as it is now; the epic closes if it
-        passes, and what fails becomes a ticket of the epic that this run then waits for.
+        """Run the whole test suite on the project as it is now, and as its own settings say;
+        the epic closes if it passes, and what fails becomes a ticket of the epic that this run
+        then waits for.
 
         The copy of a run that failed is kept until the next one, for whoever fixes it: a
         real suite named only a log in its copy, which had been thrown away."""
         self.workspace.discard(ticket.id)
         failure = None
         try:
-            failure = self._checked(ticket, self.config.suite, logs)
+            settings = config.load(self.workspace.prepare(ticket.id))
+            if not settings.suite:
+                return Stopped(
+                    "the settings the project has in Git say no [checks.epic]: commit it"
+                )
+            failure = self._checked(ticket, settings.suite, logs)
+        except ConfigError as error:
+            return Stopped(f"the settings the project has in Git cannot be read: {error}")
         finally:
             if not failure:
                 self.workspace.discard(ticket.id)

@@ -327,6 +327,9 @@ What the product does now, by subject. How each decision was reached is in Git.
   tests and needs no acceptance; the suite runs again once it is merged, as it does after a
   ticket that came into the epic while it ran. The copy of a failed run is kept until the
   next one, since a suite may name only a log inside it.
+- The suite run is the one that the settings in that copy say, as with a ticket's checks. A
+  `dk` that ran the one it had read as it started found its file gone, and a coder spent a job
+  on it. Settings that cannot be read there, or that say no suite, stop the closing.
 - An agent can propose a ticket (`dk propose`); it waits at `proposed`, in the epic of the
   ticket its agent was on, until the user accepts it (`dk approve`) or turns it down
   (`dk reject`). It is accepted only inside an epic: `dk move N --epic NAME` or `--no-epic`

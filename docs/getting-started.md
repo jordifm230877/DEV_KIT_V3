@@ -292,7 +292,7 @@ agent is doing on it is left to end and its result counts, but nothing follows i
 `dk retry N` sends it on from where it was.
 
 An epic whose tickets are all finished: `dk close "EPIC NAME"`, or tell the Principal.
-Where the project has a whole test suite (`[checks.epic]`), closing writes a run of it,
+Where the project has a whole test suite (`[checks.epic]`, committed), closing writes a run of it,
 listed in the epic as `Close EPIC NAME` and carried out by `dk run`, `dk talk` or
 `dk night`. If the suite passes, the epic is closed. If it fails, the program writes a
 ticket in the epic with what failed, which goes straight to a coder, and runs the suite

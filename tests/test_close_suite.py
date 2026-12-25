@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import sys
 
+import pytest
 from conftest import Project
 from test_talk import PRINCIPAL
 
@@ -199,3 +200,55 @@ def test_the_copy_of_a_failing_suite_goes_when_closing_the_epic_is_given_up(
     assert kept, "it is there while the fix is not made"
     assert not copy.exists()
     assert "ticket/2" not in project.git("branch", "--list")
+
+
+def closed_as_settings_change(project: Project, change: str) -> str:
+    """Close an epic whose suite fails; as its coder works, the project's settings, in `text`,
+    are changed and committed. Returns what the closing's ticket says in the end."""
+    toml = project.root / "devkit.toml"
+    does = f"""
+fixing = 'the cake is missing' in prompt
+pathlib.Path('mended.txt' if fixing else 'greeting.txt').write_text('x')
+if fixing:
+    import subprocess
+    root = pathlib.Path({str(project.root)!r})
+    text = (root / 'devkit.toml').read_text()
+    (root / 'devkit.toml').write_text({change})
+    subprocess.run(['git', 'commit', '-qam', 'other settings'], cwd=root, check=True)
+print('RESULT: done')
+"""
+    project.configure(coder=does, settings=suite(project, needs_cake=True))
+    settings = toml.read_text()
+    project.dk("add", "Greet", "--spec", "Say hello.", "--epic", "Manners")
+    project.dk("run")
+    project.dk("close", "Manners")
+    project.dk("run")
+    toml.write_text(settings)
+    return project.dk("show", "2") + project.dk("status")
+
+
+def test_the_suite_run_is_the_one_that_the_project_has_by_then(project: Project) -> None:
+    """A real `dk` ran the one it had read as it started, whose file was gone by then, and a
+    coder was asked to make it pass."""
+    (project.root.parent / "tools").mkdir(exist_ok=True)
+    (project.root.parent / "tools" / "other.py").write_text(PASSES)
+
+    said = closed_as_settings_change(project, "text.replace('suite.py', 'other.py')")
+
+    assert "Manners  closed" in said and runs(project) == 2
+
+
+@pytest.mark.parametrize(
+    ("change", "why"),
+    [
+        ("'max_attempts = ' + text", "cannot be read"),
+        ("text.replace('[checks.epic]', '[checks.behaviour]')", "no [checks.epic]"),
+    ],
+)
+def test_an_epic_is_not_closed_when_its_suite_cannot_be_told(
+    project: Project, change: str, why: str
+) -> None:
+    said = closed_as_settings_change(project, change)
+
+    assert "#2 stopped at suite" in said and why in said and "Manners  closed" not in said
+    assert runs(project) == 1 and "#4" not in said, "there is nothing for a coder to mend"
