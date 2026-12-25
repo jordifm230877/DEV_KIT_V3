@@ -30,7 +30,8 @@ def _marks(ticket: Ticket) -> str:
 
 
 def line(ticket: Ticket, steps: dict[int, str]) -> str:
-    where = f"stopped at {ticket.step}" if ticket.stopped else ticket.step
+    step = process.due(ticket.step, ticket.behaviour)
+    where = f"stopped at {step}" if ticket.stopped else step
     line = f"#{ticket.id} {where}  {ticket.title}{_marks(ticket)}"
     if ticket.stopped or ticket.note.startswith(process.PULL):
         line += f"  {ticket.note.splitlines()[0]}"

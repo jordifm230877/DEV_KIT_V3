@@ -129,3 +129,18 @@ def test_the_user_proposes_a_ticket_as_they_like(project: Project) -> None:
     project.dk("propose", "Greet", "--spec", "Say hello.")
 
     assert "\nSay hello.\n" in project.dk("show", "1")
+
+
+def test_a_ticket_without_behaviour_tests_is_shown_at_the_step_it_will_really_take(
+    project: Project,
+) -> None:
+    """The page said `code` and the list `specify` of the same ticket."""
+    project.dk("add", "Tidy", "--spec", "Move a class.", "--no-behaviour-tests")
+    project.dk("add", "Greet", "--spec", "Say hello.")
+
+    status = project.dk("status")
+
+    assert "#1 code  Tidy" in status and "#2 specify  Greet" in status
+    assert project.dk("show", "1").startswith("#1 code  Tidy")
+    project.dk("pause", "1")
+    assert "#1 stopped at code  Tidy" in project.dk("status")
