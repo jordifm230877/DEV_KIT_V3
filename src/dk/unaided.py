@@ -62,6 +62,9 @@ class Unaided:
         failure = (settings.quality_rules and self._looked(ticket)) or self._checked(
             ticket, every, logs
         )
+        if self.stop.is_set():
+            return Waiting("cut short")  # its result is not judged
+        self.workspace.checked(ticket.id)
         return Failed(failure) if failure else Passed()
 
     def suite(self, ticket: Ticket, logs: Path) -> Outcome:
@@ -138,13 +141,18 @@ class Unaided:
         Returns None, or why the work cannot join the project as it is."""
         try:
             self.workspace.bring()
-        except RuntimeError as error:
+            clashes = self.workspace.update(ticket.id, over=True)
+        except (OSError, RuntimeError) as error:
             return Stopped(str(error))
-        came, clashes = self.workspace.update(ticket.id)
         if clashes:
             return Failed(briefs.clash(clashes))
-        together = self.check(ticket, logs / "together") if checks.concern(came) else Passed()
+        together = self.check(ticket, logs / "together") if self._due(ticket) else Passed()
         return None if isinstance(together, Passed) else together
+
+    def _due(self, ticket: Ticket) -> bool:
+        """Whether the ticket's copy took in something its work is still to be checked with."""
+        copied = self.workspace.begun(ticket.id)
+        return copied and checks.concern(self.workspace.unchecked(ticket.id))
 
     def _joined(self, ticket: Ticket, trouble: str | None) -> Outcome:
         if trouble:
@@ -159,15 +167,14 @@ class Unaided:
 
     def _pulled(self, ticket: Ticket, logs: Path) -> Outcome:
         """Take the ticket's pull request one move further: open it, wait for GitHub's
-        checks, merge it. Its branch gains the main branch only before it is opened and
-        when GitHub finds it behind: at every look, its checks there would never end."""
+        checks, merge it."""
         where, branch = self.workspace.project, f"ticket/{ticket.id}"
         found = pulls.look(where, branch)
         if found and found.state == "MERGED":
             return self._landed(ticket)
         if found and found.state != "OPEN":
             return Stopped(f"its pull request was closed without being merged: {found.url}")
-        stale = self._fresh(ticket, logs) if not found or found.behind else None
+        stale = self._fresh(ticket, logs) if self._gains(ticket, found) else None
         if stale:
             return stale
         sent = self.workspace.send(ticket.id)
@@ -176,6 +183,12 @@ class Unaided:
             url = pulls.open(where, branch, self.workspace.trunk(), title, ticket.spec)
             return Waiting(f"{PULL} {url}", _LOOK)
         return self._waited(ticket, found, sent)
+
+    def _gains(self, ticket: Ticket, found: pulls.Pull | None) -> bool:
+        """Whether the ticket's branch gains the main branch now: only before its pull request
+        is opened, when GitHub finds it behind and while what it took in is still to be checked.
+        At every look, its checks there would never end."""
+        return not found or found.behind or self._due(ticket)
 
     def _waited(self, ticket: Ticket, found: pulls.Pull, sent: bool) -> Outcome:
         """Where an open pull request that has the ticket's work leaves it: `sent` says

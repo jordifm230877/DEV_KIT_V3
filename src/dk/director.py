@@ -158,8 +158,8 @@ class Director:
             step = _at(position.step)
             outcome, agent = self._perform(step, ticket, position, agent), None
             now = self.tickets.get(ticket.id)
-            if self.stop.is_set() or now.step == CANCELLED:
-                return  # work cut short or no longer wanted is thrown away, not judged
+            if now.step != step.name or (self.stop.is_set() and not isinstance(outcome, Passed)):
+                return  # not judged: given up, sent back or cut short meanwhile
             position = advance(of(step.name), position, outcome, self.config.max_attempts)
             position = self._settle(step, ticket.id, position, outcome, now.stopped)
             if isinstance(outcome, Waiting) or now.stopped:
@@ -186,7 +186,9 @@ class Director:
 
     def _halt(self, step: Step, ticket: Ticket, position: Position, helped: bool) -> Position:
         """Where a ticket that stopped is left: sent on by the Principal, or with the user."""
-        if step.kind != "user" and not helped:
+        # A copy made for the Principal to look at would begin the ticket's branch anew.
+        gone = step.kind == "merge" and not self.workspace.begun(ticket.id)
+        if step.kind != "user" and not helped and not gone:
             position = self._consult(ticket.id, position)
         if position.stopped:
             self.notify(f"#{ticket.id} {ticket.title} needs you", position.note)

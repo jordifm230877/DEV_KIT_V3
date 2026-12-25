@@ -124,6 +124,19 @@ def test_a_ticket_out_of_attempts_goes_to_the_principal_too(project: Project, pi
     assert "principal: the check cannot pass; fix the check command" in project.dk("show", "1")
 
 
+def test_a_merge_that_cannot_be_done_goes_to_the_principal_too(project: Project, pi: Path) -> None:
+    says(pi, "print('RESULT: question: move your own hello.txt away')")
+    hello = "pathlib.Path('hello.txt').write_text('hello')\nprint('RESULT: done')"
+    project.configure(coder=hello, settings=PRINCIPAL)
+    project.dk("add", "Greet", "--spec", "Say hello.")
+    (project.root / "hello.txt").write_text("the user's own")
+
+    project.dk("run")
+
+    assert "principal: move your own hello.txt away" in project.dk("show", "1")
+    assert project.git("show", "ticket/1:hello.txt") == "hello"
+
+
 def test_behaviour_tests_waiting_for_approval_are_not_a_stop_to_explain(
     project: Project, pi: Path
 ) -> None:

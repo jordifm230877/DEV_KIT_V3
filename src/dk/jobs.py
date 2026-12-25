@@ -106,7 +106,7 @@ class Jobs:
         """Bring into the copy what the project gained since it was made. Returns the note
         for whoever works next, with the files to resolve if the two collide."""
         self.workspace.prepare(ticket.id)
-        _, clashes = self.workspace.update(ticket.id)
+        clashes = self.workspace.update(ticket.id)
         return f"{note}\n{briefs.clash(clashes)}".strip() if clashes else note
 
     def _work(

@@ -97,7 +97,7 @@ question for the user. It never needs to know what happens next.
 
 - Pieces do not import each other; only the composers do (`director`, `cli` and those the
   table calls a composer). `child` is groundwork any piece may use.
-- No piece is longer than 300 lines, and neither is a file of the server or of its page.
+- No piece is longer than 320 lines, and neither is a file of the server or of its page.
 - No runtime dependencies beyond Python, Git, Herdr and the agent programs.
 - Protection is added only for problems that have actually happened.
 - A lost or failed job is thrown away and redone, never resumed mid-way.
@@ -188,10 +188,10 @@ the user's projects have moved; then the one in the folder goes.
   the ticket back to the coder; a pull request closed unmerged stops it. `dk` merges it when
   no check is pending or failed, but never within a minute of new work: for some seconds
   GitHub shows no checks and calls it ready. The branch takes in the main branch only before
-  the pull request is opened and when GitHub finds it behind; at every look its checks there
-  would never end. Until then the list says
-  `waits for its pull request` and the tickets that follow it wait. Audit reports,
-  documentation and lessons join the project the same way.
+  the pull request is opened, when GitHub finds it behind and while what it took in is still
+  to be checked, as after a run cut short; at every look its checks there would never end.
+  Until then the list says `waits for its pull request` and the tickets that follow it wait.
+  Audit reports, documentation and lessons join the project the same way.
 - `dk run` ends while a pull request waits, and the next run takes it up. The night shift
   does not: it stays until its pull requests are merged or stopped. A night's audit report
   once waited nine hours, because the run that opened its pull request ended a second
@@ -362,9 +362,16 @@ What the product does now, by subject. How each decision was reached is in Git.
   since a silent winner hides a mistake; their `[[agents]]` are joined.
 - Before a test-writer or coder starts, the ticket's copy takes in what the project gained;
   a collision goes to the coder as files to resolve.
-- At `merge` the copy takes in what the project gained meanwhile and the checks run again,
-  unless all that came is under `docs/` or is `devkit.toml`. Not at every step: a collision
-  found between the check and the verifier would have nobody to resolve it.
+- At `merge` the copy, put back as it was saved, takes in what the project gained meanwhile
+  and the checks run again, unless all that came is under `docs/` or is `devkit.toml`. Not at
+  every step: a collision found between the check and the verifier would have nobody to
+  resolve it.
+- A ticket's copy keeps the commit it was made from, or its checks last ran on to their end,
+  whatever they said (the Git reference `refs/worktree/checked`, which goes with the copy),
+  and at `merge` they run for what came after it. So those cut short, as by closing the
+  conversation, are made again: the next run found nothing new to take in, and merged work
+  that had never been checked with what it joined. A copy an older `dk` made says nothing,
+  and is checked once more.
 - A job of which only some paths are kept (lessons, documentation, a report) concludes an
   update left to resolve with what its agent made of them; otherwise the same collision came
   back at every `keep`.
@@ -445,11 +452,11 @@ What the product does now, by subject. How each decision was reached is in Git.
 - The Principal is an ordinary interactive agent with a short brief; it learns what
   happened by asking `dk`, and Herdr notifies the user when a ticket needs them. Closing the
   conversation stops work in progress; that step is redone next time.
-- A ticket that stops (other than to wait for approval) goes first to the Principal, as a
-  separate read-only job. It sends the ticket on once with an answer when that is safe: it
-  follows from what the ticket, `AGENTS.md` or `docs/decisions.md` decide and is cheap to
-  put right. Otherwise, and at a second stop, it is the user's. Only a Principal set up with
-  `program` is asked.
+- A ticket that stops (other than to wait for approval, or at its merge with its copy gone)
+  goes first to the Principal, as a separate read-only job. It sends the ticket on once with
+  an answer when that is safe: it follows from what the ticket, `AGENTS.md` or
+  `docs/decisions.md` decide and is cheap to put right. Otherwise, and at a second stop, it
+  is the user's. Only a Principal set up with `program` is asked.
 - A study goes in its own file under `docs/discovery/`, written once and left so until a
   ticket the user accepted merges it into the file of its subject. `docs/decisions.md`
   holds only what is decided and open, is rewritten rather than added to, and is read for

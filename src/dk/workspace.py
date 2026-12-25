@@ -6,6 +6,7 @@ programs that an agent could have planted.
 
 from __future__ import annotations
 
+import os
 import subprocess
 import tempfile
 import threading
@@ -15,6 +16,7 @@ from pathlib import Path
 
 _SAFE = ("-c", "core.hooksPath=/dev/null")
 _AUTHOR = ("-c", "user.name=DevKit", "-c", "user.email=devkit@localhost")
+_CHECKED = "refs/worktree/checked"  # in a copy, and gone with it: see `checked`
 
 
 class Workspace:
@@ -25,7 +27,9 @@ class Workspace:
 
     def _git(self, cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
         command = ["git", *_SAFE, *_AUTHOR, *args]
-        return subprocess.run(command, cwd=cwd, capture_output=True, text=True)
+        # In a copy without its `.git`, Git would take the user's checkout around it for it.
+        env = os.environ | {"GIT_CEILING_DIRECTORIES": str(self._home)}
+        return subprocess.run(command, cwd=cwd, env=env, capture_output=True, text=True)
 
     def _must(self, cwd: Path, *args: str) -> str:
         done = self._git(cwd, *args)
@@ -38,17 +42,18 @@ class Workspace:
 
     def begun(self, ticket: int) -> bool:
         """Whether the ticket has a copy of the code on this computer."""
-        return self._copy(ticket).exists()
+        return (self._copy(ticket) / ".git").exists()  # the folder alone may outlast it
 
     def prepare(self, ticket: int) -> Path:
         """The ticket's copy of the code, created on first use and kept between attempts."""
         copy = self._copy(ticket)
         with self._alone:
-            if not copy.exists():
+            if not self.begun(ticket):
                 self.bring()  # a ticket starts from what every computer has merged
                 self._home.mkdir(parents=True, exist_ok=True)
                 branch = f"ticket/{ticket}"
                 self._must(self._project, "worktree", "add", "-q", "-B", branch, str(copy))
+                self.checked(ticket)  # what is there already is not to be checked at its merge
         return copy
 
     def unlock(self, ticket: int) -> bool:
@@ -124,7 +129,7 @@ class Workspace:
     def restore(self, ticket: int) -> None:
         """Throw away anything not saved, such as what a reviewer changed or left behind."""
         copy = self._copy(ticket)
-        self._must(copy, "reset", "-q", "--hard")
+        self._must(copy, "checkout", "-qf", f"ticket/{ticket}")  # wherever they left it
         self._must(copy, "clean", "-qfd")
 
     def keep_only(self, ticket: int, *kept: str) -> None:
@@ -184,17 +189,35 @@ class Workspace:
             (copy / name).write_text(content)
         self.save(ticket, "Put back approved behaviour tests")
 
-    def update(self, ticket: int) -> tuple[list[str], list[str]]:
-        """Bring into the copy what the project gained since. Returns the files that came,
-        and those left with conflict markers for the coder to resolve."""
-        copy = self._copy(ticket)
-        project = self._must(self._project, "rev-parse", "HEAD")
-        if self._git(copy, "merge-base", "--is-ancestor", project, "HEAD").returncode == 0:
-            return [], []
-        came = self._must(copy, "diff", "--name-only", f"HEAD...{project}").splitlines()
-        if self._git(copy, "merge", "-q", "--no-edit", project).returncode == 0:
-            return came, []
-        return came, self._must(copy, "diff", "--name-only", "--diff-filter=U").splitlines()
+    def update(self, ticket: int, over: bool = False) -> list[str]:
+        """Bring into the copy what the project gained since, `over` what is not saved there.
+        Returns the files left with conflict markers for the coder to resolve."""
+        copy, project = self._copy(ticket), self._must(self._project, "rev-parse", "HEAD")
+        if over:
+            if not (self.begun(ticket) or self._must(self._project, "log", f"..ticket/{ticket}")):
+                return []  # all of it is in the project, and its copy was being removed
+            self._must(copy, "checkout", "-qf", f"ticket/{ticket}")
+            self._git(copy, "clean", "-qfd")  # a dead mount there cannot go, nor is in the way
+        taken = self._git(copy, "merge", "-q", "--ff", "--no-edit", project)
+        clashes = self._must(copy, "diff", "--name-only", "--diff-filter=U").splitlines()
+        left = over and taken.returncode and not clashes  # refused, or settled by Git itself
+        if left and self._git(copy, "commit", "-q", "--no-edit").returncode:
+            raise RuntimeError(f"git merge failed: {taken.stderr.strip()}")
+        return clashes
+
+    def checked(self, ticket: int) -> None:
+        """Remember that what is saved needs no checks at the merge, whatever they said of it."""
+        branch = f"refs/heads/ticket/{ticket}"  # wherever the checks left the copy
+        self._must(self._copy(ticket), "update-ref", _CHECKED, branch)
+
+    def unchecked(self, ticket: int) -> list[str]:
+        """The files the copy took in from the project since it was made or last `checked`; all
+        of it, `.`, when nothing says when that was, as in one that an older `dk` made."""
+        name = Path((self._copy(ticket) / ".git").read_text().strip()).name  # Git's for the copy
+        since = f"worktrees/{name}/{_CHECKED}"  # where Git works though the project was moved
+        came = "diff", "--name-only", "--no-renames", f"{since}...{self.base(ticket)}"
+        found = self._git(self._project, *came)
+        return ["."] if found.returncode else found.stdout.splitlines()
 
     def unsaved(self) -> list[str]:
         """The project's files that Git does not hold as they are now; copies lack them."""
