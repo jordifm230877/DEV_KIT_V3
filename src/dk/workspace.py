@@ -6,8 +6,6 @@ programs that an agent could have planted.
 
 from __future__ import annotations
 
-import os
-import stat
 import subprocess
 import tempfile
 import threading
@@ -26,9 +24,8 @@ class Workspace:
         self._alone = threading.RLock()  # one at a time on the project's own checkout
 
     def _git(self, cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
-            ["git", *_SAFE, *_AUTHOR, *args], cwd=cwd, capture_output=True, text=True
-        )
+        command = ["git", *_SAFE, *_AUTHOR, *args]
+        return subprocess.run(command, cwd=cwd, capture_output=True, text=True)
 
     def _must(self, cwd: Path, *args: str) -> str:
         done = self._git(cwd, *args)
@@ -65,8 +62,7 @@ class Workspace:
 
     def text(self, ticket: int, name: str) -> str:
         """What a file of the ticket says: in its copy, or in the project once that is gone."""
-        copy = self._copy(ticket)
-        file = (copy if copy.exists() else self._project) / name
+        file = (self._copy(ticket) if self.begun(ticket) else self._project) / name
         return file.read_text() if file.is_file() else ""
 
     def save(self, ticket: int, message: str) -> bool:
@@ -74,8 +70,7 @@ class Workspace:
         copy = self._copy(ticket)
         self._must(copy, "add", "-A")
         self._git(copy, "commit", "-qm", message)  # also concludes an update left to resolve
-        ahead = self._must(self._project, "rev-list", "--count", f"HEAD..ticket/{ticket}")
-        return ahead != "0"
+        return self._must(self._project, "rev-list", "--count", f"HEAD..ticket/{ticket}") != "0"
 
     def base(self, ticket: int) -> str:
         """The commit the ticket's work started from; `git diff <base>` shows the work."""
@@ -85,9 +80,8 @@ class Workspace:
         """The files the ticket's saved work changed, whatever the project gained meanwhile.
         A file moved counts in both places. With `left`, only those that are still there."""
         names = "--name-only", "--no-renames", *(["--diff-filter=d"] if left else [])
-        return self._must(
-            self._copy(ticket), "diff", *names, self.base(ticket), "HEAD"
-        ).splitlines()
+        base = self.base(ticket)
+        return self._must(self._copy(ticket), "diff", *names, base, "HEAD").splitlines()
 
     def _since(self, ticket: int) -> str:
         """What the work is told from: the project an update takes in, or where it began."""
@@ -111,11 +105,6 @@ class Workspace:
         finally:
             self._must(self._project, "worktree", "remove", "--force", folder)
 
-    def _last(self, what: str, files: tuple[str, ...]) -> str:
-        """`what` (a Git format) of the latest commit that wrote any of `files` (patterns)."""
-        patterns = (f":(glob){one}" for one in files)
-        return self._must(self._project, "log", "-1", f"--format={what}", "--", *patterns)
-
     def changed_since(
         self, *files: str, apart: str = "", within: Sequence[str] = (), seen: str = ""
     ) -> bool:
@@ -123,13 +112,12 @@ class Workspace:
         `files` when not given), since the latest of `files` (patterns) was written and
         since the commit `seen`; true when there is neither. With `within`, only what is
         at those paths counts."""
+        latest = "log", "-1", "--format=%H", "--", *(f":(glob){one}" for one in files)
         beside = f":(exclude){apart or files[0].rpartition('/')[0]}"
-        where = [f":(glob){path}" for path in within] or ["."]
+        where = *([f":(glob){path}" for path in within] or ["."]), beside
         return all(
-            self._git(
-                self._project, "diff", "--quiet", since, "HEAD", "--", *where, beside
-            ).returncode
-            for since in (self._last("%H", files), seen)
+            self._git(self._project, "diff", "--quiet", since, "HEAD", "--", *where).returncode
+            for since in (self._must(self._project, *latest), seen)
             if since
         )
 
@@ -157,9 +145,8 @@ class Workspace:
 
     def supersede(self, ticket: int, pattern: str, by: str) -> None:
         """Remove from the ticket's work the files matching `pattern`, all but `by`."""
-        copy = self._copy(ticket)
         earlier = f":(glob){pattern}", f":(exclude,glob){by}"
-        self._must(copy, "rm", "-rqf", "--ignore-unmatch", "--", *earlier)
+        self._must(self._copy(ticket), "rm", "-rqf", "--ignore-unmatch", "--", *earlier)
         self.save(ticket, f"Remove what {by} takes the place of")
 
     def forget(self, ticket: int, pattern: str) -> None:
@@ -214,28 +201,23 @@ class Workspace:
         changed = self._must(self._project, "status", "--porcelain").splitlines()
         return [line[2:].strip() for line in changed]
 
-    def _remove(self, copy: Path) -> None:
-        """Take a copy away. Its folders are made writable first: a test of the product left
-        one that was not, Git gave up halfway, and the merged ticket never ended."""
-        for folder, inside, _ in os.walk(copy):
-            for one in (Path(folder, name) for name in inside):
-                if not one.is_symlink():
-                    one.chmod(one.stat().st_mode | stat.S_IRWXU)
-        self._must(self._project, "worktree", "remove", "--force", str(copy))
-
     def discard(self, ticket: int) -> None:
-        """Throw away the ticket's copy and everything in it, if it has one."""
+        """Throw away the ticket's copy and everything in it, if it has one. Its folders are
+        made writable first: a test of the product left one that was not, Git gave up halfway,
+        and the merged ticket never ended."""
         copy = self._copy(ticket)
         if copy.exists():
-            self._remove(copy)
+            for folder, inside, _ in copy.walk():  # a link to a folder is not among `inside`
+                for name in inside:
+                    (folder / name).chmod(0o700)
+            self._must(self._project, "worktree", "remove", "--force", str(copy))
             self._must(self._project, "branch", "-qD", f"ticket/{ticket}")
 
     def merge(self, ticket: int, title: str) -> str | None:
         """Bring the ticket into the project. Returns None, or why it could not be done."""
         message = f"Merge ticket #{ticket}: {title}"
         with self._alone:
-            merged = ("merge", "--no-ff", "-qm", message, f"ticket/{ticket}")
-            done = self._git(self._project, *merged)
+            done = self._git(self._project, "merge", "--no-ff", "-qm", message, f"ticket/{ticket}")
             if done.returncode != 0:
                 self._git(self._project, "merge", "--abort")
                 return f"the merge could not be done:\n{(done.stderr or done.stdout).strip()}"
@@ -283,16 +265,14 @@ class Workspace:
         if not self._shared:
             return
         with self._alone:
-            remote = self._remote()
-            branch = self.trunk()
+            remote, branch = self._remote(), self.trunk()
             there = self._git(self._project, "ls-remote", "--exit-code", remote, branch)
             if there.returncode == 2:
                 return  # nothing was sent there yet
             # Not as the user's own Git is set to pull: set to rebase, it brought nothing into
             # a folder with a change not committed.
-            came = self._git(
-                self._project, "pull", "-q", "--no-rebase", "--ff-only", remote, branch
-            )
+            forward = "pull", "-q", "--no-rebase", "--ff-only", remote, branch
+            came = self._git(self._project, *forward)
             if came.returncode != 0:
                 raise RuntimeError(
                     f"what is at the remote {remote} could not be brought: bring it yourself "
