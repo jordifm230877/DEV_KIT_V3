@@ -7,7 +7,7 @@ import { form, isBegun, opener, place, still } from "./forms.js";
 import { head, linked, narrow, part, prose, route, sheet, ways } from "./paper.js";
 import { answered, order } from "./server.js";
 import { flip, opened } from "./state.js";
-import { KINDS, column, over } from "./steps.js";
+import { KINDS, over } from "./steps.js";
 import { testsPart } from "./tests.js";
 import { begun, capital, day, hour, lasted, lately, listed, short, told } from "./words.js";
 
@@ -152,13 +152,12 @@ function trail({ project, ticket: { epic, id } }) {
 export function ticketPaper(project, which, data) {
   const at = { project, ticket: data, key: `${project.id}/${which}`,
     fresh: () => answered(`p/${project.id}/ticket/${which}`).data };
-  const steps = stations(data), known = steps.indexOf(data.step);
+  const steps = stations(data);
   const attempts = data.attempts > 0 && !over(data) && String(data.attempts);
   // Where there is room for one column only, a question is read, and answered, as its first part.
   const decision = foot(at), leads = narrow.matches && data.kind === "stopped";
   return [
-    head(trail(at), data.title,
-      route(steps.map(capital), known < 0 ? steps.indexOf(column(data)) : known, data.kind),
+    head(trail(at), data.title, route(steps.map(capital), steps.indexOf(data.step), data.kind),
       standing(at)),
     sheet([askedPart(at), notesPart(at)], [testsPart(at), happenedPart(at)],
       [["Follows", ways(project.id, data.follows)], ["Followed by", ways(project.id, data.leads)],

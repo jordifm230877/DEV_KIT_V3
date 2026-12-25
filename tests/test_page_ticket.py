@@ -5,10 +5,12 @@ from __future__ import annotations
 
 import json
 import time
+from typing import Any
 
 import pytest
 from browser import Site, Tab
 from invented import (
+    AUDIT,
     BOATS,
     HARBOR,
     LEAVING,
@@ -220,15 +222,25 @@ def test_the_route_tells_apart_what_is_done_where_it_is_and_what_is_to_come(
     assert code not in (specify, approve, to_come[0]), "at work, and nobody waits for the reader"
 
 
-def test_a_ticket_without_behaviour_tests_goes_through_no_step_for_them(
-    paper: Tab, site_of: Site
+@pytest.mark.parametrize(
+    ("ticket", "about", "steps"),
+    [
+        (LEAVING, {"behaviour": False}, ["Code", "Check", "Verify", "Merge", "Done"]),
+        (AUDIT, {"steps": ["audit", "report"]}, ["Audit", "Report", "Done"]),
+    ],
+    ids=["without behaviour tests", "audit"],
+)
+def test_the_route_has_only_the_steps_of_its_ticket(
+    paper: Tab, site_of: Site, ticket: dict[str, Any], about: dict[str, Any], steps: list[str]
 ) -> None:
-    site_of.data["p/1/ticket/252"]["behaviour"] = False
+    site_of.data[f"p/1/ticket/{ticket['id']}"] = whole(ticket, **about)
 
-    paper.go("#/p/1/ticket/252").see("What was asked")
+    paper.go(f"#/p/1/ticket/{ticket['id']}").see("What was asked")
 
     route = "[...document.querySelectorAll('.route li')].map((one) => one.innerText)"
-    assert paper.eval(route) == ["Code", "Check", "Verify", "Merge", "Done"]
+    assert paper.eval(route) == steps
+    here = "document.querySelector('.route [aria-current=step]')?.innerText"
+    assert paper.eval(here) == steps[0], "it is at the first"
 
 
 def test_a_description_is_drawn_with_its_headings_and_its_lists(paper: Tab, site_of: Site) -> None:
