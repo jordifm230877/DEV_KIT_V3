@@ -182,8 +182,10 @@ def test_an_agent_can_have_a_limit_of_its_own(project: Project) -> None:
 
 
 @pytest.fixture
-def far_from_utc(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    monkeypatch.setenv("TZ", "Asia/Tokyo")
+def far_from_utc(project: Project, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """A clock that is nobody's own. `project` comes first: the server it may start goes on to
+    other tests, and keeps the clock it was started with."""
+    monkeypatch.setenv("TZ", "Asia/Kolkata")
     time.tzset()
     yield
     monkeypatch.undo()
@@ -409,22 +411,3 @@ def test_removing_a_copy_changes_nothing_outside_it(project: Project) -> None:
 
     assert "#1 done" in project.dk("status")
     assert (project.root.parent / "tools" / "outside").stat().st_mode & 0o777 == 0o500
-
-
-def test_what_happened_is_told_in_this_computers_time(
-    project: Project, monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
-) -> None:
-    import time
-    from datetime import datetime, timedelta
-
-    monkeypatch.setenv("TZ", "Asia/Kolkata")  # no keeper's own clock is five and a half hours off
-    time.tzset()
-    request.addfinalizer(time.tzset)
-    project.configure(coder=WRITES_GREETING)
-    project.dk("add", "Greet", "--spec", "Create greeting.txt.")
-
-    project.dk("run")
-
-    shown = project.dk("show", "1")
-    recently = [f"{datetime.now() - timedelta(minutes=ago):%Y-%m-%d %H:%M}:" for ago in (0, 1)]
-    assert any(minute in shown for minute in recently), shown
