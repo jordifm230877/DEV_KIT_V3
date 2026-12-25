@@ -99,7 +99,7 @@ def test_an_epic_is_renamed_and_trusted(project: Project, page: Tab) -> None:
     page.see("Good manners", "Guests feel welcome.")
     page.click("Trust this epic")
     page.click("Trust it")
-    page.gone("Trust it")
+    page.wait(f"{page.box('Trust this epic')}.checked", "the epic trusted")
     project.dk("run")
 
     assert "Good manners" in project.dk("status")
