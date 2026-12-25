@@ -243,9 +243,10 @@ class Jobs:
         note = self._fresh(ticket, position.note)
         about = (ticket.id, ticket.title, ticket.spec, note, sorted(ticket.protected))
         brief = briefs.tester(*about, self.learning.given(ticket, agent.role))
-        outcome = self._produce(agent, brief, ticket, note=note)
-        if not isinstance(outcome, Passed):
-            return outcome
+        trouble = self._work(agent, brief, ticket, note=note)
+        if trouble:
+            return trouble
+        self._saved(ticket)
         if not behaviour.keep(self.tickets, self.workspace, ticket.id):
             # nothing a user would see: the ticket goes on as one that takes none
             self.tickets.untested(ticket.id)

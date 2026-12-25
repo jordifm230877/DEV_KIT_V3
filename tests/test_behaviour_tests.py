@@ -126,14 +126,14 @@ def test_a_coder_may_add_scenarios_of_its_own(project: Project) -> None:
     assert project.dk("show", "1").count("coder-1 started") == 1
 
 
+@pytest.mark.parametrize("leaves", ["", "pathlib.Path('notes.txt').write_text('x')\n"])
 def test_a_ticket_whose_test_writer_finds_nothing_to_describe_goes_on_to_the_coder(
-    project: Project,
+    project: Project, leaves: str
 ) -> None:
     """Four real tickets about work no user of the product sees stopped here, and each
-    waited for the user only to be sent on without behaviour tests or given up."""
-    project.configure(
-        coder=HELLO, tester="pathlib.Path('notes.txt').write_text('x')\nprint('RESULT: done')"
-    )
+    waited for the user only to be sent on without behaviour tests or given up. Of those whose
+    writer left no file at all, as it is told to, four more stopped after three attempts."""
+    project.configure(coder=HELLO, tester=f"{leaves}print('RESULT: done')")
     project.dk("add", "Greet", "--spec", "Say hello.")
 
     project.dk("run")

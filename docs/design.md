@@ -349,7 +349,8 @@ What the product does now, by subject. How each decision was reached is in Git.
   test-writer wrote leaves the copy. It is refused once tests are approved, and while they
   are being written.
 - A test-writer that writes no scenarios sends the ticket on as one that takes none: it is
-  told to write none when no user would see the change.
+  told to write none when no user would see the change. One that left no file at all was
+  taken for one that had not worked: seven real tickets were asked again, and four stopped.
 - The test-writer puts scenarios where the project's `AGENTS.md` says, else under
   `features/`. It writes none for what an existing scenario checks, gives a rule its telling
   cases rather than every value, writes scenarios that stay true while later tickets change
