@@ -5,8 +5,12 @@ from __future__ import annotations
 
 import re
 from datetime import date
+from types import SimpleNamespace
 
+import pytest
 from conftest import Project
+
+from dk import audits
 
 HELLO = "pathlib.Path('greeting.txt').write_text('hello\\n')\nprint('RESULT: done')"
 # A stand-in auditor: it writes its report where the brief says, and meddles with the product.
@@ -38,6 +42,37 @@ def test_an_audit_leaves_a_report_in_the_project_and_nothing_else(project: Proje
     assert project.merged("scratch.bin") is None and project.merged("brief.txt") is None
     assert "#1 done  Security audit" in project.dk("status")
     assert project.git("status", "--porcelain") == "", "the report is saved in Git"
+
+
+def test_a_report_left_half_written_does_not_pass_for_that_of_another_day(
+    project: Project, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Answered the next day, an auditor goes on where it was first told to write. As its half
+    of a report is saved, the audit would end with none, and the earlier ones be removed."""
+    auditor = """
+import re
+told = pathlib.Path(sys.argv[0]).with_name('told')
+half = not told.exists()
+if half or 'wrote no report' in prompt:
+    told.write_text(re.search(r"docs/audits/\\S+\\.md", prompt).group(0))
+report = pathlib.Path(told.read_text())
+report.parent.mkdir(parents=True, exist_ok=True)
+report.write_text('half of it' if half else 'all of it')
+print('RESULT: question: which server may I load?' if half else 'RESULT: done')
+"""
+    project.configure(coder=HELLO, auditor=auditor)
+    monkeypatch.setattr(audits, "date", SimpleNamespace(today=lambda: "2026-03-01"))
+    project.dk("audit", "security")
+    project.dk("run")
+    assert "#1 stopped at audit" in project.dk("status")
+
+    monkeypatch.setattr(audits, "date", SimpleNamespace(today=lambda: "2026-03-02"))
+    project.dk("retry", "1", "--note", "the one for tests")
+    project.dk("run")
+
+    assert "#1 done" in project.dk("status")
+    assert project.merged("docs/audits/2026-03-02-security-audit.md") == "all of it"
+    assert project.merged("docs/audits/2026-03-01-security-audit.md") is None
 
 
 def brief(project: Project, *audit: str) -> str:

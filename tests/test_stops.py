@@ -17,6 +17,20 @@ ASKS = (
     "pathlib.Path('colour.txt').write_text('blue\\n'); print('RESULT: done')"
 )
 ALWAYS_ASKS = "print('RESULT: question: which colour?')"
+# Works on four files, one of which Git ignores, and stops halfway to ask. Whoever goes on once
+# that is answered finds nothing left to do.
+HALFWAY = """
+import subprocess
+def git(*args):
+    subprocess.run(['git', *args], check=True)
+if 'use blue' in prompt:
+    print('RESULT: done'); sys.exit()
+pathlib.Path('half.txt').write_text('half done')
+pathlib.Path('README.md').write_text('half changed')
+pathlib.Path('old.txt').unlink()
+pathlib.Path('tool.jar').write_text('tool'); git('add', '-f', 'tool.jar')
+print('RESULT: question: which colour?')
+"""
 
 
 @pytest.fixture
@@ -222,3 +236,289 @@ def test_the_principal_is_told_when_an_answer_of_its_own_is_safe(
         assert part in brief
     for the_users in ("what is built", "approved behaviour tests", "left open"):
         assert the_users in brief
+
+
+def halfway(project: Project, coder: str = HALFWAY, **more: str) -> None:
+    (project.root / "old.txt").write_text("old")
+    (project.root / ".gitignore").write_text("*.jar\n")
+    project.git("add", "old.txt", ".gitignore")
+    project.configure(coder=coder, settings=PRINCIPAL, **more)
+    project.dk("add", "Paint", "--spec", "Paint it.")
+
+
+def joined(project: Project) -> list[str | None]:
+    """What the project has of the files such a coder worked on."""
+    return [project.merged(name) for name in ("half.txt", "README.md", "old.txt", "tool.jar")]
+
+
+ALL = ["half done", "half changed", None, "tool"]
+
+
+def test_what_a_coder_left_half_done_is_there_when_the_principal_sends_it_on(
+    project: Project, pi: Path
+) -> None:
+    """It was thrown away with whatever the Principal had left in the copy: hours of work in
+    the two projects that use DevKit most, which the next coder began again."""
+    says(
+        pi,
+        "import subprocess\n"
+        "looked = subprocess.run(['git', 'show'], capture_output=True, text=True).stdout\n"
+        "pathlib.Path(__file__).with_name('looked.txt').write_text(looked)\n"
+        "pathlib.Path('half.txt').write_text('scribbled')\n"
+        "pathlib.Path('README.md').unlink()\n"
+        "pathlib.Path('scribble.txt').write_text('x')\n"
+        "subprocess.run(['git', 'checkout', '-q', '--detach'], check=True)\n"
+        "print('RESULT: done: use blue')",
+    )
+    halfway(project)
+
+    project.dk("run")
+
+    assert "#1 done" in project.dk("status")
+    assert joined(project) == ALL and project.merged("scribble.txt") is None
+    looked = pi.with_name("looked.txt").read_text()
+    assert "Paint (half done)" in looked and "+half changed" in looked, "it sees what was left"
+    work = project.git("log", "--grep=Ticket #1:", "--format=", "--name-only").splitlines()
+    assert "half.txt" in work, "a documenter is told to look for a ticket's work so"
+
+
+def test_so_it_is_when_the_principal_leaves_the_stop_to_the_user(
+    project: Project, pi: Path
+) -> None:
+    says(pi, "print('RESULT: question: the colour was never decided; choose one')")
+    halfway(project)
+    project.dk("run")
+
+    project.dk("retry", "1", "--note", "use blue")
+    project.dk("run")
+
+    assert joined(project) == ALL
+
+
+def test_so_it_is_when_the_coder_ran_out_of_attempts_without_an_answer(
+    project: Project, pi: Path
+) -> None:
+    says(pi, "print('RESULT: done: use blue')")
+    halfway(project, HALFWAY.replace("RESULT: question: which colour?", "hmm"), max_attempts=1)
+
+    project.dk("run")
+
+    assert joined(project) == ALL
+
+
+def test_so_are_the_behaviour_tests_a_tester_was_rewriting(project: Project, pi: Path) -> None:
+    says(pi, "print('RESULT: done: use blue')")
+    tester = """
+pathlib.Path('features').mkdir(exist_ok=True)
+if 'use blue' not in prompt:
+    said = 'half rewritten' if 'not that' in prompt else 'refused'
+    pathlib.Path('features/a.feature').write_text(f'Feature: {said}')
+    if 'not that' in prompt:
+        print('RESULT: question: which colour?'); sys.exit()
+print('RESULT: done')
+"""
+    halfway(project, tester=tester)
+    project.dk("run")
+    project.dk("reject", "1", "--note", "not that")
+
+    project.dk("run")
+
+    assert "#1 stopped at approve" in project.dk("status")
+    assert "Feature: half rewritten" in project.dk("show", "1")
+
+
+def test_so_is_what_a_documenter_had_written(project: Project, pi: Path) -> None:
+    says(pi, "print('RESULT: done: use blue')")
+    documenter = """
+page = pathlib.Path('docs/howto/paint.md')
+if 'use blue' not in prompt and not page.exists():
+    page.parent.mkdir(parents=True)
+    page.write_text('half done')
+    print('RESULT: question: which colour?'); sys.exit()
+print('RESULT: done')
+"""
+    project.configure(documenter, settings=PRINCIPAL, documenter=documenter)
+    project.dk("document")
+
+    project.dk("run")
+
+    assert "#1 done" in project.dk("status")
+    assert project.merged("docs/howto/paint.md") == "half done"
+
+
+def test_so_it_is_where_git_cannot_take_all_that_the_copy_holds(project: Project, pi: Path) -> None:
+    """As with a repository that a test of the product began there and gave no commit."""
+    says(pi, "print('RESULT: done: use blue')")
+    asks = "print('RESULT: question"
+    begins = HALFWAY.replace(asks, "git('init', '-q', 'begun')\n" + asks)
+    halfway(project, "import shutil\nshutil.rmtree('begun', ignore_errors=True)\n" + begins)
+
+    project.dk("run")
+
+    assert "#1 done" in project.dk("status") and joined(project) == ALL
+
+
+def test_whoever_goes_on_is_told_what_came_meanwhile_over_what_is_half_done(
+    project: Project, pi: Path
+) -> None:
+    """Git brings nothing in over what is not saved, and that was said to nobody: a ticket that
+    stopped to wait for another one's work never got it."""
+    root = str(project.root)
+    says(
+        pi,
+        f"import subprocess\npathlib.Path({root!r}, 'half.txt').write_text('theirs')\n"
+        "for git in (['add', 'half.txt'], ['commit', '-qm', 'came']):\n"
+        f"    subprocess.run(['git', '-C', {root!r}, *git], check=True)\n"
+        "print('RESULT: done: use blue')",
+    )
+    resolves = "if 'conflict markers' in prompt:\n    pathlib.Path('half.txt').write_text('both')\n"
+    halfway(project, resolves + HALFWAY)
+
+    project.dk("run")
+
+    assert "#1 done" in project.dk("status") and joined(project) == ["both", *ALL[1:]]
+
+
+def test_an_approved_test_is_not_among_what_a_stopped_coder_leaves(
+    project: Project, pi: Path
+) -> None:
+    """Whoever went on, who had not touched it, was told off for the change and lost an attempt."""
+    says(pi, "print('RESULT: done: use blue')")
+    writes = "pathlib.Path('features').mkdir()\n"
+    writes += "pathlib.Path('features/a.feature').write_text('Feature: A')\nprint('RESULT: done')"
+    changes = "pathlib.Path('features/a.feature').write_text('Feature: A made easy')\n"
+    changes += "git('add', 'features')\n"
+    asks = "print('RESULT: question"
+    halfway(project, HALFWAY.replace(asks, changes + asks), max_attempts=1, tester=writes)
+    project.dk("run")
+    project.dk("approve", "1")
+
+    project.dk("run")
+
+    assert "#1 done" in project.dk("status") and joined(project) == ALL
+    assert project.merged("features/a.feature") == "Feature: A"
+
+
+def sent_on_without_tests(project: Project, pi: Path) -> None:
+    """The user does so while the Principal looks; a real one did after 19 seconds."""
+    order = [sys.executable, "-m", "dk", "--project", str(project.root)]
+    order += ["retry", "1", "--no-behaviour-tests"]
+    says(pi, f"import subprocess\nsubprocess.run({order!r}, check=True)\nprint('RESULT: done: do')")
+
+
+def test_behaviour_tests_the_user_did_without_meanwhile_do_not_come_back(
+    project: Project, pi: Path
+) -> None:
+    sent_on_without_tests(project, pi)
+    drafts = "pathlib.Path('draft.feature').write_text('Feature: Draft')\n"
+    paints = "pathlib.Path('colour.txt').write_text('blue')\nprint('RESULT: done')"
+    asks = f"{drafts}print('RESULT: question: does a user see this?')"
+    project.configure(coder=paints, tester=asks, settings=PRINCIPAL)
+    project.dk("add", "Paint", "--spec", "Paint it.")
+
+    project.dk("run")
+
+    assert "#1 done" in project.dk("status") and project.merged("colour.txt") == "blue"
+    assert project.merged("draft.feature") is None
+
+
+def test_nor_do_they_with_an_update_left_to_resolve(project: Project, pi: Path) -> None:
+    """Taken out but not saved, they would be back once the Principal had looked."""
+    sent_on_without_tests(project, pi)
+    tester = """
+if 'no user sees this' in prompt:
+    print('RESULT: blocked: then I write none'); sys.exit()
+for name in ('draft.feature', 'README.md'):
+    pathlib.Path(name).write_text('ours')
+print('RESULT: done')
+"""
+    resolves = "if 'README.md' in prompt:\n    pathlib.Path('README.md').write_text('both')\n"
+    project.configure(resolves + "print('RESULT: done')", tester=tester, settings=PRINCIPAL)
+    project.dk("add", "Paint", "--spec", "Paint it.")
+    project.dk("run")
+    (project.root / "README.md").write_text("theirs")
+    project.git("commit", "-qam", "another ticket")
+    project.dk("reject", "1", "--note", "no user sees this")
+
+    project.dk("run")
+
+    assert "#1 done" in project.dk("status") and project.merged("README.md") == "both"
+    assert project.merged("draft.feature") is None
+
+
+def test_so_is_a_collision_the_coder_had_resolved(project: Project, pi: Path) -> None:
+    """A real coder resolved the same one three times. Kept only as an update still open, it
+    would have kept out what the project gained next, for which the ticket had stopped."""
+    says(pi, "print('RESULT: question: the user has the hint')")
+    root, resolved = str(project.root), project.root.parent / "tools" / "resolved"
+    coder = f"""
+import subprocess
+def git(*args, cwd='.'):
+    subprocess.run(['git', *args], cwd=cwd, check=True, stdout=sys.stderr)
+one = pathlib.Path('one.txt')
+if not one.exists():
+    one.write_text('ours'); pathlib.Path({root!r}, one).write_text('theirs')
+    git('add', one, cwd={root!r}); git('commit', '-qm', 'theirs', cwd={root!r})
+elif '<<<<<<<' in one.read_text():
+    one.write_text('both'); git('add', one)
+    pathlib.Path({str(resolved)!r}).open('a').write('x')
+if one.read_text() == 'both' and not pathlib.Path('hint.txt').exists():
+    print('RESULT: blocked: there is no hint'); sys.exit()
+print('RESULT: done')
+"""
+    halfway(project, coder)
+    project.dk("run")
+    assert "#1 stopped at code" in project.dk("status")
+    (project.root / "hint.txt").write_text("in Catalan")
+    project.git("add", "hint.txt")
+    project.git("commit", "-qm", "the hint")
+
+    project.dk("retry", "1")
+    project.dk("run")
+
+    assert "#1 done" in project.dk("status") and project.merged("one.txt") == "both"
+    assert resolved.read_text() == "x"
+
+
+def test_one_it_had_yet_to_resolve_is_told_again_to_whoever_goes_on(
+    project: Project, pi: Path
+) -> None:
+    """Git puts no markers in a file that one side removed: saved as it was, nobody would know
+    of it."""
+    says(pi, "print('RESULT: done: use blue')")
+    root = str(project.root)
+    coder = f"""
+import subprocess
+old = pathlib.Path('old.txt')
+if 'use blue' in prompt:
+    if 'old.txt' in prompt: old.unlink()
+elif 'conflict markers' in prompt:
+    print('RESULT: question: which colour?'); sys.exit()
+else:
+    old.write_text('ours')
+    for git in (['rm', '-q', 'old.txt'], ['commit', '-qm', 'it goes']):
+        subprocess.run(['git', '-C', {root!r}, *git], check=True)
+print('RESULT: done')
+"""
+    halfway(project, coder)
+
+    project.dk("run")
+
+    assert "#1 done" in project.dk("status") and project.merged("old.txt") is None
+
+
+def test_what_a_check_left_goes_once_the_principal_has_looked(project: Project, pi: Path) -> None:
+    says(pi, "print('RESULT: done: use blue')")
+    fails_once = (
+        "once = pathlib.Path(sys.argv[0]).with_name('once')\n"
+        "if not once.exists():\n"
+        "    once.touch(); pathlib.Path('left.txt').touch(); sys.exit(1)"
+    )
+    done = "pathlib.Path('a.txt').write_text('a')\nprint('RESULT: done')"
+    project.configure(coder=done, check=fails_once, max_attempts=1, settings=PRINCIPAL)
+    project.dk("add", "Paint", "--spec", "Paint it.")
+
+    project.dk("run")
+
+    assert "#1 done" in project.dk("status")
+    assert project.merged("a.txt") == "a" and project.merged("left.txt") is None

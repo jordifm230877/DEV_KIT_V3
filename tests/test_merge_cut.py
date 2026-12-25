@@ -341,6 +341,18 @@ def test_what_came_is_taken_in_and_checked_where_the_users_git_only_fast_forward
     assert "#1 done" in project.dk("status") and ended(project) == 1
 
 
+def test_work_that_shows_what_a_collision_looks_like_joins_the_project(project: Project) -> None:
+    """Its lines are like the markers that Git leaves, and nobody has anything to resolve."""
+    (project.root.parent / "began").touch()  # nothing is cut short here
+    shows = WORKS.replace("write_text('mine')", "write_text('<<<<<<< HEAD')")
+    _set_up(project, came="fits", works=GAINS + shows)
+    project.dk("add", "Greet", "--spec", "Create mine.txt.")
+
+    project.dk("run")
+
+    assert "#1 done" in project.dk("status") and project.merged("mine.txt") == "<<<<<<< HEAD"
+
+
 def test_a_merge_cut_short_before_its_first_check_is_not_made(
     project: Project, programs: Programs
 ) -> None:

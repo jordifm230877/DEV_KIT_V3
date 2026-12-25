@@ -100,7 +100,8 @@ question for the user. It never needs to know what happens next.
 - No piece is longer than 320 lines, and neither is a file of the server or of its page.
 - No runtime dependencies beyond Python, Git, Herdr and the agent programs.
 - Protection is added only for problems that have actually happened.
-- A lost or failed job is thrown away and redone, never resumed mid-way.
+- A lost or failed job is begun again, never resumed mid-way; whoever begins it finds in the
+  ticket's copy what a tester or a coder had left there.
 
 `tests/test_shape.py` enforces the first three.
 
@@ -361,7 +362,8 @@ What the product does now, by subject. How each decision was reached is in Git.
 - `devkit.toml` may `include` other settings files. What two files both set is refused,
   since a silent winner hides a mistake; their `[[agents]]` are joined.
 - Before a test-writer or coder starts, the ticket's copy takes in what the project gained;
-  a collision goes to the coder as files to resolve.
+  a collision goes to the coder as files to resolve, and so does a file saved with its conflict
+  markers: test-writers, who write no code, left some in four real tickets.
 - At `merge` the copy, put back as it was saved, takes in what the project gained meanwhile
   and the checks run again, unless all that came is under `docs/` or is `devkit.toml`. Not at
   every step: a collision found between the check and the verifier would have nobody to
@@ -451,12 +453,18 @@ What the product does now, by subject. How each decision was reached is in Git.
 
 - The Principal is an ordinary interactive agent with a short brief; it learns what
   happened by asking `dk`, and Herdr notifies the user when a ticket needs them. Closing the
-  conversation stops work in progress; that step is redone next time.
+  conversation stops work in progress; that step is begun again next time.
 - A ticket that stops (other than to wait for approval, or at its merge with its copy gone)
   goes first to the Principal, as a separate read-only job. It sends the ticket on once with
   an answer when that is safe: it follows from what the ticket, `AGENTS.md` or
   `docs/decisions.md` decide and is cheap to put right. Otherwise, and at a second stop, it
   is the user's. Only a Principal set up with `program` is asked.
+- What an agent leaves that did not end its work is kept as it would be had it ended, in a
+  commit of the ticket's branch that says `half done` and stays in its history, as attempts
+  that fail do. Not saved, it went with what the Principal left at its look, and the next
+  coder began again (in the user's projects, 23 times after more than ten minutes of work);
+  and Git takes nothing in over it. A tester's or a coder's is not saved while an update has
+  files left to resolve: whoever goes on would not be told of those without conflict markers.
 - A study goes in its own file under `docs/discovery/`, written once and left so until a
   ticket the user accepted merges it into the file of its subject. `docs/decisions.md`
   holds only what is decided and open, is rewritten rather than added to, and is read for

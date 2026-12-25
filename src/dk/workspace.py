@@ -77,6 +77,18 @@ class Workspace:
         self._git(copy, "commit", "-qm", message)  # also concludes an update left to resolve
         return self._must(self._project, "rev-list", "--count", f"HEAD..ticket/{ticket}") != "0"
 
+    def save_unfinished(self, ticket: int, message: str, *but: str) -> None:
+        """Record what an agent that did not end its work left, as far as Git can take it, `but`
+        for its changes to these files, which go. Not while an update has files left to resolve:
+        whoever goes on would not be told of those without conflict markers."""
+        copy = self._copy(ticket)
+        if self._git(copy, "diff", "--name-only", "--diff-filter=U").stdout:
+            return
+        for one in but:  # asked for no file, Git would forget an update that is resolved
+            self._git(copy, "checkout", "-q", "HEAD", "--", one)
+        self._git(copy, "add", "-A", "--ignore-errors")
+        self._git(copy, "commit", "-qm", message)
+
     def base(self, ticket: int) -> str:
         """The commit the ticket's work started from; `git diff <base>` shows the work."""
         return self._must(self._project, "merge-base", "HEAD", f"ticket/{ticket}")
@@ -157,9 +169,10 @@ class Workspace:
     def forget(self, ticket: int, pattern: str) -> None:
         """Have the files matching `pattern` be in the copy as the ticket found them: those
         it wrote go, those it changed or removed come back."""
-        copy = self._copy(ticket)
+        copy, found = self._copy(ticket), self._since(ticket)
+        self._git(copy, "add", "-A", "--", pattern)  # `rm` knows only the files that Git does
         self._must(copy, "rm", "-rqf", "--ignore-unmatch", "--", pattern)
-        self._git(copy, "checkout", "-q", self.base(ticket), "--", pattern)  # none is no trouble
+        self._git(copy, "checkout", "-q", found, "--", pattern)  # none is no trouble
         self.save(ticket, "Remove behaviour tests nobody approved")
 
     def fingerprints(self, ticket: int, pattern: str) -> dict[str, str]:
@@ -203,6 +216,9 @@ class Workspace:
         left = over and taken.returncode and not clashes  # refused, or settled by Git itself
         if left and self._git(copy, "commit", "-q", "--no-edit").returncode:
             raise RuntimeError(f"git merge failed: {taken.stderr.strip()}")
+        if not over:  # test-writers, who write no code, had files saved with the markers in them
+            marked = self._must(copy, "diff", "--name-only", "-G^<<<<<<< ", self._since(ticket))
+            clashes = sorted({*clashes, *marked.splitlines()})
         return clashes
 
     def checked(self, ticket: int) -> None:
