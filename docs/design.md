@@ -899,7 +899,11 @@ What the product does now, by subject. How each decision was reached is in Git.
 - A computer cut off without ending stays listed as working until it works that project
   again.
 - No command takes over a ticket another computer holds: cancel it and write it again.
-- If the server cannot be reached, no project on it can be worked.
+- If the server cannot be reached, no project on it can be worked. The work and the board
+  that are going on wait for it, since a deployment of some seconds had ended those of two
+  projects on 2026-12-26; any other command is refused at once. A question whose answer was
+  lost on the way is asked again, so a line of a history can be there twice; a ticket cannot,
+  as `add` is not asked again. A question the server fails at (500) is not one it is away for.
 - What is written on the page and not saved is lost when the page is closed or loaded again.
 - What a person writes in a review on GitHub is not carried to the coder.
 - A ticket can break a scenario of an earlier one; it shows only when the epic is closed.

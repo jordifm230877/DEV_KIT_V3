@@ -51,7 +51,9 @@ def _command(project: Path) -> str:
     return shlex.join([sys.executable, "-m", "dk", "--project", str(project)])
 
 
-def _director(project: Path, home: Path, tickets: Tickets, say: Callable[[str], None]) -> Director:
+def _director(project: Path, home: Path, say: Callable[[str], None]) -> Director:
+    stop = threading.Event()
+    tickets = keeping.tickets(project, home, stop, say)
     herdr = os.environ.get("HERDR_BIN_PATH", "herdr")
     inside = "HERDR_WORKSPACE_ID" in os.environ
     notify = partial(screen.notify, herdr) if inside else (lambda title, body: None)
@@ -67,7 +69,9 @@ def _director(project: Path, home: Path, tickets: Tickets, say: Callable[[str], 
         say(printed.getvalue().strip())
 
     command = _command(project)
-    return Director(settings, tickets, workspace, logs, say, notify, command=command, closed=closed)
+    return Director(
+        settings, tickets, workspace, logs, say, notify, command=command, closed=closed, stop=stop
+    )
 
 
 @contextmanager
@@ -94,7 +98,7 @@ def _talk(project: Path, home: Path, tickets: Tickets, no_tabs: bool) -> None:
         with progress.open("a") as log:
             log.write(line + "\n")
 
-    director = _director(project, home, tickets, say)
+    director = _director(project, home, say)
     principals = director.config.with_role(PRINCIPAL)
     if not principals:
         raise config.ConfigError(f"no agent has the role '{PRINCIPAL}'")
@@ -152,7 +156,7 @@ def _works(director: Director) -> None:
 
 
 def _run(args: argparse.Namespace, project: Path, home: Path, tickets: Tickets) -> None:
-    director = _director(project, home, tickets, print)
+    director = _director(project, home, print)
     _works(director)
     with keeping.working(home, tickets), _watching(project, director, args.no_tabs):
         director.run()
@@ -163,7 +167,7 @@ def _night(args: argparse.Namespace, project: Path, home: Path, tickets: Tickets
         raise LookupError("kinds of audit are named only after `dk night audit`")
     if args.at or args.off or args.list:
         return upkeep.timed(project, args.part, args.kinds, args.at, args.off)
-    director = replace(_director(project, home, tickets, print), only=upkeep.nights_own(args.part))
+    director = replace(_director(project, home, print), only=upkeep.nights_own(args.part))
     _works(director)
     write = partial(upkeep.night, project, tickets, director.workspace, args.part, args.kinds)
     _carry(project, home, director, args.part, write, args.no_tabs)
@@ -171,7 +175,7 @@ def _night(args: argparse.Namespace, project: Path, home: Path, tickets: Tickets
 
 def _triage(args: argparse.Namespace, project: Path, home: Path, tickets: Tickets) -> None:
     """Take in a report from outside and have it read now."""
-    director = replace(_director(project, home, tickets, print), only=upkeep.reports)
+    director = replace(_director(project, home, print), only=upkeep.reports)
     write = partial(upkeep.hand_in, args.file, args.commit, project, tickets)
     _carry(project, home, director, "triage", write, True)
 
@@ -256,7 +260,7 @@ def _execute(args: argparse.Namespace) -> None:
         "run": lambda: _run(args, project, home, tickets),
         "talk": lambda: _talk(project, home, tickets, args.no_tabs),
         "status": lambda: (
-            views.watch(project, tickets)
+            views.watch(project, keeping.tickets(project, home, threading.Event()))
             if args.watch
             else views.status(tickets.all(), tickets.closed(), tickets.trusted())
         ),

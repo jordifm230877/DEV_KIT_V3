@@ -10,6 +10,7 @@ import fcntl
 import getpass
 import json
 import sys
+import threading
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
@@ -22,10 +23,17 @@ from dk.workspace import Workspace
 BUSY = "work is already going on in this project (`dk run`, `dk talk` or `dk night`)"
 
 
-def tickets(project: Path, home: Path) -> Tickets:
-    """The project's ticket list, from where `devkit.toml` says it is kept."""
+def tickets(
+    project: Path,
+    home: Path,
+    stop: threading.Event | None = None,
+    say: Callable[[str], object] = print,
+) -> Tickets:
+    """The project's ticket list, from where `devkit.toml` says it is kept. For what lasts,
+    a list on a server is waited for while that is away, until `stop`, and `say` is told."""
     served = config.server(project)
-    return Tickets(central.Project(*served) if served else Folder(home / "tickets.db"))
+    asked = central.Project(*served, stop, say) if served else Folder(home / "tickets.db")
+    return Tickets(asked)
 
 
 def workspace(project: Path, home: Path) -> Workspace:

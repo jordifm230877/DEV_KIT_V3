@@ -6,6 +6,7 @@ It knows files and how to ask the server; not what a ticket or an agent is.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import threading
@@ -88,7 +89,9 @@ def working(
 
     def keep_looking() -> None:
         while not over.is_set():
-            look()
+            # A look the server did not answer is made again: what was not sent still differs
+            with contextlib.suppress(RuntimeError):
+                look()
             over.wait(_EVERY)
         look()
 

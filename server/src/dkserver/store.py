@@ -279,5 +279,7 @@ class Store:
         sent = {str(place): value for place, value in enumerate(values, 1)}
         try:
             return self._run(ASKED[what], {"p": known, "by": by, **sent})
+        except psycopg.OperationalError:
+            raise  # the database is away: nothing is wrong with the question
         except psycopg.Error as error:
             raise ValueError(f"`{what}` could not be carried out: {error}") from error

@@ -83,15 +83,22 @@ class Director:
         for agent in self.config.agents:
             self._free.setdefault(agent.role, Queue()).put(agent)
         with ThreadPoolExecutor(len(self.config.agents) + 1) as together:
-            active: dict[int, Future[None]] = {}
-            while not self.stop.is_set():
-                self._take_up(together, active)
-                if not active and not keep_going and not (to_the_merge and self._awaited()):
-                    break
-                time.sleep(_LOOK_EVERY)
+            try:
+                self._keep_on(together, keep_going, to_the_merge)
+            except KeyboardInterrupt:
+                self.stop.set()  # or a job that waits for the server would never let go
+                raise
         for ticket in self.tickets.all():
             if ticket.step == CANCELLED:
                 self.workspace.discard(ticket.id)
+
+    def _keep_on(self, together: ThreadPoolExecutor, keep_going: bool, to_the_merge: bool) -> None:
+        active: dict[int, Future[None]] = {}
+        while not self.stop.is_set():
+            self._take_up(together, active)
+            if not active and not keep_going and not (to_the_merge and self._awaited()):
+                break
+            time.sleep(_LOOK_EVERY)
 
     def _awaited(self) -> bool:
         """Whether a ticket this run left waiting, as for its pull request, still waits."""

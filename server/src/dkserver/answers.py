@@ -11,6 +11,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlsplit
 
+import psycopg
+
 from dkserver import page
 from dkserver.store import Store
 
@@ -30,6 +32,14 @@ _DATA = f"application/json{_TEXT}"
 _MONTH = "max-age=2592000"  # letters do not change; all the rest is asked for each time
 
 
+def _trouble(error: Exception) -> tuple[int, dict[str, str]]:
+    """What `dk` is told when its question ended badly here. It asks again while the server is
+    away, as it is without its database, and not when it failed: it would fail each time."""
+    if isinstance(error, psycopg.OperationalError):
+        return 503, {"error": "its database does not answer"}
+    return 500, {"error": f"the server failed: {type(error).__name__}"}
+
+
 class _Answers(BaseHTTPRequestHandler):
     store: Store  # given by `serve`
 
@@ -44,6 +54,10 @@ class _Answers(BaseHTTPRequestHandler):
             self._say(404, {"error": str(error)})
         except (ValueError, TypeError) as error:
             self._say(400, {"error": str(error)})
+        except Exception as error:
+            if path[0] != "api":  # the page says itself that no answer came
+                self._say(*_trouble(error))
+            raise
 
     def _reader(self) -> str:
         """The person whose code the page sent; whoever has none is shown nothing."""

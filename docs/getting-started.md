@@ -685,7 +685,9 @@ logs and each ticket's copy stay on the computer that does the work.
   when a ticket is merged, it sends the project there. If the project and the remote went
   different ways, `dk` says so and waits for you to `git pull`. A merge that could not be
   sent is taken back and stops its ticket at `merge`; `dk retry` does it again.
-- While the server cannot be reached, `dk` says so and does nothing.
+- While the server cannot be reached, as when it is brought up to date, a command says so
+  and does nothing. `dk run`, `dk talk`, `dk night` and `dk status --watch` ask again until
+  it answers and then go on by themselves.
 
 **The page.** The server has one page for all its projects, at its own address. It opens
 locked: type the code whoever runs the server made for you; the browser keeps it until you
