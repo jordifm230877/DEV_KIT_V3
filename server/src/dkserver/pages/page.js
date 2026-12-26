@@ -2,6 +2,7 @@
 // drawn again after each change. The rest of the scripts each know one part of it.
 import { here, leave, to } from "./address.js";
 import { bar, titleOf } from "./bar.js";
+import { epicBegun } from "./begin.js";
 import { board, hidden } from "./board.js";
 import { h, settle } from "./draw.js";
 import { epicPaper } from "./epic.js";
@@ -19,10 +20,12 @@ import { capital } from "./words.js";
 const [paper] = document.getElementsByTagName("dialog");
 const MINUTE = 60_000;
 const READING = { docs, audits, doc, work, job };
+const PAPERS = { "ticket": ticketPaper, "epic": epicPaper, "new": epicBegun };
 
 // What the page needs to know now, each with how long an answer to it is good for. All that an
 // agent wrote in a job does not change any more.
 const asked = (...parts) => parts.map(encodeURIComponent).join("/");
+const isNew = ({ paper: kind }) => kind === "new"; // the one paper the server knows nothing of
 const paperOf = ({ paper: kind, on, which }) => asked("p", on, kind, which);
 const readingOf = ({ page, project, of }) =>
   asked("p", project, page) + (of && `/${of.split("/").map(encodeURIComponent).join("/")}`);
@@ -31,7 +34,7 @@ function questions() {
   if (at.page === "board") all.push([NUMBERS, MINUTE]);
   else if (at.page === "lessons") all.push(["lessons", 0]);
   else all.push([readingOf(at), at.page === "job" ? Infinity : 0]);
-  if (at.paper) all.push([paperOf(at), 0]);
+  if (at.paper && !isNew(at)) all.push([paperOf(at), 0]);
   return all;
 }
 
@@ -81,8 +84,7 @@ function under(at, projects, inside) {
 
 function inPaper({ paper: kind, on, which }, projects, answer) {
   const project = projects.find(({ id }) => id === on);
-  const draw = kind === "ticket" ? ticketPaper : epicPaper;
-  if (project && answer.ok) return draw(project, which, answer.data);
+  if (project && answer.ok) return PAPERS[kind](project, which, answer.data);
   const words = project ? answer.data.error : "there is no such project";
   return h("div", { class: "top" },
     h("h2", { id: "paper-title", tabindex: -1 }, `${capital(words)}.`),
@@ -125,16 +127,20 @@ function closePaper() {
   now.focus = [pressed, paper.dataset.at, paper.dataset.row].find(find) || "";
 }
 
+// Where a ticket was on the board, for when it is no longer there.
+const rowOf = (at, { ok, data }) =>
+  (at.paper === "ticket" && ok ? to.epic(at.on, data.epic) : "name");
+
 function drawPaper(at, projects) {
-  const answer = answered(paperOf(at)), same = paper.open && paper.dataset.at === location.hash;
+  const answer = isNew(at) ? { ok: true } : answered(paperOf(at));
+  const same = paper.open && paper.dataset.at === location.hash;
   if (!answer) return; // it opens when there is something to read
   if (!same) {
     forget(paper);
     paper.replaceChildren();
   }
-  const row = at.paper === "ticket" && answer.ok ? to.epic(at.on, answer.data.epic) : "name";
   settle(paper, h("dialog", { "aria-labelledby": "paper-title", open: paper.open,
-    "data-at": location.hash, "data-row": row }, inPaper(at, projects, answer)));
+    "data-at": location.hash, "data-row": rowOf(at, answer) }, inPaper(at, projects, answer)));
   seat(paper);
   if (!paper.open) paper.showModal();
   if (!same) {

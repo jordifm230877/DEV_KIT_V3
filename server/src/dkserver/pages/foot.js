@@ -1,5 +1,6 @@
 // The foot of a ticket's paper: what the reader can decide about it now, as the commands of
 // those names would, and what came of the last decision.
+import { leave } from "./address.js";
 import { h } from "./draw.js";
 import { drop, form, formsOf, isBegun, place, unsaved, wentOn, written } from "./forms.js";
 import { linked } from "./paper.js";
@@ -20,7 +21,8 @@ export function stopOf(ticket) {
 
 // The decisions there are for a ticket, by what it is. `asks` is the question to put before one
 // is carried out, which is `needed` or may be left empty; `sure` what to confirm; `main` the
-// usual one; `quiet` one to keep out of the way; and after the `last` ones it is over.
+// usual one; `quiet` one to keep out of the way; after the `last` ones it is over, and `gone`
+// says that nothing of it is left.
 const PAUSE = { name: "pause", words: "Pause", quiet: true, order: { do: "pause" } };
 const GIVE_UP = { name: "give-up", words: "Give up", quiet: true, last: true,
   order: { do: "cancel" }, sure: "Its unmerged work is thrown away." };
@@ -30,7 +32,9 @@ const CHOICES = {
     behaviour && { name: "accept-untested", words: "Accept without behaviour tests",
       order: { do: "approve", tests: false } },
     { name: "turn-down", words: "Turn down", order: { do: "reject" }, last: true, needed: true,
-      asks: "Why not?" }],
+      asks: "Why not?" },
+    { name: "delete", words: "Delete", quiet: true, last: true, gone: true,
+      order: { do: "delete" }, sure: "It goes with its history: nothing brings it back." }],
   yours: (ticket) => {
     const left = areLeft(ticket);
     return [
@@ -82,17 +86,24 @@ function epicOf(at) {
   return fresh ? name.trim() : name;
 }
 
+// Puts a proposal that is accepted in the epic picked for it.
+async function file({ project, ticket }, epic) {
+  if (!epic) throw new Error("Put it in an epic first.");
+  if (epic === ticket.epic) return;
+  await order(project.id, { do: "move", ticket: ticket.id, epic });
+}
+
 async function decide(at, choice, note = "") {
   const { project, ticket, key } = at, tell = teller();
   finishFirst(at, choice);
   if (choice.needed && !note.trim()) throw new Error("Write a few words first.");
-  const accepts = ticket.kind === "proposed" && choice.order.do === "approve", epic = epicOf(at);
-  if (accepts && !epic) throw new Error("Put it in an epic first.");
-  if (accepts && epic !== ticket.epic) {
-    await order(project.id, { do: "move", ticket: ticket.id, epic });
+  if (ticket.kind === "proposed" && choice.order.do === "approve") await file(at, epicOf(at));
+  const where = location.hash;
+  const words = await order(project.id, { ...choice.order, ticket: ticket.id, note },
+    () => choice.gone && location.hash === where && leave());
+  if (!choice.gone) {
+    tell({ words, after: at.fresh().history.length }, { sure: "", focus: "told" });
   }
-  const words = await order(project.id, { ...choice.order, ticket: ticket.id, note });
-  tell({ words, after: at.fresh().history.length }, { sure: "", focus: "told" });
   drop([...keysOf(at), ...formsOf(key).filter((one) => !isBegun(one))]);
   filed.delete(key);
 }

@@ -1,6 +1,7 @@
 // The paper of a ticket: what was asked, its notes, its behaviour tests and what happened. What
 // it says is changed only while it waits for the reader's word; after that, notes are added.
 import { to } from "./address.js";
+import { waiting } from "./begin.js";
 import { h } from "./draw.js";
 import { foot, stopOf } from "./foot.js";
 import { form, isBegun, opener, place, still } from "./forms.js";
@@ -24,17 +25,20 @@ function closed({ editable, step, behaviour }, epic) {
     + (epic?.trusted ? "" : " It can again when they wait for your approval.");
 }
 
+const waited = (ticket) => ({ ...ticket, follows: ticket.follows.map(({ id }) => id).join() });
+
 function askedPart(at) {
   const { ticket, project } = at, key = `${at.key}/edit`, writing = place(key);
   const why = closed(ticket, project.epics.find(({ name }) => name === ticket.epic));
   const how = () => ({
     fields: [{ label: "Title", value: ticket.title, rows: 1 },
-      { label: "Description", value: ticket.spec, rows: 8 }],
+      { label: "Description", value: ticket.spec, rows: 8 },
+      ...(ticket.kind === "proposed" ? [waiting(project, ticket.follows, ticket.id)] : [])],
     words: "Save",
     unsaved: "The title and description have changes you have not saved.",
-    save: (title, spec) => {
-      still(ticket, at.fresh(), "title", "spec");
-      return order(project.id, { do: "edit", ticket: ticket.id, title, spec });
+    save: (title, spec, follows) => {
+      still(waited(ticket), waited(at.fresh()), "title", "spec", "follows");
+      return order(project.id, { do: "edit", ticket: ticket.id, title, spec, follows });
     },
   });
   const act = ticket.editable && !writing && opener("Edit", key, how, "the title and description");

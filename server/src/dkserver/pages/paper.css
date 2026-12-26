@@ -48,6 +48,9 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: v
 .beside, .pane { overflow-y: auto; padding: 18px 28px 28px; }
 [data-key="reads"] { outline: none; }
 .pane { box-shadow: inset 1px 0 var(--hair); }
+.sheet.alone { grid-template-columns: minmax(0, 1fr); }
+.alone .pane { box-shadow: none; }
+.alone .writing { max-width: 720px; }
 .index, .known { font: 400 14px/20px var(--table); }
 .index button { display: flex; gap: 6px; align-items: center; width: 100%; padding: 4px 0; }
 .index span, .index .mark { margin-left: auto; }
@@ -121,6 +124,15 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: v
   border: 1px solid var(--line); border-radius: 0; background: var(--paper); color: var(--ink);
 }
 .writing :is(textarea, input) { width: 100%; padding: 8px 10px; font: 400 15px/22px var(--words); }
+.writing fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.writing legend { padding: 0; font: 500 14px/20px var(--table); }
+.many {
+  max-height: 260px; margin-top: 4px; padding: 0 10px 8px; overflow-y: auto;
+  border: 1px solid var(--line); font: 400 14px/20px var(--table);
+}
+.many p { padding: 8px 0 2px; color: var(--soft); }
+.writing .many label { display: flex; gap: 8px; padding: 4px 0; font-weight: 400; }
+.writing .many input { flex: none; width: 18px; height: 18px; margin: 1px 0; accent-color: var(--ink); }
 .writing textarea { resize: vertical; field-sizing: content; }
 .writing textarea.code { font: 400 13px/21px var(--code); }
 .writing select {
@@ -177,7 +189,7 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: v
 /* The second of two quick presses is not meant for what the first one put there: the decisions
    of a paper it opened, a question for a yes or, after it, the choice of trust; nor for Lock,
    which in a small window is right under the cross of a paper */
-.foot button, .writing:not(:has(textarea, input)) button, .foot .chooser:only-child,
+.foot button, .writing:not(:has(textarea, input)) button, .foot .chooser:has([type="checkbox"]):not(:has(+ #sure)),
 :root:not(:has(dialog[open])) [data-key="lock"] {
   animation: unread .5s;
 }

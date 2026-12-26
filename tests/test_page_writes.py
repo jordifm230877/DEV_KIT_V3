@@ -228,3 +228,16 @@ def test_an_epic_with_tickets_is_not_deleted_even_when_they_are_over(
 
     assert status == 400 and "has tickets" in answer["error"]
     assert "Good manners" in project.tickets().described()
+
+
+def test_new_words_alone_say_nothing_of_what_a_proposal_waits_for(
+    project: Project, site: Site
+) -> None:
+    for title in ("Greet", "Wave", "Bow"):
+        add(project, title)
+    project.tickets().wait(3, [2, 1])  # in the order the command was given them
+
+    order(project, do="edit", ticket=3, title="Bow", spec="Bow low.", follows=[1, 2])
+
+    (_, *told) = [what for _, what in site("/api/ticket/3")["history"]]
+    assert told == ["edited by the user; it said: Bow: Bow."]

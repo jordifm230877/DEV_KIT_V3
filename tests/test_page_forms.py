@@ -250,7 +250,7 @@ def test_gherkin_is_written_in_letters_of_one_width(page: Tab) -> None:
 
 
 def test_escape_takes_back_only_a_form_with_nothing_written_in_it(page: Tab) -> None:
-    page.go("#/p/1").click("Signs on the pier")
+    page.go("#/p/1").click("#255 Signs on the pier")
     page.click("Edit")
     page.wait(page.box("Title"), "the title")
     page.press("Escape")
@@ -262,7 +262,7 @@ def test_escape_takes_back_only_a_form_with_nothing_written_in_it(page: Tab) -> 
     page.press("Escape")
     page.shut()
 
-    page.click("Signs on the pier")
+    page.click("#255 Signs on the pier")
     assert page.value("Title") == "Signs in two languages"
 
 
@@ -286,13 +286,13 @@ def test_a_form_is_kept_when_only_its_list_was_changed(page: Tab) -> None:
 
 
 def test_a_draft_is_there_when_its_ticket_is_opened_again(page: Tab) -> None:
-    page.go().click("Signs on the pier")
+    page.go().click("#255 Signs on the pier")
     page.click("Edit")
     page.write("Title", "Signs in two languages")
     page.click("Close")
     page.shut()
 
-    page.click("Signs on the pier")
+    page.click("#255 Signs on the pier")
 
     page.see("What was asked")
     assert page.value("Title") == "Signs in two languages"

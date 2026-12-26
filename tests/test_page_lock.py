@@ -91,7 +91,7 @@ def test_locking_the_page_forgets_what_was_being_written(page: Tab, site_of: Sit
     page.click("Lock")
     page.write("Your code", "the-code")
     page.press("Enter")
-    page.click("Leaving before the last night")
+    page.click("#252 Leaving before the last night")
 
     assert page.value("Add a note") == ""
 

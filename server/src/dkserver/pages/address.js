@@ -1,6 +1,6 @@
 // Where the reader is, as the address of the page tells it: `#/` is every project and `#/p/ID`
-// one of them, each with its board and its other pages. `#/p/ID/ticket/N` and `#/p/ID/epic/NAME`
-// are papers: they lie over the page the reader came from, or over their project's board.
+// one of them, each with its board and its other pages. `#/p/ID/ticket/N`, `#/p/ID/epic/NAME`
+// and `#/p/ID/new`, an epic to begin, are papers: they lie over the page the reader came from, or over their project's board.
 
 const written = encodeURIComponent;
 const within = (id, ...rest) => `#/p/${[id, ...rest].map(written).join("/")}`;
@@ -17,9 +17,10 @@ export const to = {
   job: (id, number) => within(id, "job", number),
   ticket: (id, number) => within(id, "ticket", number),
   epic: (id, name) => within(id, "epic", name),
+  begin: (id) => within(id, "new"),
 };
 
-const PAPERS = ["ticket", "epic"];
+const PAPERS = ["ticket", "epic", "new"];
 const PAGES = ["lessons", "docs", "audits", "doc", "work", "job"];
 
 export function decoded(text) {
@@ -31,7 +32,7 @@ export function decoded(text) {
 }
 
 // What an address names: a `project`, or "" for all; there a `page`, with what it is `of`; or
-// a `paper`, "ticket" or "epic", with which.
+// a `paper`, "ticket", "epic" or "new", with which.
 export function named(hash) {
   const [, first, ...parts] = hash.split("/");
   const inside = first === "p";

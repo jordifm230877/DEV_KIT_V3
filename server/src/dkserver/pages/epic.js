@@ -1,10 +1,11 @@
 // The paper of an epic: what it is for, which the reader can write anew while it is open, and
 // its tickets by the state they are in. The tickets in no epic have a paper of the same kind.
-import { to } from "./address.js";
+import { leave, to } from "./address.js";
+import { newTicket, oneLine } from "./begin.js";
 import { ticketLink } from "./board.js";
 import { h } from "./draw.js";
 import { footOf } from "./foot.js";
-import { opener, place, still } from "./forms.js";
+import { drop, formsOf, opener, place, still } from "./forms.js";
 import { head, part, prose, route, sheet } from "./paper.js";
 import { answered, order } from "./server.js";
 import { changed, now, teller } from "./state.js";
@@ -17,7 +18,7 @@ async function describe(project, epic, name, spec) {
   const where = location.hash, left = epic.tickets.length || spec.trim();
   const fresh = answered(`p/${project.id}/epic/${encodeURIComponent(epic.name)}`).data;
   still(epic, fresh, "name", "description");
-  const next = left ? to.epic(project.id, name.trim().replace(/\s+/g, " "))
+  const next = left ? to.epic(project.id, oneLine(name))
     : to.project(project.id);
   await order(project.id, { do: "describe", epic: epic.name, name, spec },
     () => location.hash === where && location.replace(next));
@@ -50,12 +51,12 @@ function byState(project, some) {
       h("dd", null, here.map((one) => ticketLink(project.id, one, true)))]));
 }
 
-function ticketsPart(project, epic) {
-  if (!epic.tickets.length) {
-    return part("Tickets", {}, h("p", { class: "none" }, "It has no tickets yet."));
-  }
-  const { done, total } = progress(epic), act = h("span", null, `${done} of ${total} done`);
-  return part("Tickets", { figure: epic.tickets.length, act }, byState(project, epic.tickets));
+function ticketsPart(project, epic, key) {
+  const { done, total } = progress(epic), some = epic.tickets.length, writing = place(key);
+  const act = [some > 0 && h("span", null, `${done} of ${total} done`),
+    !epic.closed && !writing && opener("New ticket", key, () => newTicket(project, epic.name))];
+  return part("Tickets", { figure: some || "", open: Boolean(writing), act }, writing,
+    some ? byState(project, epic.tickets) : h("p", { class: "none" }, "It has no tickets yet."));
 }
 
 // The tickets in no epic never end being more: those to do, and those that ended, the last first.
@@ -71,36 +72,58 @@ function looseParts(project, { tickets }) {
 const writings = ({ id }, epic) => epic.writing.map((one) => h("a",
   { href: to.ticket(id, one.id) }, h("b", null, `#${one.id}`), ` ${capital(writing(one))}`));
 
-async function trust(project, epic, given) {
+async function ask(project, focus, what, moves) {
   const tell = teller();
-  tell(null, { sure: "", focus: "trust" });
+  tell(null, { sure: "", focus });
   try {
-    await order(project.id, { do: "trust", epic: epic.name, given });
+    await order(project.id, what, moves);
   } catch (problem) {
     tell({ words: problem.message });
   }
   changed();
 }
 
+const trust = (project, epic, given) =>
+  ask(project, "trust", { do: "trust", epic: epic.name, given });
+
+function forget(project, epic) {
+  const where = location.hash;
+  ask(project, "forget", { do: "forget", epic: epic.name }, () => {
+    drop(formsOf(`${project.id}/epic/${epic.name}`));
+    if (location.hash === where) leave();
+  });
+}
+
+// Puts the question for a yes, or takes it back.
+function wonder(sure, focus) {
+  Object.assign(now, { sure, focus, told: null });
+  changed();
+}
+const question = (key, says, words, act) => [h("p", { id: "sure" }, says),
+  h("button", { "class": "button", "data-key": `${key}/yes`, onclick: act }, words),
+  h("button", { "class": "quiet", "data-key": `${key}/no`, "aria-describedby": "sure",
+    onclick: () => wonder("", key) }, "Cancel")];
+
+// One with tickets, also those that are over, keeps their history.
+const deleting = (project, epic) => h("div", { class: "quits" }, now.sure === "forget"
+  ? question("forget", "It goes with its description: nothing brings them back.", "Delete it",
+    () => forget(project, epic))
+  : h("button", { "class": "quiet", "data-key": "forget",
+    onclick: () => wonder("forget", "forget/no") }, "Delete the epic"));
+
 // Trust is given after a yes, because what waits for the reader goes on without them.
 function trusting(project, epic) {
-  const ask = (sure, focus) => {
-    Object.assign(now, { sure, focus, told: null });
-    changed();
-  };
   const says = "From now on a verifier alone approves them, also those that wait for you now.";
+  const sure = now.sure === "trust";
   return footOf(h("div", { class: "acts" },
     h("label", { class: "chooser" }, h("input", { type: "checkbox", "data-key": "trust",
-      checked: epic.trusted || now.sure === "trust",
+      checked: epic.trusted || sure,
       onchange: () => (epic.trusted ? trust(project, epic, false)
-        : now.sure ? ask("", "trust") : ask("trust", "trust/no")) }),
+        : sure ? wonder("", "trust") : wonder("trust", "trust/no")) }),
     "Trust this epic: its behaviour tests go on without your approval"),
-    now.sure && [h("p", { id: "sure" }, says),
-      h("button", { "class": "button", "data-key": "trust/yes",
-        onclick: () => trust(project, epic, true) }, "Trust it"),
-      h("button", { "class": "quiet", "data-key": "trust/no", "aria-describedby": "sure",
-        onclick: () => ask("", "trust") }, "Cancel")],
-    now.told && h("p", { class: "error", role: "status" }, now.told.words)));
+    sure && question("trust", says, "Trust it", () => trust(project, epic, true)),
+    now.told && h("p", { class: "error", role: "status" }, now.told.words),
+    !epic.tickets.length && deleting(project, epic)));
 }
 
 const ways = (project, names) => names.map((name) =>
@@ -116,9 +139,10 @@ export function epicPaper(project, name, epic) {
   }
   const { title, says, at } = stateOf(epic);
   const also = epic.writing.length > 0 ? ` ${capital(listed(epic.writing.map(writing)))}.` : "";
+  const key = `${project.id}/epic/${name}`;
   return [
     head([...trail, "Epic"], epic.name, route(STATES.with(at, title), at, ""), says + also),
-    sheet([aboutPart(project, epic, `${project.id}/epic/${name}/edit`)],
-      [ticketsPart(project, epic)], facts),
+    sheet([aboutPart(project, epic, `${key}/edit`)],
+      [ticketsPart(project, epic, `${key}/new`)], facts),
     !epic.closed && trusting(project, epic)];
 }

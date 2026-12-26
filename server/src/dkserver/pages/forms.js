@@ -11,8 +11,11 @@ export const formsOf = (at) => [...forms.keys()].filter((key) => key.startsWith(
 export const unsaved = (key) => forms.get(key).unsaved;
 export const drop = (keys) => keys.forEach((key) => forms.delete(key));
 
-const isWritten = (box) => (box.tagName === "SELECT" ? !box.selectedOptions[0].defaultSelected
-  : box.tagName !== "BUTTON" && box.value !== box.defaultValue);
+function isWritten(box) {
+  if (box.type === "checkbox") return box.checked !== box.defaultChecked;
+  if (box.tagName === "SELECT") return !box.selectedOptions[0].defaultSelected;
+  return box.tagName !== "BUTTON" && box.value !== box.defaultValue;
+}
 export const isBegun = (key) =>
   forms.has(key) && [...forms.get(key).node.elements].some(isWritten);
 // Only what stands on the page counts: what a form was about may be gone meanwhile.
@@ -67,9 +70,26 @@ function writingBox({ value = "", rows = 2, code, caret = 0 }, key) {
   return box;
 }
 
+// Tickets to choose any number of, in `groups` with a name. What it says is their numbers.
+function manyOf({ groups, value }, key) {
+  const line = ({ id, title }) => {
+    const box = h("input", { type: "checkbox", value: id });
+    box.defaultChecked = value.includes(id);
+    return h("label", null, box, h("span", null, `#${id} ${title}`));
+  };
+  const sends = (event) => event.key === "Enter" && event.preventDefault();
+  return h("div", { "class": "many", "data-key": key, onkeydown: sends },
+    groups.map(({ name, some }) => [h("p", null, name), some.map(line)]),
+    !groups.length && h("p", null, "There is no ticket to wait for."));
+}
+const isMany = (box) => box.matches(".many");
+const saidIn = (box) => (!isMany(box) ? box.value
+  : [...box.querySelectorAll(":checked")].map(({ value }) => Number(value)));
+
 // A box to write in; what is `secret` is not shown, and `choices` are a list to choose from.
 function boxOf(field, key) {
   const { value, choices, secret } = field;
+  if (field.groups) return manyOf(field, key);
   if (secret) return h("input", { "type": "password", autocomplete: "off", "data-key": key });
   return !choices ? writingBox(field, key) : h("select", { "data-key": key },
     choices.map(([says, words]) => h("option", { value: says, selected: says === value }, words)));
@@ -79,11 +99,11 @@ function boxOf(field, key) {
 function busy(node, boxes, is) {
   if (is) node.setAttribute("aria-busy", "true");
   else node.removeAttribute("aria-busy");
-  for (const box of boxes) box.readOnly = is;
+  for (const box of boxes) box[isMany(box) ? "inert" : "readOnly"] = is;
 }
 
 // Where one goes on in a form that was refused: the first box with nothing in it.
-const goesOn = (boxes) => boxes.find((box) => !box.value.trim()) || boxes[0];
+const goesOn = (boxes) => boxes.find((box) => box.value?.trim() === "") || boxes[0];
 
 // Sends what is written. The form ends when that is done, and stays with the reason when it was
 // refused.
@@ -94,7 +114,7 @@ async function send(key, node, boxes, save) {
   error.textContent = "";
   busy(node, boxes, true);
   try {
-    await save(...boxes.map((box) => box.value));
+    await save(...boxes.map(saidIn));
     if (forms.get(key)?.node === node) forms.delete(key);
     now.focus ||= key;
   } catch (problem) {
@@ -118,8 +138,9 @@ export function form(key, about) {
     error.textContent = "";
   };
   const node = h("form", { class: "writing", oninput: again },
-    fields.map(({ label, note }, n) =>
-      h("label", null, label, note && h("small", null, note), boxes[n])),
+    fields.map(({ label, note, groups }, n) => h(...(groups
+      ? ["fieldset", null, h("legend", null, label)] : ["label", null, label]),
+    note && h("small", null, note), boxes[n])),
     says && h("p", null, says),
     h("div", { class: "acts" },
       h("button", { class: `button ${look}` }, words),

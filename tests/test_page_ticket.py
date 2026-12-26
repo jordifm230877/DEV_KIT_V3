@@ -44,7 +44,7 @@ def paper(tab: Tab, site_of: Site) -> Tab:
 def test_a_ticket_opens_over_the_board_and_closes_back_to_it(paper: Tab) -> None:
     paper.go().see("Booking")
 
-    paper.click("Second boat on one booking")
+    paper.click("#251 Second boat on one booking")
     paper.see("What was asked", "A skipper books a second boat on the same booking.")
     assert paper.hash == "#/p/1/ticket/251"
     assert "Prices" not in paper.text
@@ -53,14 +53,14 @@ def test_a_ticket_opens_over_the_board_and_closes_back_to_it(paper: Tab) -> None
     paper.shut()
 
     assert paper.hash == "#/"
-    assert paper.eval("document.activeElement.innerText") == "Second boat on one booking"
+    assert paper.eval("document.activeElement.innerText") == "#251 Second boat on one booking"
 
 
 def test_the_window_is_named_after_what_is_read_in_it(paper: Tab, site_of: Site) -> None:
     site_of.data["p/1/doc/docs/berths.md"] = {"path": "docs/berths.md", "text": "# Berths"}
     site_of.data["lessons"] = {"projects": {}}
 
-    paper.go().click("Second boat on one booking")
+    paper.go().click("#251 Second boat on one booking")
     paper.see("What was asked")
     assert paper.title == "(2) Second boat on one booking – harbor-bookings"
 
@@ -75,7 +75,7 @@ def test_the_window_is_named_after_what_is_read_in_it(paper: Tab, site_of: Site)
 
 def test_a_ticket_opens_over_whatever_page_it_was_pressed_on(paper: Tab) -> None:
     paper.go("#/p/1").see("Booking")
-    paper.click("Leaving before the last night")
+    paper.click("#252 Leaving before the last night")
     paper.see("What was asked")
 
     paper.click("Close")
@@ -91,7 +91,7 @@ def test_a_ticket_opens_over_whatever_page_it_was_pressed_on(paper: Tab) -> None
 def test_the_browser_goes_back_from_a_ticket_to_the_one_before(paper: Tab) -> None:
     paper.go().see("Booking")
     paper.click("1 waits for others")
-    paper.click("Give back the unused nights")
+    paper.click("#253 Give back the unused nights")
     paper.see("Waits for #252")
     paper.click("#252 Leaving before the last night")
     paper.see("coder-1 on juniper")
@@ -120,7 +120,7 @@ def test_a_ticket_opened_by_its_address_closes_to_where_the_board_has_it(paper: 
     paper.press("Escape")
     paper.shut()
 
-    assert paper.focus.startswith("Second boat on one booking")
+    assert paper.focus.startswith("#251 Second boat on one booking")
 
 
 def test_escape_for_a_word_being_composed_does_not_close_the_ticket(paper: Tab) -> None:
@@ -183,7 +183,7 @@ def test_the_keyboard_reads_on_from_where_a_ticket_opens(
 ) -> None:
     site_of.data["p/1/ticket/252"] |= {"spec": "A line.\n" * 90}
     paper.resize(width)
-    paper.go().click("Leaving before the last night")
+    paper.go().click("#252 Leaving before the last night")
     paper.see("What was asked")
 
     paper.press("PageDown")
@@ -497,6 +497,7 @@ def test_the_words_of_a_proposal_are_changed(paper: Tab, site_of: Site) -> None:
         {
             **{"project": "1", "do": "edit", "ticket": 255, "title": "Signs on the pier"},
             "spec": "Wanted: signs in two languages",
+            "follows": [],
         }
     ]
 
@@ -770,7 +771,7 @@ def test_a_proposal_in_no_epic_is_turned_down_as_it_is(paper: Tab, site_of: Site
         (252, "working", [], ["Pause", "Give up"]),
         (252, "paused", ["Send it on"], ["Give up"]),
         (254, "stopped", ["Send it on with this answer"], ["Give up"]),
-        (255, "proposed", ["Accept"], []),
+        (255, "proposed", ["Accept"], ["Delete"]),
     ],
 )
 def test_one_decision_stands_out_and_what_stops_the_work_is_away_from_it(
@@ -926,13 +927,13 @@ def test_what_came_of_a_decision_is_told_in_no_other_ticket(
     paper: Tab, site_of: Site, refused: str
 ) -> None:
     goes_on, site_of.refuses = site_of.hold(), refused
-    paper.go().click("Second boat on one booking")
+    paper.go().click("#251 Second boat on one booking")
     paper.click("Approve the behaviour tests")
     site_of.asked()
     paper.press("Escape")
     paper.shut()
 
-    paper.click("Leaving before the last night")
+    paper.click("#252 Leaving before the last night")
     paper.see("What was asked")
     goes_on.set()
     paper.wait("!document.querySelector('[aria-busy]')", "the end of it")

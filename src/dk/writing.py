@@ -195,7 +195,7 @@ def reword(
     if not process.undecided(process.Position(old.step, old.attempts, old.note, old.stopped)):
         raise LookupError(f"#{number} was accepted: its text no longer changes; add a note to it")
     asked, _ = parted(old.spec)
-    if follows is not None and follows != old.follows:
+    if follows is not None and follows != sorted(old.follows):
         _wait(tickets, old, follows)
     if (title, spec) == (old.title, asked):
         return print(f"#{number} edited")

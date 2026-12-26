@@ -2,6 +2,7 @@
 // where its row and its state cross.
 import { to } from "./address.js";
 import { gauge, howFar } from "./bar.js";
+import { beginKey } from "./begin.js";
 import { h, mark } from "./draw.js";
 import { flip, fold, folded, now, opened, pickAll } from "./state.js";
 import { KINDS, STATES, STEPS, about, column, over, progress, stateOf, tickets, writing }
@@ -25,16 +26,15 @@ function widths(shown) {
   return STEPS.map((step) => `minmax(0, ${share(step)}fr)`).join(" ");
 }
 
-// A ticket: its title and, while somebody is on it, their computer. A list that is not read
-// beside the others, where many may have one title, has it `numbered`.
-export function ticketLink(id, one, numbered = false) {
+// A ticket: its number, its title and, while somebody is on it, their computer.
+export function ticketLink(id, one) {
   const href = to.ticket(id, one.id), where = one.computer || one.worker;
   const says = KINDS[one.kind];
   return h("a", { "class": `ticket ${one.kind}`, href, "data-key": href,
     title: `#${one.id} ${says}`,
-    "aria-label": `${one.title}${numbered ? `, #${one.id}` : ""}. ${says}`
+    "aria-label": `#${one.id} ${one.title}. ${says}`
       + `${one.worker && `, on ${where}`}` },
-  numbered && [h("span", { class: "number" }, `#${one.id}`), " "],
+  h("span", { class: "number" }, `#${one.id}`), " ",
   one.kind === "paused" && mark("pause"), one.title,
   one.worker && [" ", h("b", { class: "on" }, where)]);
 }
@@ -98,6 +98,13 @@ function epicRow(id, epic, most) {
     opened.has(list) && listRow("Done", ended.map((one) => h("li", null, ticketLink(id, one))))];
 }
 
+function newRow({ id, name }) {
+  const href = to.begin(id);
+  const goes = { "class": "more", href, "data-key": href, "aria-label": `New epic in ${name}` };
+  return h("tr", { class: "row closed" }, h("th", { scope: "row" }, h("a", { ...goes,
+    onclick: () => { now.focus = beginKey(id); } }, "New epic")), STEPS.map(() => h("td")), h("td"));
+}
+
 // What is in no epic. Those that are done are only counted here: their paper lists them.
 function looseRow({ id, loose, ended }, most) {
   const row = { id, key: `loose/${id}`, all: loose }, href = to.epic(id, "");
@@ -159,6 +166,7 @@ function chapterOf(project, inside) {
   const most = inside ? 5 : 3, { loose, ended, closed } = project;
   return h("tbody", null, !inside && chapter(project), (inside || !folded.has(project.id)) && [
     project.epics.map((epic) => epicRow(project.id, epic, most)),
+    newRow(project),
     (loose.length > 0 || ended > 0) && looseRow(project, most),
     closed.length > 0 && closedRow(project)]);
 }

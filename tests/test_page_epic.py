@@ -61,7 +61,7 @@ def test_its_tickets_lead_to_their_papers_and_back(page: Tab, site_of: Site) -> 
     site_of.data["p/1/ticket/248"] = whole(SEARCH, "Booking")
     page.go("#/p/1/epic/Booking").see("1 of 4 done")
 
-    page.click("Search by length")
+    page.click("#248 Search by length")
     page.see("Finished: nothing in it changes any more.")
     page.click("Booking")
     page.see("1 of 4 done")

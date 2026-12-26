@@ -47,10 +47,10 @@ def at(tab: Tab, title: str) -> Any:
 def test_every_ticket_stands_in_its_epic_under_its_state(board: Tab) -> None:
     board.see("harbor-bookings", "field-notes")
 
-    assert at(board, "Second boat") == ["Booking", "Approve", "Second boat on one booking"]
-    assert at(board, "Leaving") == ["Booking", "Code", "Leaving before the last night juniper"]
-    assert at(board, "Signs") == ["Prices", "Proposed", "Signs on the pier"]
-    assert at(board, "Tide tables") == ["Tides", "Verify", "Tide tables offline heron"]
+    assert at(board, "#251") == ["Booking", "Approve", "#251 Second boat on one booking"]
+    assert at(board, "#252") == ["Booking", "Code", "#252 Leaving before the last night juniper"]
+    assert at(board, "#255") == ["Prices", "Proposed", "#255 Signs on the pier"]
+    assert at(board, "#31") == ["Tides", "Verify", "#31 Tide tables offline heron"]
 
 
 @pytest.mark.parametrize(
@@ -81,11 +81,11 @@ def test_the_board_leaves_empty_what_it_has_nothing_to_say_of(board: Tab, site_o
 
 
 def test_work_on_the_whole_project_stands_where_its_like_is_done(board: Tab) -> None:
-    assert at(board, "Audit: security") == ["In no epic", "Code", "Audit: security juniper"]
-    assert at(board, "Lessons of Notes") == [
+    assert at(board, "#260") == ["In no epic", "Code", "#260 Audit: security juniper"]
+    assert at(board, "#40") == [
         "In no epic",
         "Code",
-        "Lessons of Notes on paper heron",
+        "#40 Lessons of Notes on paper heron",
     ]
 
 
@@ -93,8 +93,8 @@ def test_a_ticket_is_named_to_who_cannot_see_its_colour(board: Tab) -> None:
     links = "[...document.querySelectorAll('table.board a')]"
     said = board.eval(f"{links}.map((one) => one.getAttribute('aria-label'))")
 
-    assert "Second boat on one booking. Waits for your approval" in said
-    assert "Leaving before the last night. Being worked on, on juniper" in said
+    assert "#251 Second boat on one booking. Waits for your approval" in said
+    assert "#252 Leaving before the last night. Being worked on, on juniper" in said
 
 
 def test_an_epic_says_where_it_is(board: Tab, site_of: Site) -> None:
@@ -184,7 +184,7 @@ def test_a_long_list_is_cut_after_those_that_matter_first(board: Tab, site_of: S
     harbor = project("1", "harbor-bookings", epic("Ideas", *many, asks))
     site_of.data["projects"] = {"projects": [harbor]}
     board.look()
-    board.see("The one that asks Work 1 Work 2 4 more")
+    board.see("#7 The one that asks #1 Work 1 #2 Work 2 4 more")
     assert "Work 3" not in board.text
 
     board.click("4 more")
@@ -192,9 +192,7 @@ def test_a_long_list_is_cut_after_those_that_matter_first(board: Tab, site_of: S
     board.see("Work 6", "Show fewer")
 
 
-@pytest.mark.parametrize(
-    ("ready", "last"), [(4, "Work 3 Work 4 In no"), (5, "Work 3 2 more In no")]
-)
+@pytest.mark.parametrize(("ready", "last"), [(4, "#3 Work 3 #4 Work 4"), (5, "#3 Work 3 2 more")])
 def test_a_list_is_never_cut_to_say_that_there_is_one_more(
     board: Tab, site_of: Site, ready: int, last: str
 ) -> None:
@@ -204,7 +202,7 @@ def test_a_list_is_never_cut_to_say_that_there_is_one_more(
 
     board.look()
 
-    board.see(f"Work 1 Work 2 {last} epic 1")
+    board.see(f"#1 Work 1 #2 Work 2 {last} New epic")
 
 
 def test_a_ticket_left_for_later_has_the_mark_of_a_pause(board: Tab, site_of: Site) -> None:
@@ -216,8 +214,8 @@ def test_a_ticket_left_for_later_has_the_mark_of_a_pause(board: Tab, site_of: Si
     board.see("Left for later")
 
     marked = "[...document.querySelectorAll('.ticket:has(.mark)')].map((one) => one.innerText)"
-    assert board.eval(marked) == ["Left for later"]
-    assert board.has("Left for later. Paused by you")
+    assert board.eval(marked) == ["#1 Left for later"]
+    assert board.has("#1 Left for later. Paused by you")
 
 
 def down(tab: Tab, group: str) -> Any:
@@ -355,15 +353,17 @@ def test_a_project_shows_how_far_it_is(
 
 def test_who_is_at_work_is_told_by_computer(board: Tab) -> None:
     board.see("5 at work")
-    board.see("juniper coder-1 harbor-bookings Code Leaving before the last night 09:10 1.2M 34k")
-    board.see("auditor-1 field-notes Learn Lessons of Notes on paper")
+    board.see(
+        "juniper coder-1 harbor-bookings Code #252 Leaving before the last night 09:10 1.2M 34k"
+    )
+    board.see("auditor-1 field-notes Learn #40 Lessons of Notes on paper")
     pointed = board.eval("document.querySelector('.agent').title")
     assert pointed.startswith("harbor-bookings\nLeaving before the last night\n")
     assert "verifier-1 Free" not in board.text, "only a project tells who has nothing to do"
 
     board.go("#/p/1")
 
-    board.see("3 at work", "juniper coder-1 Code Leaving", "verifier-1 Free")
+    board.see("3 at work", "juniper coder-1 Code #252 Leaving", "verifier-1 Free")
 
 
 def test_an_agent_takes_three_lines_on_a_phone(board: Tab) -> None:
@@ -436,7 +436,7 @@ def test_what_an_agent_is_on_is_told_whole_to_who_points_at_it(
 
 
 def test_an_agent_leads_to_the_ticket_it_is_on(board: Tab, site_of: Site) -> None:
-    board.click("coder-1 harbor-bookings Code Leaving")
+    board.click("coder-1 harbor-bookings Code #252 Leaving")
 
     assert board.hash == "#/p/1/ticket/252"
 
@@ -614,7 +614,7 @@ def test_back_finds_the_board_where_it_was_left_when_its_answer_comes_late(tall:
 def test_a_change_far_above_does_not_take_the_reader_there(tall: Tab, site_of: Site) -> None:
     """The ticket they looked at last keeps the focus, but is not brought in sight for it."""
     site_of.data["p/0/ticket/251"] = whole(SECOND, "Booking")
-    tall.click("Second boat")
+    tall.click("#251 Second boat")
     tall.see("What was asked")
     tall.press("Escape")
     tall.shut()
@@ -626,7 +626,7 @@ def test_a_change_far_above_does_not_take_the_reader_there(tall: Tab, site_of: S
     tall.look()
     tall.see("A longer boat")
 
-    assert tall.focus.startswith("Second boat")
+    assert tall.focus.startswith("#251 Second boat")
     assert tall.eval("scrollY") >= 1200, "or more, as what is above has grown"
 
 

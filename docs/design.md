@@ -55,8 +55,8 @@ time.
 | `behaviour` | The behaviour tests of a ticket: read-only for its coder, and what the user makes of them on the page until the ticket's copy has it; a composer | Read Gherkin |
 | `asked` | What the user asks for from the page: each order by its name, carried out as the command that does it; a composer | Start anything |
 | `orders` | What the user, or the Principal for them, asks of a ticket with a command or from the page: send on, give up, pause, add a note, decide; a composer | Start anything |
-| `writing` | What is asked to be written in the ticket list: a ticket, a proposal, a ticket rewritten, a proposal moved, a fault seen again; a composer | Start anything |
-| `epics` | What is asked about an epic: describe, rename, close, reopen, trust; a composer | Start anything |
+| `writing` | What is asked to be written in the ticket list: a ticket, a proposal, a ticket rewritten, a proposal moved or deleted, a fault seen again; a composer | Start anything |
+| `epics` | What is asked about an epic: begin, describe, rename, delete, close, reopen, trust; a composer | Start anything |
 | `upkeep` | Work on the whole project, not one ticket: writes audits and documentation runs for the user, the close of an epic and the night shift, the lessons of a closed epic and the job that reads a report from outside; sets when the night shift starts; a composer | Start anything |
 | `nightly` | Has the system start commands at set times, given as a crontab line (systemd timers, or launchd on macOS) | Know what a command does |
 | `principal` | What the Principal is told, in the conversation and about a stopped ticket | Start anything |
@@ -209,7 +209,7 @@ the user's projects have moved; then the one in the folder goes.
 - **One board for every project**, handed out by the server. Its columns are the states a
   ticket goes through, and each epic is a band across them that says which of its own states
   it is in (proposed, preparing, building, closing, closed) and what is still being written
-  of it, its documentation or its lessons. A ticket there is its title and, while somebody is
+  of it, its documentation or its lessons. A ticket there is its number, its title and, while somebody is
   on it, the name of their computer. The board of all the projects is narrowed to some of them
   with a press; inside a project it is the same with that project alone. Above it are the
   numbers and who is working now. Agreed with the user on 2026-12-24, who chose this look
@@ -222,8 +222,9 @@ the user's projects have moved; then the one in the folder goes.
 - **What is done there**: approve behaviour tests or send them back, and first write, change
   or take out a scenario; accept a proposal, in the epic it is in or in another, or turn it
   down; answer, give up, pause or add a note to a ticket; rewrite one that still waits for the
-  user's word; name and describe an epic, trust it or withdraw that; write, change and take
-  out lessons. The server carries these out with the same code as the commands, and still
+  user's word; name and describe an epic, trust it or withdraw that; begin an epic and write
+  tickets in it, each with the tickets it waits for; delete a proposal, or an epic with no
+  ticket; write, change and take out lessons. The server carries these out with the same code as the commands, and still
   touches no Git, agent or check.
 - **The numbers** are the tickets merged and the tokens sent and written, by day, week, month
   and year, of the projects shown. They are read from the tickets' histories, where each job
@@ -317,6 +318,13 @@ What the product does now, by subject. How each decision was reached is in Git.
 - What the user says with `dk retry --note` or `dk reject --note`, or notes on the page, is
   added to the ticket itself, so every agent after reads it. The page tells it apart from
   what was asked.
+- A ticket the user writes on the page is a proposal too, as they asked on 2026-12-26: with
+  `dk run` going, an agent would take it up before they had read it again. While it is one
+  they change what it waits for; tickets that would wait for each other are refused.
+- A proposal is deleted with its history, unless a ticket that is not over waits for it, which
+  would then start unasked; its number is not used again. Once accepted a ticket is only
+  given up. An epic is deleted while it has no ticket: a real project kept two on its board
+  that had been described and never used. Both are only on the page.
 - `dk close EPIC`, once all its tickets are merged or given up, is the user's statement that
   it is finished: the list shows it as one line and it takes no more tickets. `dk reopen`
   undoes it.

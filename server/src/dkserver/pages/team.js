@@ -17,7 +17,7 @@ function busyLine({ id, one, of }) {
     title: [of, one.title, `Since ${since}`, used].filter(Boolean).join("\n") },
   h("b", null, one.name), of && h("span", { class: "of" }, of),
   h("span", { class: "doing" }, capital(one.step)),
-  h("span", { class: "cut" }, one.title), h("time", { class: "figure" }, since),
+  h("span", { class: "cut" }, `#${one.ticket} ${one.title}`), h("time", { class: "figure" }, since),
   h("span", { class: "figure in" }, sent), h("span", { class: "figure out" }, written)));
 }
 

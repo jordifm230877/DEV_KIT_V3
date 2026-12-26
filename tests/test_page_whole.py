@@ -35,7 +35,7 @@ def test_a_proposal_is_written_anew_and_accepted_in_a_new_epic(project: Project,
     project.dk("propose", "Greet", "--spec", "Say hello.")
     page.go(f"#/p/{project.number}").see("Greet")
 
-    page.click("Greet")
+    page.click("#1 Greet")
     page.click("Edit")
     page.write("Title", "Greet the guest")
     page.click("Save")
@@ -53,6 +53,39 @@ def test_a_proposal_is_written_anew_and_accepted_in_a_new_epic(project: Project,
     page.see("Manners 0 of 1")
     assert "Greet the guest" in project.dk("status")
     assert "Smile." in project.dk("show", "1")
+
+
+def test_an_epic_is_begun_filled_and_emptied(project: Project, page: Tab) -> None:
+    project.configure(coder=HELLO)
+    page.go(f"#/p/{project.number}").click("New epic")
+    page.write("Name", "Manners")
+    page.write("Description", "Goal:\nGuests feel welcome.")
+    page.click("Begin the epic")
+    page.see("It has no tickets yet.", "Guests feel welcome.")
+    for title in ("Greet", "Wave"):
+        page.click("New ticket")
+        page.write("Title", title)
+        page.write("Description", f"{title}.")
+        if title == "Wave":
+            page.click("#1 Greet")
+        page.click("Propose the ticket")
+        page.see(title)
+        page.gone("Propose the ticket")
+    assert [one.follows for one in project.tickets().all()] == [[], [1]]
+
+    for title in ("#2 Wave", "#1 Greet"):
+        page.click(title)
+        page.click("Delete")
+        page.see("nothing brings it back")
+        page.click("Delete")
+        page.shut()
+        page.click("Manners")
+    page.click("Delete the epic")
+    page.click("Delete it")
+    page.shut()
+
+    page.gone("Manners")
+    assert (project.tickets().all(), project.tickets().described()) == ([], {})
 
 
 def test_what_the_user_writes_in_the_behaviour_tests_is_built(project: Project, page: Tab) -> None:

@@ -281,7 +281,8 @@ afterwards reads it.
 
 A ticket nobody has worked on yet can be rewritten: `dk edit N --title "..." --spec "..."`,
 or with neither, in your editor (`$VISUAL` or `$EDITOR`). Only you and the Principal can.
-On the page (section 10) you can also rewrite one whose behaviour tests wait for you.
+On the page (section 10) you can also rewrite one whose behaviour tests wait for you, change
+what a proposal waits for, and delete a proposal for good, history and all.
 
 A ticket you no longer want: `dk cancel N`, or tell the Principal. Its unmerged work is
 thrown away.
@@ -692,9 +693,10 @@ press *Lock*, which locks it in every tab. *Light* and *Dark*, beside it, change
 looks. A project that keeps its tickets in its folder has no page.
 
 - *The board* has a column for each state a ticket goes through and a row for each epic,
-  whose own state is marked under its name. A ticket shows its title and, while somebody is
-  on it, the name of their computer. In orange is what waits for you: an answer, or your
-  approval. The proposals are in the first column.
+  whose own state is marked under its name. A ticket shows its number, its title
+  and, while somebody is on it, the name of their computer. In orange is what waits for you:
+  an answer, or your approval. The proposals are in the first column.
+  *New epic*, under a project's epics, begins one: say its name and what it is for.
 - *Which projects.* The board begins with every project. Press the names at the top to see
   only some, or a project's own title to go into it: there you have its board alone, its
   lessons, its documents under *Documentation* and its audit reports under *Audits*, by day,
@@ -707,10 +709,13 @@ looks. A project that keeps its tickets in its folder has no page.
   decide is at its foot: accept or turn down, approve or send back, answer, pause, give up.
   Its title and text can be changed while it waits for your word: as a proposal, and again
   once its behaviour tests are ready. A note can be added until it ends, and whoever works on
-  it next reads it.
+  it next reads it. A proposal can also be deleted, with its history; one you turn down is
+  kept as cancelled, with your reason.
 - *An epic* opens the same way, and there you can change its name and description and trust
-  it. It is closed with `dk close` (section 5). Once closed it no longer changes; until its
-  documentation and its lessons are written it stays on the board and says so.
+  it. *New ticket* writes a ticket in it, with all those it is to wait for. It stays a
+  proposal, which you can still change, until you accept it. While an epic has no ticket you
+  can delete it. It is closed with `dk close` (section 5). Once closed it no longer changes;
+  until its documentation and its lessons are written it stays on the board and says so.
 - *Lessons* has those of the projects you see, with the tickets they come from and how many
   tickets each was given to. There you can write one, change it or remove it.
 
