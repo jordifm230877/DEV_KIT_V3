@@ -79,14 +79,38 @@ def _taken_up(tickets: Tickets, inside: list[Ticket]) -> None:
             tickets.move(ticket.id, ticket.step, ticket.attempts, ticket.note, False)
 
 
-def _rename(tickets: Tickets, epic: str, name: str, inside: list[Ticket]) -> None:
-    """Give an epic and all that is `inside` it a name that no epic has."""
+def _unused(tickets: Tickets, name: str) -> None:
+    """Refuse a name that an epic has, also a closed one."""
     named = tickets.described().keys() | tickets.closed() | tickets.trusted()
     if name in named | {ticket.epic for ticket in tickets.all()}:
         raise LookupError(f"there is already an epic '{name}'")
+
+
+def _rename(tickets: Tickets, epic: str, name: str, inside: list[Ticket]) -> None:
+    """Give an epic and all that is `inside` it a name that no epic has."""
+    _unused(tickets, name)
     if any(ticket.step == process.CLOSING[0].name for ticket in inside):
         raise LookupError(f"wait: the whole test suite that closes '{epic}' knows it by its name")
     tickets.rename(epic, name)
+
+
+def begin(tickets: Tickets, name: str, spec: str) -> None:
+    """The user begins an epic, under a name that none has, by saying what it is for."""
+    _unused(tickets, name)
+    tickets.describe(name, spec)
+    print(f"{name} described")
+
+
+def forget(tickets: Tickets, epic: str) -> None:
+    """The user deletes an epic that has no ticket: one that has is given up by its tickets,
+    whose history stays."""
+    if _inside(tickets, epic):
+        raise LookupError(f"epic '{epic}' has tickets: only one with none is deleted")
+    if epic in tickets.closed():
+        raise LookupError(f"epic '{epic}' is closed: nothing in it changes")
+    tickets.undescribe(epic)
+    tickets.trust(epic, False)  # another so named is not the one trusted
+    print(f"{epic} deleted")
 
 
 def reword(tickets: Tickets, epic: str, name: str, spec: str) -> None:

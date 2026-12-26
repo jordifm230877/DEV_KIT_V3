@@ -111,6 +111,14 @@ ASKED = {
     "amend": f"UPDATE ticket SET spec = spec || %(1)s::text {_ONE} %(2)s",
     "file": f"UPDATE ticket SET epic = %(1)s {_ONE} %(2)s",
     "follow": f"UPDATE ticket SET follows = %(1)s {_ONE} %(2)s",
+    # A proposal and what is kept of it, unless a ticket that is not over waits for it.
+    "delete": "WITH gone AS (DELETE FROM ticket WHERE project = %(p)s AND id = %(1)s"
+    " AND step = 'proposed' AND NOT EXISTS (SELECT FROM ticket AS other"
+    " WHERE other.project = %(p)s AND other.step NOT IN ('done', 'cancelled')"
+    " AND other.follows::jsonb @> to_jsonb(%(1)s::integer)) RETURNING id),"
+    " untold AS (DELETE FROM history WHERE project = %(p)s AND ticket IN (SELECT id FROM gone)),"
+    " untested AS (DELETE FROM tests WHERE project = %(p)s AND ticket IN (SELECT id FROM gone))"
+    " SELECT id FROM gone",
     "protect": f"UPDATE ticket SET protected = %(1)s {_ONE} %(2)s",
     "assign": f"UPDATE ticket SET worker = %(1)s, since = %(2)s, spent = '[0, 0]' {_ONE} %(3)s",
     # A ticket is given to the first computer that asks for it, and stays with it.

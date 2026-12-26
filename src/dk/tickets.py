@@ -100,7 +100,16 @@ class Tickets:
 
     def follow(self, ticket: int, earlier: int) -> None:
         """Have the ticket wait for one more ticket to be finished."""
-        self._ask("follow", json.dumps([*self.get(ticket).follows, earlier]), ticket)
+        self.wait(ticket, [*self.get(ticket).follows, earlier])
+
+    def wait(self, ticket: int, follows: list[int]) -> None:
+        """Have the ticket wait for these to be finished, and for no other."""
+        self._ask("follow", json.dumps(follows), ticket)
+
+    def delete(self, ticket: int) -> bool:
+        """Leave nothing of a proposal; only a server can. Returns whether it is gone: not
+        when it was accepted meanwhile, or another ticket has begun to wait for it."""
+        return bool(self._ask("delete", ticket))
 
     def protect(self, ticket: int, files: dict[str, str], texts: dict[str, str]) -> None:
         """Keep the fingerprints of the files a ticket's coder may not change, and what

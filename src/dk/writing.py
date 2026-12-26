@@ -80,7 +80,19 @@ def propose(args: argparse.Namespace, tickets: Tickets) -> None:
     on, spec = _on(tickets), forms.formed(args.spec, forms.TICKET, agent())
     epic = args.epic or "".join(ticket.epic for ticket in on)
     spec += "".join(triage.found(job.id, job.spec) for job in on if triage.on(job.spec))
-    number = tickets.add(args.title, spec, process.PROPOSED, epic, [])
+    _proposed(tickets, tickets.add(args.title, spec, process.PROPOSED, epic, []), on)
+
+
+def suggest(tickets: Tickets, title: str, spec: str, epic: str, follows: list[int]) -> None:
+    """The user writes a ticket on the page, in an epic there is. It waits as a proposal, so
+    that they read it again, and change it, before anybody works on it."""
+    if epic not in tickets.described() and all(one.epic != epic for one in tickets.all()):
+        raise LookupError(f"there is no epic '{epic}'")
+    _open(tickets, epic)
+    _proposed(tickets, tickets.add(title, spec, process.PROPOSED, epic, follows), [])
+
+
+def _proposed(tickets: Tickets, number: int, on: list[Ticket]) -> None:
     tickets.record(number, f"proposed {_by(on)}")
     print(f"#{number} proposed; it waits for the user to accept it or turn it down")
 
@@ -131,13 +143,62 @@ def edit(tickets: Tickets, number: int, title: str, spec: str, write: Write | No
     _rewritten(tickets, old, title or old.title, spec)
 
 
-def reword(tickets: Tickets, number: int, title: str, spec: str) -> None:
+def _behind(tickets: list[Ticket], first: int) -> set[int]:
+    """The tickets that one waits for, also through others."""
+    ahead = {one.id: one.follows for one in tickets}
+    behind, new = set[int](), {first}
+    while new:
+        new = {number for one in new for number in ahead.get(one, [])} - behind
+        behind |= new
+    return behind
+
+
+def _wait(tickets: Tickets, ticket: Ticket, follows: list[int]) -> None:
+    """Have a proposal wait for these tickets alone. Two that waited for each other, also
+    through others, would never start."""
+    number, every = ticket.id, tickets.all()
+    if ticket.step != process.PROPOSED:
+        raise LookupError(f"#{number} was accepted: what it waits for no longer changes")
+    if number in follows:
+        raise LookupError(f"#{number} cannot wait for itself")
+    for first in follows:
+        tickets.get(first)
+        if number in _behind(every, first):
+            raise LookupError(f"#{first} waits for #{number} already: neither would ever start")
+    tickets.wait(number, follows)
+    these = ", ".join(f"#{one}" for one in follows) or "nothing"
+    tickets.record(number, f"the user has it wait for {these}")
+
+
+def delete(tickets: Tickets, number: int) -> None:
+    """The user deletes a proposal, with its history. One they turn down is kept instead."""
+    if tickets.get(number).step != process.PROPOSED:
+        raise LookupError(f"#{number} was accepted: give it up instead")
+    over = (process.DONE, process.CANCELLED)
+    for one in tickets.all():
+        if number in one.follows and one.step not in over:
+            raise LookupError(
+                f"#{one.id} waits for #{number}: change that first, or turn this down"
+            )
+    if not tickets.delete(number):
+        raise LookupError(f"#{number} was accepted, or another ticket waits for it, just now")
+    print(f"#{number} deleted")
+
+
+def reword(
+    tickets: Tickets, number: int, title: str, spec: str, follows: list[int] | None = None
+) -> None:
     """The user has a ticket whose text still waits for their word say something else, from
-    the page. What was added to it since it was written stays."""
+    the page, or a proposal wait for other tickets (`follows`). What was added to it since it
+    was written stays."""
     old = tickets.get(number)
     if not process.undecided(process.Position(old.step, old.attempts, old.note, old.stopped)):
         raise LookupError(f"#{number} was accepted: its text no longer changes; add a note to it")
     asked, _ = parted(old.spec)
+    if follows is not None and follows != old.follows:
+        _wait(tickets, old, follows)
+    if (title, spec) == (old.title, asked):
+        return print(f"#{number} edited")
     _rewritten(tickets, old, title, spec + old.spec[len(asked) :])
 
 
